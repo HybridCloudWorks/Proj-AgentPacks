@@ -67,14 +67,16 @@ The pack was missing `.apm/prompts/`, `examples/` and `templates/`. This fill ad
 
 ### Gaps observed and left for a separate change
 
-- The canonical agent's frontmatter has a dangling list (`- Read`, `- Grep` and so on) under `description` with no `tools:` key. YAML folds those lines into the description text, so the description ends with tool names. Agents were out of scope for this fill. (Resolved in 1.3.0; see Tool limits.)
+- The canonical agent's frontmatter has a dangling list (`- Read`, `- Grep` and so on) under `description` with no `tools:` key. YAML folds those lines into the description text, so the description ends with tool names. Agents were out of scope for this fill. (Resolved in 2.0.0; see Tool limits.)
 - The contract instruction carries the completion-report rules but no approval levels or handoff rules of its own, although the authoring prompt says the contract carries all three. Instructions were out of scope for this fill.
 - `README.md` still describes `tooling/validate_pack.py`, `tooling/build_pack.py` and a `dist/` vendor layout produced by `tooling/generate_targets.py`. The shared validator lives at the repository root and the pack has no `build_pack.py`. The fill added sections without rewriting those parts.
 - The pack has no `AGENT-PACK-README.md` artifact catalog and no `VALIDATION_REPORT.md`; neither was in this fill's scope.
 - Validation at fill time: shell access was denied in the fill session, so `tooling/validate_pack.py --install-check` was not run. The new files were checked by hand against the validator's rules (forbidden installed-content patterns, prompt file references, one requirement per Skill, status-name tokens). Run the validator before merging.
 
-## Tool limits (1.3.0, 2026-12-08)
+## Tool limits (2.0.0, 2026-12-08)
 
 An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The seven tool names left under `description` are gone, and the intent is `[read, shell, web]`, the list those lines recorded. The shell can still write files and change external systems.
 
-Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121).
+
+This is a major version because the agent loses MCP tools it could use before, including reads such as GitHub reads through MCP. Command-line reads such as `gh`, `git` and `az` still work through its shell.

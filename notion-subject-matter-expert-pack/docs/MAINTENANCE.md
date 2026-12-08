@@ -22,7 +22,8 @@ The pack owner approves changes to approval levels, the reviewer's scope and the
 ## Known limits
 
 - No live Notion workspace was used. Connector behaviour, tool names and what each server exposes are task-time facts.
-- The reviewer is denied editing, shell, web, delegation and MCP tools in Claude Code, so it cannot read Notion itself: the primary supplies the content, and the review is only as complete as the handoff.
+- The reviewer can read Notion in Claude Code, and its Notion writes are denied by name for the hosted server only. Whenever the pack is maintained, compare Notion's tool list with `NOTION_WRITE_TOOLS` in the shared validator: a new write tool is open until it is listed there.
+- Other connected MCP servers are not limited for the reviewer, including any that can write.
 - Gemini CLI receives no agents from APM, so reviews there are performed by the primary and are not independent.
 - The draft check matches common credential shapes and simple markers; it cannot recognize every secret or every piece of internal content.
 

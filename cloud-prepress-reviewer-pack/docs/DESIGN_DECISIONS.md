@@ -85,8 +85,10 @@ There are six: the review report, the engineer handoff, the evidence ledger, the
 - **No helper tests.** The pack has no `tests/test_*.py`, so the shared validator skips the helper unit-test check.
 - **Unobserved behavior.** Model behavior with these prompts, and how each client lists and runs them after install, have not been observed.
 
-## Tool limits (1.3.0, 2026-12-08)
+## Tool limits (2.0.0, 2026-12-08)
 
 An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The intent is now `[read, shell, web]`. The reviewer keeps a shell for local checks and authorized Azure CLI reads. It loses MCP tools, including an Azure MCP server's read tools, because a deny list cannot keep a server's read tools without knowing its name. Where a report should be saved as `REVIEW.md`, the main session or the shell writes it. A kept shell can still write files and change external systems.
 
-Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121).
+
+This is a major version because the agent loses MCP tools it could use before, including reads such as Azure MCP evidence. Command-line reads such as `gh`, `git` and `az` still work through its shell.

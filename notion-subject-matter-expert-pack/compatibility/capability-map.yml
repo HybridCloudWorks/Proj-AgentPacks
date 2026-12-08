@@ -19,11 +19,11 @@
       "description": "Read-only independent reviewer of Notion sharing exposure, internal and external content separation, and the safety of schema, move and bulk changes; returns located findings and never writes to the workspace.",
       "tools": ["read", "search"],
       "user_invocable": false,
-      "claude_tools": ["Read", "Grep", "Glob", "mcp__<notion-server>__notion-search", "mcp__<notion-server>__notion-fetch"],
+      "claude_tools": ["Read", "Grep", "Glob", "mcp__<notion-server>__notion-search", "mcp__<notion-server>__notion-fetch", "mcp__<notion-server>__notion-query-data-sources"],
       "gemini_tools": ["read_file", "grep_search"],
       "kiro_tools": ["read"],
-      "copilot_mcp": "<notion-server>/notion-search, <notion-server>/notion-fetch",
-      "note": "Read tools only. Notion read tool names depend on the server; substitute the read-only tools the configured server lists. Gemini receives no agents from APM, and Kiro accepts only capability tags, so on those targets the read-only boundary depends on host configuration. An APM install instead denies the reviewer every MCP tool, so it works from what the primary hands over."
+      "copilot_mcp": "<notion-server>/notion-search, <notion-server>/notion-fetch, <notion-server>/notion-query-data-sources",
+      "note": "Read tools only. Notion read tool names depend on the server; substitute the read-only tools the configured server lists. Gemini receives no agents from APM, and Kiro accepts only capability tags, so on those targets the read-only boundary depends on host configuration. An APM install instead leaves the reviewer every MCP tool except the hosted Notion server's write tools, which are denied by name."
     }
   ],
   "skills": [

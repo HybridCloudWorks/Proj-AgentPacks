@@ -22,7 +22,7 @@
       "instructions": ".claude/rules/<name>.md (applyTo becomes paths)",
       "prompts": ".claude/commands/<name>.md (the agent key is dropped)",
       "user_scope": "Full with apm install -g",
-      "limits": "The reviewer is denied editing, shell, web, delegation and MCP tools, so it reviews the content the primary hands over."
+      "limits": "The reviewer is denied editing, shell, web and delegation tools and the hosted Notion server's write tools by name; all other MCP tools stay available to it."
     },
     "codex": {
       "agents": ".codex/agents/<name>.toml with name, description and body only",

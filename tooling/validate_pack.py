@@ -60,7 +60,9 @@ NOT_ESTABLISHED = [
     "Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.",
     "Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.",
     "Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.",
-    "Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.",
+    ("Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot CLI "
+     "1.0.121 ignored disallowedTools with a warning (one run, 2026-12-08); Copilot in VS Code and on GitHub was "
+     "not tried."),
     "Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).",
 ]
 
@@ -81,9 +83,28 @@ DENY_UNLESS = {
 }
 READ_ONLY_CLAIM = re.compile(r"(?i)\bread[- ]?only\b|\bnever (edits?|writes?|modifies)\b"
                              r"|\bwithout (editing|mutating|modifying)\b|\bdoes not (edit|modify|write)\b")
-INTENTS = {"read", "edit", "shell", "web", "delegate", "todo", "mcp", "inherit"}
+# `notion-read` keeps MCP so a reviewer can read Notion, and denies Notion's tools that change something.
+# `disallowedTools` takes no wildcard inside a tool name (tried on Claude Code 2.1.339), so each is named in full
+# for each name the server connects under: the claude.ai connector, `claude mcp add ... notion`, Notion's plugin.
+# A tool Notion adds later, a server under another name and every other server's tools stay open.
+# Names: the connector's tool list and https://developers.notion.com/guides/mcp/tools-faqs, read 2026-12-08.
+NOTION_SERVERS = ["claude_ai_Notion", "notion", "plugin_Notion_notion"]
+NOTION_WRITE_TOOLS = [
+    "calendar-cancel-events", "calendar-create-events", "calendar-update-events", "complete-mcp-setup",
+    "convert-page-to-skill", "convert-to-meetings-database", "create-attachment", "create-comment", "create-database",
+    "create-file-upload", "create-folder", "create-meeting-note", "create-pages", "create-suggested-edit",
+    "create-view", "delete-comment", "delete-databases", "delete-pages", "duplicate-page",
+    "link-meeting-note-to-calendar-event", "move-pages", "resolve-suggested-edit", "restore-pages", "restore-version",
+    "send-message-to-session", "set-comment-reaction", "set-discussion-resolved", "spawn-session", "stop-session",
+    "update-comment", "update-data-source", "update-enabled-skills", "update-folder", "update-page",
+    "update-page-favorites", "update-sidebar-tabs", "update-skill-settings", "update-view", "upload-skill",
+]
+INTENTS = {"read", "edit", "shell", "web", "delegate", "todo", "mcp", "notion-read", "inherit"}
 # The most an agent that calls itself read-only may declare: delegate and mcp reach tools that write.
-READ_ONLY_INTENTS = {"read", "shell", "web", "todo"}
+# `notion-read` is the one exception, and it only closes Notion's writes.
+READ_ONLY_INTENTS = {"read", "shell", "web", "todo", "notion-read"}
+# For any other agent `notion-read` would open every MCP tool while it still passed as read-only.
+NOTION_READ_AGENTS = {"notion-governance-reviewer"}
 # Frontmatter that can hand a limited agent more than its intent: tools, servers, commands or permissions.
 WIDENING_FIELDS = ("memory", "mcpServers", "hooks", "permissionMode")
 
@@ -92,7 +113,12 @@ def denied_tools(intent: set[str]) -> list[str]:
     """The tools an agent with this declared intent is denied; none when it may edit or inherits."""
     if not intent or intent & {"edit", "inherit"}:
         return []
-    return DENY_ALWAYS + [tool for need, tools in DENY_UNLESS.items() if need not in intent for tool in tools]
+    kept = set(intent)
+    writes: list[str] = []
+    if "notion-read" in intent:
+        kept.add("mcp")
+        writes = [f"mcp__{server}__notion-{tool}" for server in NOTION_SERVERS for tool in NOTION_WRITE_TOOLS]
+    return DENY_ALWAYS + [tool for need, tools in DENY_UNLESS.items() if need not in kept for tool in tools] + writes
 
 
 def declared_intents(text: str) -> dict[str, set[str]]:
@@ -241,6 +267,14 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
         mixed = "inherit" in intent and len(intent) > 1
         rep.add("structural", f"agent {stem}: intent uses known words, with inherit only on its own", not unknown_intent and not mixed,
                 f"unknown: {unknown_intent}" if unknown_intent else ("inherit mixed with others" if mixed else ""))
+        if "notion-read" in intent:
+            # delegate would let it hand a Notion write to an agent that has no limit.
+            clash = sorted(intent & {"edit", "mcp", "delegate", "inherit"})
+            rep.add("structural", f"agent {stem}: notion-read is not undone by another intent", not clash,
+                    f"remove {clash}" if clash else "")
+            listed = name in NOTION_READ_AGENTS
+            rep.add("structural", f"agent {stem}: notion-read is declared by an agent listed for it", listed,
+                    "" if listed else f"only {sorted(NOTION_READ_AGENTS)} may declare it")
         want = ", ".join(denied_tools(intent))
         have = str(meta.get("disallowedTools", ""))
         expected = f"expected `disallowedTools: {want}`" if want else "expected no disallowedTools line"

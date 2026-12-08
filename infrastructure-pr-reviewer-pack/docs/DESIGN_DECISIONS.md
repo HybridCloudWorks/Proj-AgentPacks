@@ -43,7 +43,7 @@ The pack shipped without `.apm/prompts/`, `examples/` or `templates/`. They were
 - **No Copilot setup prompt.** Installing or tuning Copilot code review changes repository files, and the agent is review-only. Enforcement gaps are recorded in the report's Handoff under configuration dependencies, using `assets/repository-enforcement-checklist.md`.
 - **Focused prompts do not narrow coverage.** Each one still runs the full changed-line protocol; the focus changes which gates and evidence get emphasis.
 - **One output for every prompt.** The contract instruction defines a single completion report, so every prompt returns it, including the evidence-only and evidence-request workflows.
-- **Writes need explicit authorization.** Prompts tell the agent not to post comments, approve, resolve conversations or change review state unless the user explicitly authorizes it, following the agent's Capability Contract that external systems are read-only by default. This is an instruction, not enforcement: `compatibility/tool-permissions.yml` declares `inherit`, so the host's permissions decide. (Since 1.3.0 the intent is `[read, shell, web]`; see Tool limits.)
+- **Writes need explicit authorization.** Prompts tell the agent not to post comments, approve, resolve conversations or change review state unless the user explicitly authorizes it, following the agent's Capability Contract that external systems are read-only by default. This is an instruction, not enforcement: `compatibility/tool-permissions.yml` declares `inherit`, so the host's permissions decide. (Since 2.0.0 the intent is `[read, shell, web]`; see Tool limits.)
 - **Installed-content boundary.** Prompts name only Skills, files inside those Skills (`assets/`, `references/`, `scripts/`) and the contract instruction. They never reference `examples/`, `templates/` or `docs/`.
 
 ### Templates
@@ -75,13 +75,15 @@ The contract fixes section names, finding fields, severities and dispositions bu
 
 ### Gaps found in files this fill may not change
 
-- `.apm/agents/infrastructure-pr-reviewer.agent.md` has seven tool names (`- Read` through `- Skill`) indented under `description` with no `tools:` key. The shared validator's line parser ignores them, but a YAML parser reads them as a continuation of the description, so generated agents may carry "- Read - Grep …" at the end of their description. The pack owner should delete those lines. (Resolved in 1.3.0; see Tool limits.)
+- `.apm/agents/infrastructure-pr-reviewer.agent.md` has seven tool names (`- Read` through `- Skill`) indented under `description` with no `tools:` key. The shared validator's line parser ignores them, but a YAML parser reads them as a continuation of the description, so generated agents may carry "- Read - Grep …" at the end of their description. The pack owner should delete those lines. (Resolved in 2.0.0; see Tool limits.)
 - `.apm/instructions/infrastructure-review.instructions.md` points at `.github/skills/review-infrastructure-pr/SKILL.md`, a repository path that exists only in the Copilot code-review layout, not in a user-scope install.
-- The "Read-Only by Default" decision above says generated adapters deny write tools, Claude uses plan mode and Codex a read-only sandbox. The current canonical agent declares no tools and `compatibility/tool-permissions.yml` declares `inherit`, so nothing in the source produces those restrictions. (Since 1.3.0 the source denies the write tools in Claude Code; see Tool limits.)
+- The "Read-Only by Default" decision above says generated adapters deny write tools, Claude uses plan mode and Codex a read-only sandbox. The current canonical agent declares no tools and `compatibility/tool-permissions.yml` declares `inherit`, so nothing in the source produces those restrictions. (Since 2.0.0 the source denies the write tools in Claude Code; see Tool limits.)
 - The README's Build section runs `python3 tooling/build_pack.py` as if it lived in the pack; build tooling is shared at the repository root. It was left unchanged because the shared builder's interface is not in this workspace.
 
-## Tool limits (1.3.0, 2026-12-08)
+## Tool limits (2.0.0, 2026-12-08)
 
 An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The seven tool names left under `description` are gone, and the intent is `[read, shell, web]`, the list those lines recorded. MCP tools are denied, so pull request data comes from the repository or a command line. The shell can still write files and change external systems.
 
-Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121).
+
+This is a major version because the agent loses MCP tools it could use before, including reads such as pull request metadata and documentation through MCP. Command-line reads such as `gh`, `git` and `az` still work through its shell.

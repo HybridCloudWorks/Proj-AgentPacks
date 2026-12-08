@@ -3,7 +3,7 @@
 | Profile | Responsibility | Invocation | Declared intent (see TOOL_PERMISSION_MATRIX.md) |
 |---|---|---|---|
 | notion-subject-matter-expert | Notion subject matter expert that designs workspaces and databases, captures knowledge, prepares meeting materials, synthesizes research, turns specs into tracked tasks and builds Notion integrations, with approval-gated writes. | User-facing primary | read, edit, shell, web, delegate; Notion read and write |
-| notion-governance-reviewer | Read-only independent reviewer of Notion sharing exposure, internal and external content separation, and the safety of schema, move and bulk changes. | Optional specialist; hidden from the Copilot picker; sets `include-custom-instructions: true` so Copilot gives it the contract | read; Notion content arrives in the handoff |
+| notion-governance-reviewer | Read-only independent reviewer of Notion sharing exposure, internal and external content separation, and the safety of schema, move and bulk changes. | Optional specialist; hidden from the Copilot picker; sets `include-custom-instructions: true` so Copilot gives it the contract | read, notion-read; reads the assigned pages itself, or works from the handoff |
 
 ## Why one specialist
 

@@ -35,7 +35,7 @@ Invoke `notion-subject-matter-expert` from the client's agent picker, or use a p
 
 ## Permissions
 
-Canonical agents declare no `tools`. See `docs/TOOL_PERMISSION_MATRIX.md` and `compatibility/tool-permissions.yml`. In Claude Code the reviewer is denied editing, shell, web, delegation and MCP tools while the work runs as that agent (a subagent, or `claude --agent`), so it reviews what the primary hands over and reaches no Notion tools. In other clients its read-only boundary is behavioural unless your installer or host restricts its tools. The primary gets the host's tools, including any Notion write tools. The approval levels are in `docs/APPROVAL_MATRIX.md` and, for the model, in the always-on contract instruction.
+Canonical agents declare no `tools`. See `docs/TOOL_PERMISSION_MATRIX.md` and `compatibility/tool-permissions.yml`. In Claude Code the reviewer is denied editing, shell, web and delegation tools, and the hosted Notion server's write tools, while the work runs as that agent (a subagent, or `claude --agent`), so it can read Notion and is refused the write tools that server offered when this version was made. Each write tool is named for the server names `claude_ai_Notion`, `notion` and `plugin_Notion_notion`: a server under another name, a write tool Notion adds later, and every other connected server's tools stay open to the reviewer. In other clients its read-only boundary is behavioural unless your installer or host restricts its tools. The primary gets the host's tools, including any Notion write tools. The approval levels are in `docs/APPROVAL_MATRIX.md` and, for the model, in the always-on contract instruction.
 
 ## Check drafts and reports by hand
 

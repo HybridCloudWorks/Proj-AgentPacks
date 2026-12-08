@@ -151,6 +151,56 @@ class ValidatorTests(unittest.TestCase):
         self.assertNotIn("mcp__*", runner)
         self.assertIn("Edit", runner)
 
+    def test_notion_read_denies_notion_writes_and_keeps_reads(self) -> None:
+        denied = validate_pack.denied_tools({"read", "notion-read"})
+        for tool in ("Write", "Edit", "Bash", "Agent", "WebFetch"):
+            self.assertIn(tool, denied)
+        self.assertNotIn("mcp__*", denied)
+        self.assertNotIn("ReadMcpResourceTool", denied)
+        # Spelled out here on purpose: dropping a name from the validator's list must fail a test.
+        writes = """calendar-cancel-events calendar-create-events calendar-update-events complete-mcp-setup
+            convert-page-to-skill convert-to-meetings-database create-attachment create-comment create-database
+            create-file-upload create-folder create-meeting-note create-pages create-suggested-edit create-view
+            delete-comment delete-databases delete-pages duplicate-page link-meeting-note-to-calendar-event
+            move-pages resolve-suggested-edit restore-pages restore-version send-message-to-session
+            set-comment-reaction set-discussion-resolved spawn-session stop-session update-comment
+            update-data-source update-enabled-skills update-folder update-page update-page-favorites
+            update-sidebar-tabs update-skill-settings update-view upload-skill""".split()
+        for server in ("claude_ai_Notion", "notion", "plugin_Notion_notion"):
+            prefix = f"mcp__{server}__notion-"
+            self.assertEqual(sorted(tool[len(prefix):] for tool in denied if tool.startswith(prefix)), sorted(writes))
+        # Claude Code removes nothing for a wildcard inside a tool name, so a pattern here would protect nothing.
+        self.assertEqual([tool for tool in denied if "*" in tool], [])
+
+    def set_reviewer_intent(self, intent: str) -> None:
+        permissions = self.pack / "compatibility" / "tool-permissions.yml"
+        original = permissions.read_text(encoding="utf-8")
+        changed, count = re.subn(r"(python-security-reviewer:\n    intent: )\[.*\]", rf"\g<1>[{intent}]", original)
+        self.assertEqual(count, 1)
+        permissions.write_text(changed, encoding="utf-8")
+
+    def test_notion_read_undone_by_another_intent_fails(self) -> None:
+        for intent in ("read, notion-read, mcp", "read, notion-read, edit", "read, notion-read, delegate"):
+            self.set_reviewer_intent(intent)
+            self.assertTrue(any("not undone by another intent" in c for c in failed_checks(self.pack)), intent)
+
+    def test_notion_read_on_an_agent_not_listed_for_it_fails(self) -> None:
+        self.set_reviewer_intent("read, notion-read")
+        agent = self.pack / ".apm" / "agents" / "python-security-reviewer.agent.md"
+        line = f"disallowedTools: {', '.join(validate_pack.denied_tools({'read', 'notion-read'}))}"
+        text, count = re.subn(r"(?m)^disallowedTools: .*$", line, agent.read_text(encoding="utf-8"))
+        self.assertEqual(count, 1)
+        agent.write_text(text, encoding="utf-8")
+        failed = failed_checks(self.pack)
+        self.assertTrue(any("declared by an agent listed for it" in c for c in failed), failed)
+        self.assertFalse(any("disallowedTools matches" in c for c in failed), failed)
+
+    def test_shipped_notion_reviewer_passes(self) -> None:
+        source = EXEMPLAR.parent / "notion-subject-matter-expert-pack"
+        pack = self.tmp / source.name
+        shutil.copytree(source, pack, ignore=shutil.ignore_patterns("dist", "__pycache__", "*.pyc"))
+        self.assertEqual(failed_checks(pack), [])
+
     def test_installed_content_pointing_at_docs_fails(self) -> None:
         skill = next((self.pack / ".apm" / "skills").glob("*/SKILL.md"))
         skill.write_text(skill.read_text(encoding="utf-8") + "\nSee docs/HANDOFF_CONTRACT.md.\n", encoding="utf-8")

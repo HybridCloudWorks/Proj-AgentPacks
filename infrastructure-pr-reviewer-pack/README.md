@@ -56,6 +56,8 @@ The build validates the source, generates all targets, packages every Skill, tes
 
 The reviewer is read-only by default. It may inspect repository and pull-request evidence and run explicitly safe, non-deploying checks. It must not edit files, apply infrastructure, invoke target-side configuration, acquire production credentials, or claim approval authority.
 
+In Claude Code an APM-installed reviewer has no file-editing, delegation or MCP tools while the work runs as that agent (a subagent, or `claude --agent`). It keeps a shell, so `gh` and `git` reads still work. A skill or prompt used from another session keeps that session's tools, and other clients get no tool limit from the pack.
+
 ## Distribution
 
 - Complete package: `dist/infrastructure-pr-reviewer-pack.zip`
