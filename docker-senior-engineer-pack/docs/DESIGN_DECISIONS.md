@@ -47,6 +47,6 @@ Pack 1.0.0, generated 2026-10-18 to agent-pack-prompt v2.3 without the ability t
 
 An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read]`) and the build verifier (`[read, shell]`) are limited. The verifier's shell can still write files and change external systems.
 
-Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121).
 
 The security reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.

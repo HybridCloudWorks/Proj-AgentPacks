@@ -2,15 +2,15 @@
 # APM copies the agents' frontmatter verbatim and does not translate tool names, so the
 # canonical agents omit `tools`. An agent whose intent has no `edit` (and is not `inherit`)
 # carries a matching `disallowedTools` line, which Claude Code enforces. Installers that generate
-# vendor files themselves map these intents: read, edit, shell, web, delegate.
+# vendor files themselves map these intents: read, edit, shell, web, delegate, notion-read.
 #
-# Notion access is not an intent: it comes from a Notion MCP server the user configures in
-# the host. The `notion` line records which Notion operations each agent should be given.
+# Notion access comes from a Notion MCP server the user configures in the host. `notion-read`
+# keeps MCP tools and denies the hosted Notion server's write tools by name. The `notion` line records which Notion operations each agent should be given.
 version: 1
 agents:
   notion-governance-reviewer:
-    intent: [read]
-    notion: none where tool limits are enforced (the primary supplies fetched content); elsewhere read-only (search, fetch, query), with no create, update, move, comment or sharing tools
+    intent: [read, notion-read]
+    notion: read-only (search, fetch, query); no create, update, move, comment or sharing tools
   notion-subject-matter-expert:
     intent: [delegate, edit, read, shell, web]
     notion: read and write, with Level 2 operations confirmed by the user as the contract instruction requires

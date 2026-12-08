@@ -1,6 +1,6 @@
 # VALIDATION_REPORT
 
-Pack: infrastructure-pr-reviewer 1.3.0
+Pack: infrastructure-pr-reviewer 2.0.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
@@ -22,7 +22,7 @@ Checks: 140  Passed: 139  Failed: 0  Skipped: 1
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
-- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot CLI 1.0.121 ignored disallowedTools with a warning (one run, 2026-12-08); Copilot in VS Code and on GitHub was not tried.
 - Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory

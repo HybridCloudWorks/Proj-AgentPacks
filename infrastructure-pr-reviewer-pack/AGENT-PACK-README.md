@@ -1,4 +1,4 @@
-# infrastructure-pr-reviewer 1.3.0: artifact catalog
+# infrastructure-pr-reviewer 2.0.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 

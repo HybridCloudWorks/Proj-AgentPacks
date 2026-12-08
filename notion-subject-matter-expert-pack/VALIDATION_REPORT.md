@@ -5,7 +5,7 @@ Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 147  Passed: 147  Failed: 0  Skipped: 0
+Checks: 149  Passed: 149  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -22,7 +22,7 @@ Checks: 147  Passed: 147  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
-- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot CLI 1.0.121 ignored disallowedTools with a warning (one run, 2026-12-08); Copilot in VS Code and on GitHub was not tried.
 - Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
@@ -69,6 +69,8 @@ Checks: 147  Passed: 147  Failed: 0  Skipped: 0
 | structural | agent notion-governance-reviewer: frontmatter is a YAML mapping | pass |  |
 | structural | agent notion-governance-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent notion-governance-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent notion-governance-reviewer: notion-read is not undone by another intent | pass |  |
+| structural | agent notion-governance-reviewer: notion-read is declared by an agent listed for it | pass |  |
 | structural | agent notion-governance-reviewer: disallowedTools matches the declared intent | pass |  |
 | structural | agent notion-governance-reviewer: read-only description and read-only intent go together | pass |  |
 | structural | agent notion-governance-reviewer: a limited agent sets no field that widens it | pass |  |
