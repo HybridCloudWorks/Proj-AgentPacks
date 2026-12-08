@@ -14,8 +14,8 @@ on:
     branches: [main]
     paths:
       - tooling/diagram-facts.json
-      - '*-pack/.apm/skills/diagram-validation-and-evidence/scripts/icon_catalog.json'
-      - '*-pack/.apm/skills/diagram-validation-and-evidence/scripts/icon_preferences.json'
+      - '*-pack/.apm/skills/*diagram-validation-and-evidence/scripts/icon_catalog.json'
+      - '*-pack/.apm/skills/*diagram-validation-and-evidence/scripts/icon_preferences.json'
       - tooling/build_icon_catalog.py
       - tooling/check_vendor_facts.py
       - .github/workflows/watch-diagram-sources.yml

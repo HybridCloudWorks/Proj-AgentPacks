@@ -179,7 +179,7 @@ resolved: 0
 render: not inspected (static check only)
 result: PASS
 
-> python scripts/check_visual.py --matrix orders.updated.drawio
+> python scripts/check_visual.py --matrix orders.updated.drawio      (three of the eight rows shown; the separator row and the footer are left out)
 | Page | Edge | Source | Destination | Direction | Label | Protocol | Port |
 | google-cloud-skeleton | edge_users_lb | Internet users | Cloud Load Balancing (global, external) | -> | requests | not stated | not stated |
 | google-cloud-skeleton | edge_vm_a_sql | Orders API instance a | Cloud SQL (Google-managed network) | -> | private services access | not stated | not stated |

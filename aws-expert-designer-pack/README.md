@@ -30,7 +30,7 @@ Invoke the `aws-expert-designer` agent directly, or start from one of the eight 
 
 ## Skills
 
-Ten skills ship in `.apm/skills/`. Five are this pack's AWS skills and five are the shared, provider-neutral Draw.io foundation that ships byte-identical in every diagram pack.
+Ten skills ship in `.apm/skills/`. Five are this pack's AWS skills and five are provider-neutral Draw.io skills. The pack owns its copy of all ten; five other packs in this repository ship skills under the same five provider-neutral names, and `docs/DESIGN_DECISIONS.md` says what that means when two of them are installed together.
 
 | Skill | Kind | Owns |
 |---|---|---|

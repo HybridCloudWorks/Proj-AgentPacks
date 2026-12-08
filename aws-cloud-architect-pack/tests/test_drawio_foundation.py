@@ -1,4 +1,4 @@
-"""Smoke test for the two shared draw.io skills this pack ships. Offline: standard library only, no draw.io, network or
+"""Smoke test for two of the provider-neutral draw.io skills this pack owns and ships. Offline: standard library only, no draw.io, network or
 AWS access.
 
 It runs this pack's own copies of the targeted editor (drawio-xml-authoring/scripts/edit_drawio.py) and the visual

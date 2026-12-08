@@ -1,4 +1,4 @@
-"""Smoke test for the shared draw.io editing skills as this pack ships them. Offline: standard library only.
+"""Smoke test for the provider-neutral draw.io editing skills this pack owns and ships. Offline: standard library only.
 
 This pack carries drawio-xml-authoring (the targeted editor), diagram-validation-and-evidence (the semantic diff) and
 drawio-visual-quality-and-preservation (layout modes, visual check, communication matrix) unchanged from the shared

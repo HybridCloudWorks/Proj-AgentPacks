@@ -46,7 +46,20 @@ DIAGRAM_SKILLS = ("diagram-validation-and-evidence", "drawio-core-generation", "
                   "drawio-visual-quality-and-preservation", "drawio-xml-authoring")
 DEFAULT_DIAGRAM_PACK = "aws-expert-designer-pack"
 DIAGRAM_PACK = os.environ.get("DIAGRAM_SKILLS_PACK", DEFAULT_DIAGRAM_PACK)
-CHECKER = REPO / DIAGRAM_PACK / ".apm" / "skills" / "diagram-validation-and-evidence" / "scripts" / "check_drawio.py"
+
+
+def diagram_skill(pack: str, skill: str) -> Path:
+    """A pack's folder for a diagram skill: the usual name, or the one renamed folder that ends with it.
+
+    A pack that changes its copy of a skill other packs still ship must rename it (for example
+    azure-drawio-xml-authoring), because same-named skills with different content overwrite each other on install.
+    """
+    skills = REPO / pack / ".apm" / "skills"
+    renamed = sorted(path for path in skills.glob(f"*-{skill}") if path.is_dir())
+    return renamed[0] if len(renamed) == 1 and not (skills / skill).is_dir() else skills / skill
+
+
+CHECKER = diagram_skill(DIAGRAM_PACK, "diagram-validation-and-evidence") / "scripts" / "check_drawio.py"
 _spec = importlib.util.spec_from_file_location("check_drawio", CHECKER)
 check_drawio = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check_drawio)
@@ -1287,8 +1300,31 @@ class DiagramSkillOwnershipTests(unittest.TestCase):
         for pack in DIAGRAM_PACKS:
             for skill, names in self.FILES.items():
                 for name in names:
-                    path = REPO / pack / ".apm" / "skills" / skill / name
+                    path = diagram_skill(pack, skill) / name
                     self.assertTrue(path.is_file() and path.stat().st_size > 0, f"{pack} lacks {skill}/{name}")
+
+    def test_a_renamed_diagram_skill_is_found_under_its_new_name(self):
+        """The route a pack takes to change its copy alone: rename the skill. The tests and the catalog tool follow it."""
+        tmp = Path(tempfile.mkdtemp(prefix="rename-test-"))
+        try:
+            skills = tmp / "x-pack" / ".apm" / "skills"
+            (skills / "azure-drawio-xml-authoring" / "scripts").mkdir(parents=True)
+            (skills / "x-diagram-validation-and-evidence" / "scripts").mkdir(parents=True)
+            (skills / "x-diagram-validation-and-evidence" / "scripts" / "icon_catalog.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(sys.modules[__name__], "REPO", tmp):
+                self.assertEqual(diagram_skill("x-pack", "drawio-xml-authoring").name, "azure-drawio-xml-authoring")
+                self.assertEqual(diagram_skill("x-pack", "drawio-core-generation").name, "drawio-core-generation")
+            self.assertEqual([path.relative_to(tmp).as_posix() for path in build_icon_catalog.catalogs(tmp)],
+                             ["x-pack/.apm/skills/x-diagram-validation-and-evidence/scripts/icon_catalog.json"])
+            self.assertEqual(build_icon_catalog.catalogs(tmp, ["other-pack"]), [])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_the_catalog_tool_refuses_a_pack_it_does_not_know(self):
+        proc = subprocess.run([sys.executable, "-B", str(REPO / "tooling" / "build_icon_catalog.py"), "--check", "--pack",
+                               DEFAULT_DIAGRAM_PACK, "--pack", "no-such-pack"], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("no-such-pack", proc.stderr)
 
     def test_no_central_copy_of_a_diagram_skill_exists(self):
         for skill in DIAGRAM_SKILLS:
@@ -1315,7 +1351,7 @@ class DiagramSkillOwnershipTests(unittest.TestCase):
     def test_a_pack_whose_copy_differs_gets_the_whole_script_suite(self):
         """While every copy is identical one run covers them all. A pack that changes its copy is then tested on its own."""
         def scripts(pack: str) -> list[str]:
-            return [check_collisions.digest(REPO / pack / ".apm" / "skills" / skill) for skill in DIAGRAM_SKILLS]
+            return [check_collisions.digest(diagram_skill(pack, skill)) for skill in DIAGRAM_SKILLS]
 
         if DIAGRAM_PACK != DEFAULT_DIAGRAM_PACK:
             self.skipTest("already running for one named pack")

@@ -23,7 +23,16 @@ REPO = Path(__file__).resolve().parents[2]
 # Each pack owns its copy of the diagram skills; there is no central copy. The suite runs against one pack's copy,
 # named by DIAGRAM_SKILLS_PACK. test_tooling.py reruns it for every pack whose copy differs from the default.
 PACK = os.environ.get("DIAGRAM_SKILLS_PACK", "aws-expert-designer-pack")
-SCRIPTS = REPO / PACK / ".apm" / "skills" / "diagram-validation-and-evidence" / "scripts"
+SKILLS = REPO / PACK / ".apm" / "skills"
+
+
+def _skill(name: str) -> Path:
+    """This pack's folder for a diagram skill: the usual name, or the one renamed folder that ends with it."""
+    renamed = sorted(path for path in SKILLS.glob(f"*-{name}") if path.is_dir())
+    return renamed[0] if len(renamed) == 1 and not (SKILLS / name).is_dir() else SKILLS / name
+
+
+SCRIPTS = _skill("diagram-validation-and-evidence") / "scripts"
 DIFF = SCRIPTS / "diff_drawio.py"
 _spec = importlib.util.spec_from_file_location("diff_drawio", DIFF)
 diff_drawio = importlib.util.module_from_spec(_spec)

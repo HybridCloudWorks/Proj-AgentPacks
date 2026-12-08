@@ -50,15 +50,18 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPTS = ".apm/skills/diagram-validation-and-evidence/scripts"
+# A pack that renamed its copy of the skill (see tooling/check_collisions.py) keeps the name as a suffix.
+PATTERN = "*-pack/.apm/skills/*diagram-validation-and-evidence/scripts/icon_catalog.json"
 
 
 def catalogs(repo: Path = REPO, packs: list[str] | None = None) -> list[Path]:
     """Each pack's own copy of the catalog, for every pack that ships one or only for the packs named."""
-    found = sorted(repo.glob(f"*-pack/{SCRIPTS}/icon_catalog.json"))
+    found = sorted(repo.glob(PATTERN))
     return [path for path in found if not packs or path.relative_to(repo).parts[0] in packs]
 
 
-CATALOG = catalogs()[0]  # one committed copy, for callers that need an example of the committed layout
+# One committed copy, for callers that need an example of the committed layout; None when no pack ships one.
+CATALOG: Path | None = next(iter(catalogs()), None)
 PREFERENCES: Path | None = None  # when set, read instead of each pack's own icon_preferences.json
 API = "https://api.github.com/repos/jgraph/drawio"
 RAW = "https://raw.githubusercontent.com/jgraph/drawio/{tag}/src/main/webapp/js/diagramly/sidebar/{name}"
@@ -700,18 +703,28 @@ def main() -> int:
     parser.add_argument("--markdown")
     parser.add_argument("--pack", action="append", default=[], metavar="PACK")
     args = parser.parse_args()
-    targets = catalogs(packs=[name.strip("/\\") for name in args.pack])
+    wanted = [name.strip("/\\") for name in args.pack]
+    targets = catalogs(packs=wanted)
+    unknown = sorted(set(wanted) - {pack_of(catalog) for catalog in targets})
+    if unknown:
+        print(f"no icon catalog in: {', '.join(unknown)}; --pack names a pack folder that ships {SCRIPTS}/icon_catalog.json",
+              file=sys.stderr)
+        return 2
     if not targets:
         print(f"no pack ships {SCRIPTS}/icon_catalog.json" + (f" among {', '.join(args.pack)}" if args.pack else ""), file=sys.stderr)
         return 2
     # Exit 1 must mean only "draw.io's libraries changed", so every failure to get that far exits 2.
     try:
-        new = build(args.tag)
         preferences, olds = {}, {}
         for catalog in targets:
             path = PREFERENCES or catalog.parent / "icon_preferences.json"
             preferences[catalog] = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
             olds[catalog] = json.loads(catalog.read_text(encoding="utf-8")) if args.check else {}
+    except Exception as exc:  # noqa: BLE001  # a committed file that cannot be read is a failed run, not a change
+        print(f"cannot read a committed catalog or its icon preferences: unexpected {exc!r}", file=sys.stderr)
+        return 2
+    try:
+        new = build(args.tag)
     except SourceError as exc:
         print(f"cannot build the catalog from draw.io {args.tag}: {exc}", file=sys.stderr)
         return 2
@@ -750,10 +763,11 @@ def main() -> int:
             body += [f"- {line}" for line in diff] + [""]
     if changed and args.markdown:
         body += ["To adopt it: run `python tooling/build_icon_catalog.py --tag v" + new["drawio_version"] + "` (add `--pack <pack>` "
-                 "to update one pack at a time), then in each changed pack review "
+                 "to update one pack alone), then in each changed pack review "
                  f"`{SCRIPTS}/icon_preferences.json` and `.apm/skills/drawio-core-generation/references/providers.md` for "
-                 "anything the change makes wrong, raise the pack's version, and open a pull request. Each pack owns its "
-                 "copy, so packs can adopt a release separately."]
+                 "anything the change makes wrong, raise the pack's version, and open a pull request. Packs install the "
+                 "skill under one name, so `tooling/check_collisions.py --strict` fails while their catalogs differ: "
+                 "update every pack in the same pull request, or rename the skill in the pack that goes alone."]
         Path(args.markdown).write_text("\n".join(body) + "\n", encoding="utf-8")
     return 1 if changed else 0
 

@@ -27,8 +27,16 @@ REPO = Path(__file__).resolve().parents[2]
 # named by DIAGRAM_SKILLS_PACK. test_tooling.py reruns it for every pack whose copy differs from the default.
 PACK = os.environ.get("DIAGRAM_SKILLS_PACK", "aws-expert-designer-pack")
 SKILLS = REPO / PACK / ".apm" / "skills"
-EDITOR = SKILLS / "drawio-xml-authoring" / "scripts" / "edit_drawio.py"
-VALIDATOR = SKILLS / "diagram-validation-and-evidence" / "scripts" / "diff_drawio.py"
+
+
+def _skill(name: str) -> Path:
+    """This pack's folder for a diagram skill: the usual name, or the one renamed folder that ends with it."""
+    renamed = sorted(path for path in SKILLS.glob(f"*-{name}") if path.is_dir())
+    return renamed[0] if len(renamed) == 1 and not (SKILLS / name).is_dir() else SKILLS / name
+
+
+EDITOR = _skill("drawio-xml-authoring") / "scripts" / "edit_drawio.py"
+VALIDATOR = _skill("diagram-validation-and-evidence") / "scripts" / "diff_drawio.py"
 
 
 def _load(name: str, path: Path):

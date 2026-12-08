@@ -259,6 +259,8 @@ All six packs install each of these skills by name into the same folder, so a pa
 
 `python tooling/check_collisions.py --strict`, which the `validate` workflow runs, reports same-named primitives with identical content as shared and same-named primitives with different content as a collision, and fails on a collision. So a pack that changes its copy of one of these skills has two ways to pass: carry the same change in the other packs that ship the skill, or rename its skill.
 
+A pack that renames a skill to change it alone keeps the old name as a suffix (`drawio-xml-authoring` becomes, say, `azure-drawio-xml-authoring`). The rename covers the folder, the name in its `SKILL.md`, every place the pack's agent, prompts and other skills name it, `tests/skill-coverage.yml` and the pack's own tests. `tooling/tests` and `tooling/build_icon_catalog.py` find a skill renamed that way, and tests cover it. Until a pack does that, a change to one of the five skills, or to the icon catalog, is the same change in all six packs in one pull request, made by hand: no tool copies it.
+
 ### Tooling and tests
 
 - **`tooling/sync_shared.py`.** It no longer copies or checks any Draw.io skill. It still synchronizes the Python and TypeScript set, and `--check` still runs in CI.
