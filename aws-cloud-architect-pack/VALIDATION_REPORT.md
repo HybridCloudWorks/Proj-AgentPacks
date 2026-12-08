@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: aws-cloud-architect 1.7.0
+Pack: aws-cloud-architect 1.8.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 156  Passed: 156  Failed: 0  Skipped: 0
+Checks: 160  Passed: 159  Failed: 0  Skipped: 1
 
 ## Scope
 
-1 agents, 17 skills, 1 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+1 agents, 19 skills, 1 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -109,6 +109,10 @@ Checks: 156  Passed: 156  Failed: 0  Skipped: 0
 | structural | skill drawio-core-generation: description within 1024 characters | pass |  |
 | structural | skill drawio-render-export-and-review: SKILL.md with name equal to folder | pass |  |
 | structural | skill drawio-render-export-and-review: description within 1024 characters | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: description within 1024 characters | pass |  |
+| structural | skill drawio-xml-authoring: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-xml-authoring: description within 1024 characters | pass |  |
 | structural | instruction aws-cloud-architect-contract.instructions.md: description and applyTo | pass |  |
 | structural | prompt create-aws-architecture-diagram.prompt.md: description | pass |  |
 | structural | prompt design-aws-hybrid-network.prompt.md: description | pass |  |
@@ -157,6 +161,13 @@ Checks: 156  Passed: 156  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/drawio-core-generation/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/references/export-cli.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/communication-matrix.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/layout-modes.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/visual-corrections.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/edit-operations.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/xml-structure.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/SKILL.md: references only installed things | pass |  |
 | structural | pack doc README.md: describes the current layout | pass |  |
 | structural | pack doc DESCRIPTION.md: describes the current layout | pass |  |
 | structural | pack doc hooks/README.md: describes the current layout | pass |  |
@@ -177,11 +188,4 @@ Checks: 156  Passed: 156  Failed: 0  Skipped: 0
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
 | executable | pack unit tests (python -m unittest discover -s tests) | pass | OK (skipped=1) |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
-| executable | copilot: 1 agents generated | pass | found 1 |
-| executable | claude: 1 agents generated | pass | found 1 |
-| executable | codex: 1 agents generated | pass | found 1 |
-| executable | kiro: 1 agents generated | pass | found 1 |
-| executable | no hook files generated | pass |  |
-| executable | claude: instructions generated as rules | pass | found 1 |
-| executable | generated vendor files reference only installed things | pass |  |
+| executable | apm install into a scratch project | skipped | run with --install-check |

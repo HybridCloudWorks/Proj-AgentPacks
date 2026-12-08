@@ -1,19 +1,20 @@
 # VALIDATION_REPORT
 
-Pack: google-cloud-architect 1.6.0
+Pack: google-cloud-architect 1.7.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
-Status: PASS
+Status: FAIL
 
-Checks: 205  Passed: 205  Failed: 0  Skipped: 0
+Checks: 207  Passed: 204  Failed: 2  Skipped: 1
 
 ## Scope
 
-3 agents, 20 skills, 3 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+3 agents, 22 skills, 3 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
-- None
+- tests/capability-coverage.yml names every skill exactly once: 20 requirements for 22 skills
+- pack unit tests (python -m unittest discover -s tests): FAILED (failures=7)
 
 ## Not established
 
@@ -105,6 +106,10 @@ Checks: 205  Passed: 205  Failed: 0  Skipped: 0
 | structural | skill drawio-core-generation: description within 1024 characters | pass |  |
 | structural | skill drawio-render-export-and-review: SKILL.md with name equal to folder | pass |  |
 | structural | skill drawio-render-export-and-review: description within 1024 characters | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: description within 1024 characters | pass |  |
+| structural | skill drawio-xml-authoring: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-xml-authoring: description within 1024 characters | pass |  |
 | structural | skill gcp-ai-agent-architecture: SKILL.md with name equal to folder | pass |  |
 | structural | skill gcp-ai-agent-architecture: description within 1024 characters | pass |  |
 | structural | skill gcp-architecture-decisions: SKILL.md with name equal to folder | pass |  |
@@ -177,6 +182,13 @@ Checks: 205  Passed: 205  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/drawio-core-generation/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/references/export-cli.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/communication-matrix.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/layout-modes.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/visual-corrections.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/edit-operations.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/xml-structure.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/gcp-ai-agent-architecture/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/gcp-architecture-decisions/decision-record-template.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/gcp-architecture-decisions/SKILL.md: references only installed things | pass |  |
@@ -216,21 +228,12 @@ Checks: 205  Passed: 205  Failed: 0  Skipped: 0
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
-| structural | tests/capability-coverage.yml names every skill exactly once | pass | 20 requirements for 20 skills |
+| structural | tests/capability-coverage.yml names every skill exactly once | FAIL | 20 requirements for 22 skills |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |
 | structural | contract instruction states the fallback sentence | pass |  |
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
-| executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
+| executable | pack unit tests (python -m unittest discover -s tests) | FAIL | FAILED (failures=7) |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
-| executable | copilot: 3 agents generated | pass | found 3 |
-| executable | claude: 3 agents generated | pass | found 3 |
-| executable | codex: 3 agents generated | pass | found 3 |
-| executable | kiro: 3 agents generated | pass | found 3 |
-| executable | claude: gcp-estate-inspector keeps its tool limits after install | pass |  |
-| executable | claude: gcp-security-reviewer keeps its tool limits after install | pass |  |
-| executable | no hook files generated | pass |  |
-| executable | claude: instructions generated as rules | pass | found 3 |
-| executable | generated vendor files reference only installed things | pass |  |
+| executable | apm install into a scratch project | skipped | run with --install-check |

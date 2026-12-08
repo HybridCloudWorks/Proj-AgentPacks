@@ -1600,9 +1600,10 @@ class SafeSyncTests(unittest.TestCase):
         self.set_foundation(version="2.0.0", skills={"demo": "1.0.0"}, consumers={"a-pack": "2.0.0", "b-pack": "2.0.0"})
         self.assertEqual(sync_shared.foundation_problems(self.tmp), [])
 
-    def test_the_repository_foundation_names_the_three_diagram_skills_and_their_five_consumers(self):
+    def test_the_repository_foundation_names_the_five_diagram_skills_and_their_five_consumers(self):
         meta = sync_shared.foundation(REPO)
-        self.assertEqual(sorted(meta["skills"]), ["diagram-validation-and-evidence", "drawio-core-generation", "drawio-render-export-and-review"])
+        self.assertEqual(sorted(meta["skills"]), ["diagram-validation-and-evidence", "drawio-core-generation", "drawio-render-export-and-review",
+                                                  "drawio-visual-quality-and-preservation", "drawio-xml-authoring"])
         self.assertEqual(sorted(meta["consumers"]), ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack",
                                                      "azure-expert-designer-pack", "google-cloud-architect-pack"])
         self.assertEqual(sync_shared.foundation_problems(REPO), [])

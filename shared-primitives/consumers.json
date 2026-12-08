@@ -4,6 +4,8 @@
     "diagram-validation-and-evidence": ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack", "azure-expert-designer-pack", "google-cloud-architect-pack"],
     "drawio-core-generation": ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack", "azure-expert-designer-pack", "google-cloud-architect-pack"],
     "drawio-render-export-and-review": ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack", "azure-expert-designer-pack", "google-cloud-architect-pack"],
+    "drawio-visual-quality-and-preservation": ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack", "azure-expert-designer-pack", "google-cloud-architect-pack"],
+    "drawio-xml-authoring": ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack", "azure-expert-designer-pack", "google-cloud-architect-pack"],
     "agent-evaluation": ["python-distinguished-engineer-pack", "typescript-distinguished-engineer-pack"],
     "agentic-workflow-design": ["python-distinguished-engineer-pack", "typescript-distinguished-engineer-pack"],
     "playwright-validation": ["python-distinguished-engineer-pack", "typescript-distinguished-engineer-pack"],
