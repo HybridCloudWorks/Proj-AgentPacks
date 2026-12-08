@@ -1,5 +1,7 @@
 # Draw.io foundation contract
 
+**Status note, 2026-12-08.** Central ownership and synchronization of the Draw.io foundation were retired on 2026-12-08. Each of the six cloud packs now owns its copy of the five skills, and the foundation version rules in this document no longer apply. The document is kept, unchanged below this note, as the record of how the skills were designed. See [the decision log](DRAWIO_WP0_DECISION_LOG.md#pack-owned-drawio-skills-the-foundation-is-retired-2026-12-08).
+
 This contract says what each foundation skill is responsible for, what provider skills keep, how a change to an existing diagram is authorized, how foundation versions stay compatible across packs, and what the three layout modes mean. It implements the decisions in the [architecture decision records](DRAWIO_FOUNDATION_ADR.md).
 
 From foundation 1.3.0 all five foundation skills exist as shared skills in the five consumers. Prompt routing (WP7) and the migration checks (WP8) are still to come. The [decision log](DRAWIO_WP0_DECISION_LOG.md) lists the work packages that close the gap. Until a work package lands, the installed skills behave as they do today.

@@ -13,7 +13,8 @@ Packs are installed with **APM**, Microsoft's Agent Package Manager (a tool that
 - Each top-level folder ending in `-pack` is one pack.
 - Its **source of truth** is `apm.yml` plus the `.apm/` folder (`agents/`, `skills/`, `instructions/`, `prompts/`).
 - Everything a client (Claude, Copilot, Codex, and so on) reads is **generated** from that source. Don't hand-build vendor folders or commit archives.
-- `shared-primitives/` holds pieces shared by several packs. They must be identical everywhere they are used.
+- `shared-primitives/` holds the pieces shared by the Python and TypeScript packs. They must be identical in both.
+- The six cloud packs (AWS, Azure and Google Cloud, architect and designer) each own their copy of the five Draw.io skills. Edit the pack's copy. `check_collisions.py --strict` fails if same-named copies differ.
 - The root `apm.yml` is **generated** by `tooling/root_manifest.py`. Never edit its package list by hand.
 - `orchestrators/` holds reference material, not installable packs.
 

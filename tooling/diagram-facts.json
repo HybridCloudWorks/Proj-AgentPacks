@@ -1,5 +1,5 @@
 {
-  "about": "Each provider's current official icon release, and the facts drawio-core-generation/references/providers.md states about it, tied to a marker on its official page. The weekly watch-diagram-sources workflow checks every marker; a missing marker means the provider published a new icon set, renamed a product or moved the page, so providers.md and the icon catalog must be re-verified. raw: true searches the page's HTML, because download file names appear only in links.",
+  "about": "Each provider's current official icon release, and the facts each pack's drawio-core-generation/references/providers.md states about it, tied to a marker on its official page. The weekly watch-diagram-sources workflow checks every marker; a missing marker means the provider published a new icon set, renamed a product or moved the page, so providers.md and the icon catalog must be re-verified. raw: true searches the page's HTML, because download file names appear only in links.",
   "verified": "2026-12-08",
   "facts": [
     {"id": "aws-icon-package", "client": "AWS", "fact": "Newest AWS Architecture Icons package is dated 31 July 2026", "url": "https://aws.amazon.com/architecture/icons/", "phrase": "Icon-package_07312026", "raw": true},

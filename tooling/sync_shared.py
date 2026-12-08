@@ -21,9 +21,11 @@ shared-primitives/checksums.json is the record of what was synchronized last. Th
 by hand. It holds the SHA-256 of every shared file, taken over the bytes with CRLF line endings turned into LF, so
 the same content gives the same checksum on every operating system.
 
-shared-primitives/foundation.json is maintained by hand. It names the shared Draw.io foundation skills, the version
-of the set and of each skill, and the foundation version each consuming pack was validated against. A foundation
-skill whose content changed must have its version, and the version of the set, raised before it is synchronized.
+shared-primitives/foundation.json is optional and the repository has none now. Where one exists it is maintained by
+hand: it names a versioned set of shared skills, the version of the set and of each skill, and the version each
+consuming pack was validated against; a skill in it whose content changed must have its version, and the version of
+the set, raised before it is synchronized. The Draw.io foundation that used it was retired on 2026-12-08: the six
+cloud packs own their Draw.io skills and this script no longer copies or checks them.
 
 Usage: python tooling/sync_shared.py [--check | --dry-run] [--overwrite PATH ...]
   --check      write nothing; exit 1 when a copy differs from its canonical copy, a listed pack is missing, a pack

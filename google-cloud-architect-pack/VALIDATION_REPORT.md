@@ -1,6 +1,6 @@
 # VALIDATION_REPORT
 
-Pack: google-cloud-architect 1.7.0
+Pack: google-cloud-architect 1.7.1
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS

@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import socket
+import os
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,16 @@ import sync_shared  # noqa: E402
 import validate_pack  # noqa: E402
 
 EXEMPLAR = REPO / "python-distinguished-engineer-pack"
-CHECKER = REPO / "shared-primitives" / "skills" / "diagram-validation-and-evidence" / "scripts" / "check_drawio.py"
+# The six cloud packs each own their copy of the five Draw.io skills; nothing synchronizes them. The checker tests
+# below run against one pack's copy, named by DIAGRAM_SKILLS_PACK; DiagramSkillOwnershipTests reruns them, and the three
+# script suites beside this file, for every pack whose copy differs from the default.
+DIAGRAM_PACKS = ("aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack",
+                 "azure-expert-designer-pack", "google-cloud-architect-pack", "google-cloud-expert-designer-pack")
+DIAGRAM_SKILLS = ("diagram-validation-and-evidence", "drawio-core-generation", "drawio-render-export-and-review",
+                  "drawio-visual-quality-and-preservation", "drawio-xml-authoring")
+DEFAULT_DIAGRAM_PACK = "aws-expert-designer-pack"
+DIAGRAM_PACK = os.environ.get("DIAGRAM_SKILLS_PACK", DEFAULT_DIAGRAM_PACK)
+CHECKER = REPO / DIAGRAM_PACK / ".apm" / "skills" / "diagram-validation-and-evidence" / "scripts" / "check_drawio.py"
 _spec = importlib.util.spec_from_file_location("check_drawio", CHECKER)
 check_drawio = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check_drawio)
@@ -1257,6 +1267,67 @@ class CommittedDiagramTests(unittest.TestCase):
         self.assertLessEqual({"AWS", "Azure", "Google Cloud"}, providers)
 
 
+class DiagramSkillOwnershipTests(unittest.TestCase):
+    """Each cloud pack owns a complete copy of the five Draw.io skills. Nothing central holds or synchronizes them."""
+
+    SUITES = ("test_edit_drawio", "test_diff_drawio", "test_check_visual", "test_tooling.CheckDrawioTests",
+              "test_tooling.CommittedDiagramTests")
+    FILES = {"diagram-validation-and-evidence": ("SKILL.md", "references/change-manifest.md", "references/provider-checks.md",
+                                                 "scripts/check_drawio.py", "scripts/diff_drawio.py", "scripts/icon_catalog.json",
+                                                 "scripts/icon_preferences.json"),
+             "drawio-core-generation": ("SKILL.md", "references/providers.md", "references/upstream-routing.md"),
+             "drawio-render-export-and-review": ("SKILL.md", "references/export-cli.md"),
+             "drawio-visual-quality-and-preservation": ("SKILL.md", "references/communication-matrix.md", "references/layout-modes.md",
+                                                        "references/visual-corrections.md", "scripts/check_visual.py"),
+             "drawio-xml-authoring": ("SKILL.md", "references/edit-operations.md", "references/xml-structure.md",
+                                      "scripts/edit_drawio.py")}
+
+    def test_every_cloud_pack_ships_every_file_of_the_five_diagram_skills(self):
+        self.assertEqual(sorted(self.FILES), sorted(DIAGRAM_SKILLS))
+        for pack in DIAGRAM_PACKS:
+            for skill, names in self.FILES.items():
+                for name in names:
+                    path = REPO / pack / ".apm" / "skills" / skill / name
+                    self.assertTrue(path.is_file() and path.stat().st_size > 0, f"{pack} lacks {skill}/{name}")
+
+    def test_no_central_copy_of_a_diagram_skill_exists(self):
+        for skill in DIAGRAM_SKILLS:
+            self.assertFalse((REPO / "shared-primitives" / "skills" / skill).exists(), f"{skill} has a central copy again")
+        self.assertFalse((REPO / "shared-primitives" / "foundation.json").exists())
+        self.assertEqual(sorted(path.relative_to(REPO).parts[0] for path in build_icon_catalog.catalogs()), sorted(DIAGRAM_PACKS))
+
+    def test_no_installed_file_of_a_cloud_pack_points_at_the_central_folder_or_the_sync_tool(self):
+        for pack in DIAGRAM_PACKS:
+            for path in sorted((REPO / pack / ".apm").rglob("*")):
+                if path.is_file() and path.suffix in (".md", ".py", ".yml", ".json") and path.name != "icon_catalog.json":
+                    text = path.read_text(encoding="utf-8")
+                    for word in ("shared-primitives", "sync_shared", "foundation.json"):
+                        self.assertNotIn(word, text, f"{path.relative_to(REPO).as_posix()} names {word}")
+
+    def test_the_script_suites_follow_the_pack_named_in_the_environment(self):
+        other = next(pack for pack in DIAGRAM_PACKS if pack != DEFAULT_DIAGRAM_PACK)
+        code = "import test_edit_drawio, test_diff_drawio, test_check_visual as v; print(test_edit_drawio.EDITOR, test_diff_drawio.DIFF, v.SCRIPT)"
+        proc = subprocess.run([sys.executable, "-B", "-c", code], cwd=REPO / "tooling" / "tests", capture_output=True, text=True,
+                              env={**os.environ, "DIAGRAM_SKILLS_PACK": other})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.count(other), 3, proc.stdout)
+
+    def test_a_pack_whose_copy_differs_gets_the_whole_script_suite(self):
+        """While every copy is identical one run covers them all. A pack that changes its copy is then tested on its own."""
+        def scripts(pack: str) -> list[str]:
+            return [check_collisions.digest(REPO / pack / ".apm" / "skills" / skill) for skill in DIAGRAM_SKILLS]
+
+        if DIAGRAM_PACK != DEFAULT_DIAGRAM_PACK:
+            self.skipTest("already running for one named pack")
+        for pack in DIAGRAM_PACKS:
+            if scripts(pack) == scripts(DEFAULT_DIAGRAM_PACK):
+                continue
+            with self.subTest(pack=pack):
+                proc = subprocess.run([sys.executable, "-B", "-m", "unittest", *self.SUITES], cwd=REPO / "tooling" / "tests",
+                                      capture_output=True, text=True, env={**os.environ, "DIAGRAM_SKILLS_PACK": pack})
+                self.assertEqual(proc.returncode, 0, proc.stderr[-4000:])
+
+
 class SharedPrimitiveTests(unittest.TestCase):
     def test_every_shared_copy_is_identical(self):
         self.assertEqual(sync_shared.drift(REPO), [])
@@ -1600,15 +1671,15 @@ class SafeSyncTests(unittest.TestCase):
         self.set_foundation(version="2.0.0", skills={"demo": "1.0.0"}, consumers={"a-pack": "2.0.0", "b-pack": "2.0.0"})
         self.assertEqual(sync_shared.foundation_problems(self.tmp), [])
 
-    def test_the_repository_foundation_names_the_five_diagram_skills_and_their_six_consumers(self):
-        meta = sync_shared.foundation(REPO)
-        self.assertEqual(sorted(meta["skills"]), ["diagram-validation-and-evidence", "drawio-core-generation", "drawio-render-export-and-review",
-                                                  "drawio-visual-quality-and-preservation", "drawio-xml-authoring"])
-        self.assertEqual(sorted(meta["consumers"]), ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack",
-                                                     "azure-expert-designer-pack", "google-cloud-architect-pack",
-                                                     "google-cloud-expert-designer-pack"])
+    def test_the_repository_synchronizes_only_the_language_primitives(self):
+        """The Draw.io foundation was retired: the six cloud packs own their diagram skills, so the repository has no
+        foundation metadata and lists no cloud pack as a consumer. What is left is the Python and TypeScript set."""
+        self.assertIsNone(sync_shared.foundation(REPO))
+        listed = {pack for names in sync_shared.manifest(REPO).values() for packs in names.values() for pack in packs}
+        self.assertEqual(listed, {"python-distinguished-engineer-pack", "typescript-distinguished-engineer-pack"})
         self.assertEqual(sync_shared.foundation_problems(REPO), [])
         self.assertEqual(sync_shared.record(REPO), sync_shared.expected_record(REPO))
+        self.assertNotIn("foundation", sync_shared.record(REPO))
         self.assertEqual(sync_shared.plan(REPO), [])
 
     def test_dry_run_on_the_repository_exits_zero_and_writes_nothing(self):

@@ -1,5 +1,7 @@
 # Draw.io foundation: architecture decision records
 
+**Status note, 2026-12-08.** Central ownership and synchronization of the Draw.io foundation were retired on 2026-12-08. Each of the six cloud packs now owns its copy of the five skills, and the foundation version rules in this document no longer apply. The document is kept, unchanged below this note, as the record of how the skills were designed. See [the decision log](DRAWIO_WP0_DECISION_LOG.md#pack-owned-drawio-skills-the-foundation-is-retired-2026-12-08).
+
 These records govern how the diagram skills shared by five packs evolve. They were decided by the repository owner in the Phase 2 Work Package 0 brief on 2026-12-08, after the Phase 1 audit of the AWS and Azure Expert Designer packs at commit `bc62fd8`.
 
 - Status of every record: Accepted

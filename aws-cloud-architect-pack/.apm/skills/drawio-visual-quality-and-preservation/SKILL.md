@@ -116,4 +116,4 @@ Never regenerate a diagram to fix how it looks. Never run an automatic layout ov
 
 ## Connection to the pack
 
-This skill ships unchanged in the AWS, Azure and Google Cloud architect packs and the AWS and Azure designer packs. `drawio-core-generation` routes here for the mode and for visual review. The pack's layout skill gives each mode its provider values; the pack's icon skill owns the icon styles this skill preserves.
+This skill ships in the AWS, Azure and Google Cloud architect packs and in the AWS, Azure and Google Cloud designer packs. Each pack owns and maintains its own copy. `drawio-core-generation` routes here for the mode and for visual review. The pack's layout skill gives each mode its provider values; the pack's icon skill owns the icon styles this skill preserves.

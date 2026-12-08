@@ -2,19 +2,7 @@
 
 A shared primitive is a skill, agent, instruction or prompt that ships under the same name, with identical content, in several packs. Every pack installs it into the same user-profile folder, so whichever pack is installed last overwrites the copy with the same files and nothing is lost. A primitive that only shares a name, with different content, is a real install collision; `tooling/check_collisions.py` reports those.
 
-This folder holds the one canonical copy of each shared primitive, laid out like a pack's `.apm/` folder: `skills/`, `agents/`, `instructions/` and `prompts/`. `consumers.json` lists the packs that ship each one.
-
-## Cloud diagrams: AWS, Azure and Google Cloud
-
-| Primitive | What it covers | Shipped by |
-|---|---|---|
-| skill `drawio-core-generation` | Creating and editing Draw.io diagrams for one provider or several together: generation path, each provider's current icon library, and boundary nesting rules | the AWS, Azure and Google Cloud architect packs, and the AWS, Azure and Google Cloud designer packs |
-| skill `diagram-validation-and-evidence` | Structural, icon-currency, boundary and evidence checks, with `scripts/check_drawio.py` and its generated draw.io icon catalog, and `scripts/diff_drawio.py`, the semantic diff of an edited diagram against its original and an approved change manifest | same six packs |
-| skill `drawio-render-export-and-review` | Draw.io Desktop export options and rendered review, including how each provider's icons fail visibly | same six packs |
-| skill `drawio-xml-authoring` | Provider-neutral Draw.io XML: file structure, stable IDs, and `scripts/edit_drawio.py`, the targeted editor that changes one cell under an approved change manifest and leaves every other byte alone | same six packs |
-| skill `drawio-visual-quality-and-preservation` | The COMPACT, STANDARD and DETAILED layout modes, static visual checks and the communication matrix in `scripts/check_visual.py`, and how a visual finding is corrected without redrawing | same six packs |
-
-Cloud providers mostly share concepts, so these skills hold one workflow and a reference per provider.
+This folder holds the one canonical copy of each shared primitive, laid out like a pack's `.apm/` folder: `skills/`, `agents/`, `instructions/` and `prompts/`. `consumers.json` lists the packs that ship each one. Today it holds one set, shared by the Python and TypeScript Distinguished Engineer packs.
 
 ## Programming languages: Python and TypeScript
 
@@ -33,18 +21,15 @@ Languages differ in concepts, not just names: runtime typing, concurrency and ca
 ## Changing a shared primitive
 
 1. Edit the copy here, never a pack's copy.
-2. For a Draw.io foundation skill, raise that skill's version and the foundation version in `foundation.json` (see below).
-3. Run `python tooling/sync_shared.py --dry-run` to see what would be created, updated or refused. It writes nothing.
-4. Run `python tooling/sync_shared.py`. It copies each primitive into every listed pack, regenerates `tests/skill-coverage.yml` for each pack whose skills changed, and updates `checksums.json`.
-5. Bump the version in each changed pack's `apm.yml`, validate the packs, and open one pull request.
+2. Run `python tooling/sync_shared.py --dry-run` to see what would be created, updated or refused. It writes nothing.
+3. Run `python tooling/sync_shared.py`. It copies each primitive into every listed pack, regenerates `tests/skill-coverage.yml` for each pack whose skills changed, and updates `checksums.json`.
+4. Bump the version in each changed pack's `apm.yml`, validate the packs, and open one pull request.
 
-CI runs `python tooling/sync_shared.py --check`, which fails when a copy differs from this folder, when a pack that is not listed ships a primitive with a shared name, when `checksums.json` is out of date, or when `foundation.json` is invalid.
+CI runs `python tooling/sync_shared.py --check`, which fails when a copy differs from this folder, when a pack that is not listed ships a primitive with a shared name, or when `checksums.json` is out of date.
 
 ## Python version
 
-Python 3.14 is the minimum supported version for the Draw.io tooling: `check_drawio.py`, `diff_drawio.py`, `edit_drawio.py`, `check_visual.py`, `tooling/build_icon_catalog.py`, `tooling/check_vendor_facts.py`, `tooling/sync_shared.py` and their tests. Develop, validate and run regression tests on Python 3.14 or later; compatibility with 3.9 or 3.12 is not a goal.
-
-`skills/diagram-validation-and-evidence/SKILL.md` states the same minimum from foundation 1.1.1. One place does not match yet, and it is tracked in `docs/architecture/DRAWIO_WP0_DECISION_LOG.md`: the `validate`, `release` and `generate pack` workflows serve every pack and run Python 3.12. Only `watch diagram sources`, which is Draw.io-only, runs 3.14.
+Python 3.14 is the minimum supported version for `tooling/sync_shared.py` and its tests. One place does not match: the `validate` workflow, which runs `sync_shared.py --check` and the tooling tests, runs Python 3.12. That is tracked in `docs/architecture/DRAWIO_WP0_DECISION_LOG.md`, which also holds the Python version note for the Draw.io scripts.
 
 ## Synchronization safeguards
 
@@ -65,27 +50,14 @@ Synchronization also writes nothing when a listed primitive's copy in this folde
 
 With no `checksums.json`, every copy that differs is a conflict. A listed pack that was skipped by an earlier run, because it had no `apm.yml` then, is also reported as a conflict when its copy is older than the record.
 
-## Draw.io foundation versions
+## Draw.io skills are no longer here
 
-`foundation.json` is maintained by hand. It names the Draw.io foundation skills (`drawio-core-generation`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`, `drawio-xml-authoring`, `drawio-visual-quality-and-preservation`), the version of the set, the version of each skill, and the foundation version each of the five consuming packs was validated against. `consumers.json` remains the list of which packs ship which skill.
+Until 2026-12-08 this folder also held the canonical copy of five provider-neutral Draw.io skills, called the Draw.io foundation: `drawio-core-generation`, `drawio-xml-authoring`, `drawio-visual-quality-and-preservation`, `diagram-validation-and-evidence` and `drawio-render-export-and-review`. On that date they left this folder, together with `foundation.json`, which recorded their versions.
 
-`sync_shared.py` refuses to synchronize when:
+Each of the six cloud packs now owns its copy under `<pack>/.apm/skills/<skill>/`: `aws-cloud-architect-pack`, `aws-expert-designer-pack`, `azure-cloud-architect-pack`, `azure-expert-designer-pack`, `google-cloud-architect-pack` and `google-cloud-expert-designer-pack`. Nothing in this folder and nothing in `tooling/sync_shared.py` synchronizes them. A change to one of these skills is made in the pack, tested by the pack and released with the pack's own version. There is no foundation version.
 
-- a version is not a semantic version such as `1.0.0`;
-- a foundation skill is not shipped by exactly the packs listed under `consumers`;
-- a pack declares a foundation version with a different major version, or one newer than the foundation;
-- a foundation skill's content changed since the last synchronization and its version was not raised, or a skill's version was raised and the foundation version was not;
-- a version went down;
-- a skill left `foundation.json` and the foundation's major version was not raised.
+The six packs still install these skills under the same names, so the first paragraph of this page still applies to them: identical copies are harmless, and `python tooling/check_collisions.py --strict`, which CI runs, fails when same-named copies differ.
 
-These version rules compare against `checksums.json` in the working tree. They guard the person running the synchronization; they do not compare against the base branch or against released tags, so a reviewer still checks that a foundation change carries a version change.
+`diagram-facts.json` moved to `tooling/diagram-facts.json`.
 
-The record is not shipped inside the packs, so an installed copy cannot yet be checked without this repository.
-
-## Keeping the diagram facts current
-
-- `skills/diagram-validation-and-evidence/scripts/icon_catalog.json` is generated by `python tooling/build_icon_catalog.py --tag <draw.io tag>` from draw.io's public source. It records every AWS, Azure and Google Cloud palette entry: palette title, form, default size and full style, so the checker can catch icons that draw incompletely or recoloured, and `check_drawio.py --find "<product>"` can print the style to copy. Do not edit it by hand. The current catalog was built from draw.io 32.8.2.
-- A few draw.io palette entries cannot be taken as they are. Four Azure palette paths differ in letter case from their file and draw a broken image; the catalog records the file's spelling. Where draw.io offers one Azure product under several paths, or Microsoft publishes the icon outside the Azure set (Microsoft Entra ID), `skills/diagram-validation-and-evidence/scripts/icon_preferences.json` names the file to use, the superseded paths, and the reason, render evidence, sources and verification date of each choice. It is the one place these choices live, maintained by hand because they are verified facts, not draw.io data: `check_drawio.py --find` ranks and marks entries from it, the checker reports a superseded file (an error with `--strict`), and `providers.md` points to it. Re-check it whenever the catalog or a Microsoft icon set changes; `build_icon_catalog.py --check` reports any path it names that a new draw.io release no longer offers.
-- `diagram-facts.json` ties each provider's current icon release, and the facts `providers.md` states about it, to a marker on its official page. Run `python tooling/check_vendor_facts.py --facts shared-primitives/diagram-facts.json` after changing either.
-- The weekly `watch diagram sources` workflow rebuilds the catalog from the newest draw.io release, compares icon lists and palette styles with the committed catalog, and checks the markers. It opens one issue when anything changes, with the steps to adopt the change. `build_icon_catalog.py` exits 1 only for a real change and 2 when it could not fetch or parse draw.io's source; exit 2 fails the run without opening or commenting on the issue.
-- A tooling test runs `check_drawio.py --strict` on every committed `.drawio` file, so templates, fixtures and examples cannot teach an icon that draws wrongly.
+The record of the change, the list of the files that moved with their checksums, and the maintenance guidance that used to be on this page (the icon catalog, the icon preferences, the diagram facts, the weekly watch and the Python version of the Draw.io scripts) are in [the decision log](../docs/architecture/DRAWIO_WP0_DECISION_LOG.md#pack-owned-drawio-skills-the-foundation-is-retired-2026-12-08). The removed files remain in Git history.

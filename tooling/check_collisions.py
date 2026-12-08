@@ -3,8 +3,11 @@
 
 Every pack installs into the same user-profile folders (for example ~/.claude/agents, ~/.claude/skills,
 ~/.claude/rules and ~/.claude/commands), so two packs that ship a primitive with the same name overwrite each other
-on install. When every copy is byte-identical (a shared primitive kept in sync from shared-primitives/), the
-overwrite is harmless: those names are reported as shared, not as collisions.
+on install. When every copy is byte-identical the overwrite is harmless: those names are reported as shared, not as
+collisions. That holds however the copies came to be identical: synchronized from shared-primitives/ (the Python and
+TypeScript set), or owned by each pack separately (the five Draw.io skills of the six cloud packs). A pack that
+changes its own copy of a name other packs still ship turns it into a collision, which --strict fails on: rename
+the changed skill in that pack, or carry the same change in the other packs.
 
 Usage: python tooling/check_collisions.py [--strict] [--github]
   --strict  exit 1 when any collision exists
