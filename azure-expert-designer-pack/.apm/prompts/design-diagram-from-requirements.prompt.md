@@ -13,6 +13,8 @@ agent: azure-expert-designer
 
 Ask only when a missing input would materially change the architecture or the visual scope; otherwise record an assumption and proceed. Do not invent credentials, subscription names, regions or organizational policy.
 
+This prompt is a CREATE. If the output path already holds a diagram, or the request is to change one, use the `update-azure-diagram` prompt instead. An existing diagram given as input is read, never written.
+
 ## Workflow
 
 1. Record a brief: purpose, audience, scope, source of truth, fidelity, output format, and that the task is design.
@@ -24,7 +26,7 @@ Ask only when a missing input would materially change the architecture or the vi
 7. Apply `diagram-validation-and-evidence` after every write, including its checker with `--strict` and the scope rules in its `references/provider-checks.md`. If Draw.io Desktop is detected, including the Microsoft Store build that `drawio-render-export-and-review` lists, apply `drawio-render-export-and-review`, export with `-k`, never with `--layout` or `--normalize`, and with `--embed-svg-images` for SVG, confirm that every Azure icon drew, and fix what the first render shows; otherwise state that rendering was not run.
 8. After the last edit, run `diagram-validation-and-evidence` again, so the final checker result and the visual review describe the file you deliver.
 
-Write a new file. Ask before changing or overwriting an existing diagram.
+Write a new file. Never write over an existing diagram from this prompt.
 
 ## Expected output
 

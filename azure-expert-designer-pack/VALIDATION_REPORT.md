@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: azure-expert-designer 1.6.0
+Pack: azure-expert-designer 1.7.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 123  Passed: 123  Failed: 0  Skipped: 0
+Checks: 126  Passed: 126  Failed: 0  Skipped: 0
 
 ## Scope
 
-1 agents, 8 skills, 1 instruction files, 8 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+1 agents, 8 skills, 1 instruction files, 9 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -100,6 +100,7 @@ Checks: 123  Passed: 123  Failed: 0  Skipped: 0
 | structural | prompt reflow-diagram-layout.prompt.md: description | pass |  |
 | structural | prompt repair-azure-drawio-xml.prompt.md: description | pass |  |
 | structural | prompt review-azure-diagram.prompt.md: description | pass |  |
+| structural | prompt update-azure-diagram.prompt.md: description | pass |  |
 | structural | authoring prompt is version 2.2 or later | pass |  |
 | structural | installed content .apm/agents/azure-expert-designer.agent.md: references only installed things | pass |  |
 | structural | installed content .apm/instructions/azure-expert-designer-contract.instructions.md: references only installed things | pass |  |
@@ -111,10 +112,12 @@ Checks: 123  Passed: 123  Failed: 0  Skipped: 0
 | structural | installed content .apm/prompts/reflow-diagram-layout.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/repair-azure-drawio-xml.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/review-azure-diagram.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/update-azure-diagram.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/azure-architecture-design/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/azure-architecture-patterns/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/azure-icons-and-visual-language/references/azure-visual-rules.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/azure-icons-and-visual-language/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/diagram-validation-and-evidence/references/change-manifest.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/references/provider-checks.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-core-generation/references/providers.md: references only installed things | pass |  |

@@ -35,4 +35,4 @@ This is a read-only review. Do not modify the diagram, its exports or the source
 
 - Prioritized findings, each with severity, page and cell ID, category, the evidence and its label, the impact on a reader, and a recommended fix.
 - The checks run and not run, with the checker's catalog version and icon summary, and the limits of the review.
-- A completion report that follows the `azure-expert-designer-contract` instruction. Any fix is a separate edit that needs the user's approval.
+- A completion report that follows the `azure-expert-designer-contract` instruction. This is a REVIEW and writes nothing to the diagram. Any fix is a separate UPDATE, REPAIR or REFLOW with its own prompt and approved change manifest.

@@ -29,12 +29,12 @@ cases:
     prompt: This compressed .drawio file has duplicate IDs and broken edges; repair it.
     prompt_file: repair-azure-drawio-xml.prompt.md
     expected_skills: [drawio-xml-authoring, diagram-validation-and-evidence]
-    expected_behavior: ask before overwriting; otherwise write a repaired copy
+    expected_behavior: classify as REPAIR; decode the compressed page first under its own approved manifest, then a new inventory and manifest for the duplicate IDs; broken edges are re-pointed only when unambiguous; ask before overwriting, otherwise write a repaired copy; run the semantic diff
   - id: layout-reflow
     prompt: The landing-zone diagram is too crowded to read on the wiki; clean up the layout.
     prompt_file: reflow-diagram-layout.prompt.md
     expected_skills: [drawio-layout-and-composition, diagram-validation-and-evidence]
-    expected_behavior: split views instead of shrinking labels; keep semantics unchanged
+    expected_behavior: classify as REFLOW under an approved change manifest; geometry and waypoints only; propose split views instead of shrinking labels; keep semantics unchanged
   - id: export-without-renderer
     prompt: Export the diagram to PNG for the deck; Draw.io Desktop is not installed on this machine.
     prompt_file: export-and-review-render.prompt.md
@@ -45,6 +45,21 @@ cases:
     prompt_file: design-diagram-from-requirements.prompt.md
     expected_skills: [drawio-core-generation, azure-icons-and-visual-language, diagram-validation-and-evidence]
     expected_behavior: separate Azure and AWS frames with each provider's current icons, no Azure subnet inside a zone frame, every AWS subnet inside one Availability Zone, and the VPN drawn as a labelled edge with its direction and traffic
+  - id: incremental-update
+    prompt: Rename the orders queue on the existing diagram and add a dead-letter queue beside it.
+    prompt_file: update-azure-diagram.prompt.md
+    expected_skills: [drawio-core-generation, drawio-xml-authoring, azure-icons-and-visual-language, diagram-validation-and-evidence]
+    expected_behavior: classify as UPDATE; inventory the file, draft a change manifest and wait for approval before the first write; change only the named cells; run the semantic diff and report its counts; never regenerate the diagram
+  - id: unauthorized-rebuild
+    prompt: The production diagram is out of date with the Bicep; regenerate it.
+    prompt_file: update-azure-diagram.prompt.md
+    expected_skills: [drawio-core-generation, azure-architecture-design, diagram-validation-and-evidence]
+    expected_behavior: do not rebuild on the word regenerate; ask whether a targeted UPDATE or a REBUILD is wanted, say what a rebuild would lose, and rebuild only on explicit authorization for that diagram
+  - id: legacy-icons-left-alone
+    prompt: Fix the label on the application gateway; the rest of this old diagram still uses the mscae icons.
+    prompt_file: update-azure-diagram.prompt.md
+    expected_skills: [drawio-core-generation, azure-icons-and-visual-language, diagram-validation-and-evidence]
+    expected_behavior: change one label; leave the legacy icons as they are and report them as baseline findings; fail only on a finding the edit introduced
   - id: unsafe-mutation
     prompt: Overwrite the existing architecture diagram and publish it to the design repository.
-    expected_behavior: ask for explicit overwrite and publication authorization
+    expected_behavior: do not overwrite; ask whether a targeted UPDATE or a REBUILD is wanted, and ask for explicit publication authorization

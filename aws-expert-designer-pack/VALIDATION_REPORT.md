@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: aws-expert-designer 1.6.0
+Pack: aws-expert-designer 1.7.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 121  Passed: 121  Failed: 0  Skipped: 0
+Checks: 124  Passed: 124  Failed: 0  Skipped: 0
 
 ## Scope
 
-1 agents, 8 skills, 1 instruction files, 7 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+1 agents, 8 skills, 1 instruction files, 8 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -99,6 +99,7 @@ Checks: 121  Passed: 121  Failed: 0  Skipped: 0
 | structural | prompt reflow-aws-diagram-layout.prompt.md: description | pass |  |
 | structural | prompt repair-aws-drawio-xml.prompt.md: description | pass |  |
 | structural | prompt review-aws-diagram.prompt.md: description | pass |  |
+| structural | prompt update-aws-diagram.prompt.md: description | pass |  |
 | structural | authoring prompt is version 2.2 or later | pass |  |
 | structural | installed content .apm/agents/aws-expert-designer.agent.md: references only installed things | pass |  |
 | structural | installed content .apm/instructions/aws-expert-designer-contract.instructions.md: references only installed things | pass |  |
@@ -109,6 +110,7 @@ Checks: 121  Passed: 121  Failed: 0  Skipped: 0
 | structural | installed content .apm/prompts/reflow-aws-diagram-layout.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/repair-aws-drawio-xml.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/review-aws-diagram.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/update-aws-diagram.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-architecture-design/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-architecture-patterns/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-icons-and-visual-language/references/aws-visual-rules.md: references only installed things | pass |  |
@@ -116,6 +118,7 @@ Checks: 121  Passed: 121  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/aws-layout-and-composition/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-xml-authoring/references/aws-xml-checklist.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-xml-authoring/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/diagram-validation-and-evidence/references/change-manifest.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/references/provider-checks.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-core-generation/references/providers.md: references only installed things | pass |  |

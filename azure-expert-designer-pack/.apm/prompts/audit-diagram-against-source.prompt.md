@@ -25,5 +25,5 @@ This is a read-only audit. Do not modify the diagram or the source. Do not query
 ## Expected output
 
 - A drift table with each item's classification, diagram location, source location and evidence label.
-- The proposed update scope, which needs the user's approval before any edit.
+- The proposed update scope by page and cell ID, ready to become the change manifest of an UPDATE with the `update-azure-diagram` prompt. It needs the user's approval before any edit.
 - A completion report that follows the `azure-expert-designer-contract` instruction.

@@ -1,4 +1,4 @@
-# google-cloud-architect 1.5.0: artifact catalog
+# google-cloud-architect 1.6.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
@@ -20,14 +20,16 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | record-google-cloud-decision.prompt.md | Canonical prompt: Choose between Google Cloud options and record the decision | .apm/prompts/record-google-cloud-decision.prompt.md |
 | review-architecture.prompt.md | Canonical prompt: Review a Google Cloud design or estate against the Well-Architected Framework | .apm/prompts/review-architecture.prompt.md |
 | validate-iac.prompt.md | Canonical prompt: Validate Google Cloud infrastructure code with static checks and a plan | .apm/prompts/validate-iac.prompt.md |
+| change-manifest.md | Canonical skill | .apm/skills/diagram-validation-and-evidence/references/change-manifest.md |
 | provider-checks.md | Canonical skill | .apm/skills/diagram-validation-and-evidence/references/provider-checks.md |
 | check_drawio.py | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py |
+| diff_drawio.py | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/diff_drawio.py |
 | icon_catalog.json | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/icon_catalog.json |
 | icon_preferences.json | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/icon_preferences.json |
-| SKILL.md | Canonical skill: Validate Draw.io diagrams for AWS, Azure, Google Cloud, or several providers together: structure, icon currency against draw.io's current libraries, boundary semantics, and source evidence, then report static, rendered, live and unresolved results without overstating what was proven. Use when reviewing, auditing or regression-checking a diagram, or before any claim that a diagram is correct. | .apm/skills/diagram-validation-and-evidence/SKILL.md |
+| SKILL.md | Canonical skill: Validate Draw.io diagrams for AWS, Azure, Google Cloud, or several providers together: structure, icon currency against draw.io's current libraries, boundary semantics, source evidence, and whether an edit to an existing diagram changed only what its approved change manifest allows, then report static, rendered, live and unresolved results without overstating what was proven. Use when reviewing, auditing or regression-checking a diagram, when comparing a diagram before and after an edit, or before any claim that a diagram is correct. | .apm/skills/diagram-validation-and-evidence/SKILL.md |
 | providers.md | Canonical skill | .apm/skills/drawio-core-generation/references/providers.md |
 | upstream-routing.md | Canonical skill | .apm/skills/drawio-core-generation/references/upstream-routing.md |
-| SKILL.md | Canonical skill: Create and edit native, editable Draw.io diagrams for AWS, Azure, Google Cloud, or several providers in one diagram: choose the generation path, take each provider's current icon library, and nest boundaries the way each provider scopes its networks. Use when creating or substantially editing a diagram file, choosing provider icons, or drawing account, subscription, project, region, zone, network or subnet boundaries. | .apm/skills/drawio-core-generation/SKILL.md |
+| SKILL.md | Canonical skill: Create native, editable Draw.io diagrams and change existing ones without regenerating them, for AWS, Azure, Google Cloud, or several providers in one diagram: classify the task as create, update, repair, reflow, review, export or rebuild, require an approved change manifest before an existing diagram is touched, take each provider's current icon library, and nest boundaries the way each provider scopes its networks. Use when creating a diagram file, when adding, removing, relabelling, moving or repairing anything in an existing one, when choosing provider icons, or when drawing account, subscription, project, region, zone, network or subnet boundaries. | .apm/skills/drawio-core-generation/SKILL.md |
 | export-cli.md | Canonical skill | .apm/skills/drawio-render-export-and-review/references/export-cli.md |
 | SKILL.md | Canonical skill: Export Draw.io diagrams through the installed Draw.io Desktop command line and review the rendered output for AWS, Azure, Google Cloud, or mixed diagrams: icons that failed to draw, labels, edges, boundaries and legibility. Use when exporting a diagram to PNG, SVG, PDF or JPG, inspecting a render, or troubleshooting an output that does not look right. | .apm/skills/drawio-render-export-and-review/SKILL.md |
 | SKILL.md | Canonical skill: Design generative AI and agent systems on Google Cloud - single or multi-agent patterns, model choice and endpoints on Gemini Enterprise Agent Platform, agent runtimes, memory and sessions, retrieval with RAG Engine, vector databases or search, tools and MCP servers, Model Armor and agent gateways, evaluation, quotas and monitoring. Use when designing, reviewing or productionizing an AI agent, RAG application, model-serving platform or AI-enabled workflow on Google Cloud. | .apm/skills/gcp-ai-agent-architecture/SKILL.md |
@@ -107,10 +109,10 @@ Every file in this pack, with its purpose and location. Contents are in the file
 
 ## Build outputs (dist/, not committed)
 
-- copilot-google-cloud-architect.zip: 50 files generated by `apm install --target copilot`
-- claude-google-cloud-architect.zip: 50 files generated by `apm install --target claude`
-- codex-google-cloud-architect.zip: 37 files generated by `apm install --target codex`
-- kiro-google-cloud-architect.zip: 50 files generated by `apm install --target kiro`
-- gemini-google-cloud-architect.zip: 44 files generated by `apm install --target gemini`
-- agent-skills-google-cloud-architect.zip: 34 files generated by `apm install --target agent-skills`
+- copilot-google-cloud-architect.zip: 52 files generated by `apm install --target copilot`
+- claude-google-cloud-architect.zip: 52 files generated by `apm install --target claude`
+- codex-google-cloud-architect.zip: 39 files generated by `apm install --target codex`
+- kiro-google-cloud-architect.zip: 52 files generated by `apm install --target kiro`
+- gemini-google-cloud-architect.zip: 46 files generated by `apm install --target gemini`
+- agent-skills-google-cloud-architect.zip: 36 files generated by `apm install --target agent-skills`
 - google-cloud-architect-canonical.zip, google-cloud-architect-prompt.zip, google-cloud-architect-validation.zip, google-cloud-architect-skills.zip, google-cloud-architect-full-pack.zip, SHA256SUMS.txt

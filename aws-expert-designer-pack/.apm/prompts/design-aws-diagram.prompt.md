@@ -9,6 +9,8 @@ agent: aws-expert-designer
 
 The user's requirements or design notes; the diagram's purpose, audience and output location; and any stated constraints on accounts, Regions, availability, data sensitivity, traffic, connectivity, identity and scale. Take from the text whatever it already settles. Ask only the questions that change the architecture or the visual scope; record everything else as an assumption and continue.
 
+This prompt is a CREATE. If the output path already holds a diagram, or the request is to change one, use the `update-aws-diagram` prompt instead.
+
 ## Workflow
 
 1. Apply `drawio-core-generation` to fix purpose, audience, scope, fidelity, output path and generation path. Native XML is the default when AWS4 icons, custom boundaries or precise edge routing matter.
@@ -22,6 +24,6 @@ The user's requirements or design notes; the diagram's purpose, audience and out
 
 ## Expected output
 
-A new `.drawio` file at the agreed path; a companion report with the model, evidence labels, design decisions, legend notes and unresolved questions; and a completion report. Do not overwrite or change an existing diagram without explicit approval.
+A new `.drawio` file at the agreed path; a companion report with the model, evidence labels, design decisions, legend notes and unresolved questions; and a completion report. Do not write over an existing diagram: changing one is an UPDATE under an approved change manifest, and replacing one is a REBUILD that needs explicit authorization.
 
 Follow the `aws-expert-designer-contract` instruction: report every section it lists, label evidence with its labels, and never describe an unexecuted check as passed.

@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: aws-cloud-architect 1.6.0
+Pack: aws-cloud-architect 1.7.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 155  Passed: 155  Failed: 0  Skipped: 0
+Checks: 156  Passed: 156  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -149,6 +149,7 @@ Checks: 155  Passed: 155  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/aws-well-architected-and-frameworks/references/framework-routing.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-well-architected-and-frameworks/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-workload-and-service-selection/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/diagram-validation-and-evidence/references/change-manifest.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/references/provider-checks.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-core-generation/references/providers.md: references only installed things | pass |  |

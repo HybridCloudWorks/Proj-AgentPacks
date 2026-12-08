@@ -20,7 +20,7 @@ agent: azure-expert-designer
 5. Ask before replacing an existing export file, and before publishing or pushing anything outside the working copy.
 6. Inspect the rendered output at the intended size for clipped text, unreadable labels, icon distortion, poor contrast, hidden edges, overlaps, crossed flows, false containment, edge labels on frame borders, excess whitespace and page cropping. Confirm that every Azure icon drew and none shows a broken-image placeholder; for an SVG, also confirm it carries no path into the local draw.io installation. A successful exit code proves only that the export ran.
 7. Close with `diagram-validation-and-evidence`, so its report records the visual checks from this render beside the structural ones.
-8. Report visual defects. Fixing them in the source is a separate edit that needs approval.
+8. Report visual defects. An export never edits the source. Fixing a defect is a separate REFLOW or UPDATE under its own approved change manifest.
 
 ## Expected output
 

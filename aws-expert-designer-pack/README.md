@@ -13,23 +13,24 @@ The generated distribution also includes vendor packages generated at build time
 
 ## Workflows
 
-Invoke the `aws-expert-designer` agent directly, or start from one of the seven workflow prompts in `.apm/prompts/`. Copilot installs them as prompt files and Claude Code installs them as commands. Every workflow ends with the completion report defined by the always-on `aws-expert-designer-contract` instruction.
+Invoke the `aws-expert-designer` agent directly, or start from one of the eight workflow prompts in `.apm/prompts/`. Copilot installs them as prompt files and Claude Code installs them as commands. Every workflow ends with the completion report defined by the always-on `aws-expert-designer-contract` instruction.
 
 | Prompt | Use it to |
 |---|---|
 | `design-aws-diagram` | design a new diagram from written requirements |
 | `diagram-from-infrastructure-code` | derive a diagram from CloudFormation, CDK or Terraform, labeling observed versus inferred |
 | `model-aws-architecture-pattern` | draw a VPC, serverless, container, data, hybrid, CI/CD or multi-Region pattern honestly |
+| `update-aws-diagram` | change named parts of an existing diagram under an approved change manifest, without regenerating the rest |
 | `review-aws-diagram` | review an existing diagram read-only, with located findings |
-| `repair-aws-drawio-xml` | repair or normalize broken, compressed or legacy-icon XML |
-| `reflow-aws-diagram-layout` | fix spacing, routing and readability, or split crowded views |
+| `repair-aws-drawio-xml` | repair named structural defects, cell by cell, under an approved change manifest |
+| `reflow-aws-diagram-layout` | fix spacing, routing and readability of the cells an approved change manifest names |
 | `export-drawio-diagram` | export PNG, SVG, PDF or JPG through Draw.io Desktop and review the render |
 
 `docs/PROMPT_INVENTORY.md` maps each prompt to its skills, outputs and worked example.
 
 ## Examples and templates
 
-`examples/` holds six synthetic walkthroughs. Each one ends with a completion report in the contract's format. `cdk-source-blocked-workflow.md` shows a blocked, unverified outcome.
+`examples/` holds seven synthetic walkthroughs. `incremental-update-workflow.md` shows an UPDATE with its change manifest and semantic diff. Each one ends with a completion report in the contract's format. `cdk-source-blocked-workflow.md` shows a blocked, unverified outcome.
 
 `templates/` holds the documents the workflows produce:
 

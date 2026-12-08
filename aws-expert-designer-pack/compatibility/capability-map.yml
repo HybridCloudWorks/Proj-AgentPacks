@@ -9,3 +9,5 @@ capabilities:
   architecture_patterns: aws-architecture-patterns
   export_and_render_review: drawio-render-export-and-review
   evidence_and_validation: diagram-validation-and-evidence
+  operation_lifecycle_and_incremental_editing: drawio-core-generation
+  change_manifest_and_semantic_diff: diagram-validation-and-evidence

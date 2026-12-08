@@ -9,6 +9,8 @@ agent: aws-expert-designer
 
 The pattern in question: VPC networking, serverless, containers, event-driven, data and analytics, hybrid connectivity, CI/CD, multi-Region, or security and governance layers. Also the user's actual requirements or source evidence, and the routing, failover, replication and consistency expectations that apply. When the user names only a pattern, the result is a designed reference, and the report says so.
 
+This prompt is a CREATE. If the output path already holds a diagram, or the request is to change one, use the `update-aws-diagram` prompt instead. An existing diagram given as input is read, never written.
+
 ## Workflow
 
 1. Apply `aws-architecture-patterns` and run its checks for the named pattern. For example, a public subnet is a route-table property; synchronous invocation is not asynchronous delivery; a pipeline is not a runtime dependency; an edge service does not replicate or move database traffic.

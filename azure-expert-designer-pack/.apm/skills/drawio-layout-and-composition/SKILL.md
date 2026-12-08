@@ -23,4 +23,15 @@ Label every edge with what crosses it (protocol, transport or relationship). dra
 
 ## Review loop
 
-Start with the smallest useful diagram. After the first render, fix clipping, collisions, false containment, inconsistent icon scale, excessive whitespace, crossed edges, weak contrast, ambiguous direction, and edge labels that sit on a frame border. Do not solve a crowded diagram by shrinking everything until labels are unreadable; split views or add a detail diagram when needed.
+Start with the smallest useful diagram. After the first render of a new diagram, fix clipping, collisions, false containment, inconsistent icon scale, excessive whitespace, crossed edges, weak contrast, ambiguous direction, and edge labels that sit on a frame border. Do not solve a crowded diagram by shrinking everything until labels are unreadable; split views or add a detail diagram when needed.
+
+## Editing an existing diagram
+
+In an UPDATE or REFLOW, as `drawio-core-generation` defines them, layout work is bounded by the approved change manifest.
+
+- Place a new cell in free space inside its real boundary, on the existing grid and spacing of that diagram, even where they differ from the defaults above.
+- Name every geometry change before it is made. A container that must grow to hold an addition, an edge that must be rerouted because one of its ends moved, and a label that follows its edge are dependent changes: the manifest lists the classes it permits.
+- Do not move, resize or reroute anything else. Existing waypoints are kept unless the manifest names that edge.
+- The defaults above are for new diagrams and for the cells a reflow names. They are not a reason to re-space a diagram that was not asked to change.
+- Never run an automatic layout over an existing diagram.
+- `diff_drawio.py` in `diagram-validation-and-evidence` compares the result with the original and fails on any change the manifest does not cover.

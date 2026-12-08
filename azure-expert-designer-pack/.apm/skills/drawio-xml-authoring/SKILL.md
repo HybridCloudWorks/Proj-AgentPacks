@@ -22,4 +22,15 @@ Use readable IDs based on stable semantic names, not random values that change o
 - Use orthogonal edges with waypoints when a direct line would cross a boundary, label, or unrelated service. Give every edge a label, and position it off frame borders as `drawio-layout-and-composition` describes.
 - Keep XML uncompressed and free of illegal comments, duplicate IDs, dangling parents, missing sources, missing targets, and invalid geometry.
 
-Read [references/xml-checklist.md](references/xml-checklist.md) before making a low-level repair, and run `diagram-validation-and-evidence`'s `scripts/check_drawio.py --strict` after every write.
+Read [references/xml-checklist.md](references/xml-checklist.md) before making a low-level repair, and run `diagram-validation-and-evidence`'s `scripts/check_drawio.py --strict` after every write of a new diagram. For an edit of an existing diagram, the section below applies instead.
+
+## Editing an existing diagram
+
+In an UPDATE, REPAIR or REFLOW, as `drawio-core-generation` defines them, write the smallest XML change that the approved change manifest allows.
+
+- Change a cell in place. Do not delete and recreate it, and do not rename its ID.
+- Leave the rest of the file byte for byte where the tool allows: no reformatting, reordering, re-encoding or renumbering of cells the manifest does not name.
+- A new cell gets a new readable ID that its page does not use, a parent that exists, and a place in the file after its parent.
+- A removed cell takes its own label cells with it; every edge that pointed at it is named in the manifest as deleted or re-pointed.
+- The invariants above apply to the cells the edit adds or changes. A cell that already breaks one and is not in the manifest is reported, not fixed.
+- Keep the original file. `diff_drawio.py` in `diagram-validation-and-evidence` compares it with the result and fails on any change the manifest does not cover.

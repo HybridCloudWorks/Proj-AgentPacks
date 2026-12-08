@@ -42,8 +42,10 @@ Recommended follow-up:
 
 | Findings | Workflow | Approval needed |
 |---|---|---|
-| S1, S2, S3, S4, M1–M5, A1, A2 | `repair-aws-drawio-xml` | Write a new file, or change `network-overview.drawio` |
-| C1, V1 | `reflow-aws-diagram-layout` | The same file decision |
+| S1, S2, S3 | `repair-aws-drawio-xml` | An approved change manifest; a new file, or `network-overview.drawio` changed in place |
+| S4, M1–M5, A1, A2 | `update-aws-diagram` | An approved change manifest; the same file decision |
+| V1 | `reflow-aws-diagram-layout` | An approved change manifest; the same file decision |
+| C1 | `update-aws-diagram` | Font changes are style changes, so an approved change manifest for an UPDATE |
 | Slide images | `export-drawio-diagram` | An output folder |
 
 ## Completion report

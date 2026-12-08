@@ -7,7 +7,7 @@ agent: aws-expert-designer
 
 ## Inputs
 
-The `.drawio` file; its intended purpose, audience and consumption size; and, when available, the requirements or infrastructure code it should match. The review is read-only unless the user asks for changes.
+The `.drawio` file; its intended purpose, audience and consumption size; and, when available, the requirements or infrastructure code it should match. This is a REVIEW: it is read-only. A change the user asks for is a separate UPDATE, REPAIR or REFLOW with its own prompt and approved change manifest.
 
 ## Workflow
 
@@ -24,6 +24,6 @@ A compressed diagram may be decoded in memory for inspection; do not rewrite the
 
 ## Expected output
 
-Findings located by page and cell ID. Each finding gives the evidence, its impact on interpretation (misleading, ambiguous, structural or cosmetic), the recommended correction, and whether it blocks the diagram's stated purpose. Then the checks actually run and their limits, the follow-up workflow recommended for each correction, and a completion report. Do not edit, overwrite or publish the diagram without explicit approval.
+Findings located by page and cell ID. Each finding gives the evidence, its impact on interpretation (misleading, ambiguous, structural or cosmetic), the recommended correction, and whether it blocks the diagram's stated purpose. Then the checks actually run and their limits, the follow-up workflow recommended for each correction, and a completion report. Do not edit or overwrite the diagram from this prompt, and do not publish it without explicit approval.
 
 Follow the `aws-expert-designer-contract` instruction: report every section it lists, label evidence with its labels, and never describe an unexecuted check as passed.

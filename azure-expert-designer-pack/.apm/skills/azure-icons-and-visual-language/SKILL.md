@@ -41,3 +41,12 @@ Nest them by `drawio-core-generation` workflow step 4, and check them against th
 Draw each scope as a plain labelled container and put its scope icon in the frame's top-left corner, labelled with the frame's name: `general/Management_Groups.svg`, `general/Subscriptions.svg`, `general/Resource_Groups.svg`, `networking/Virtual_Networks.svg` and `networking/Subnet.svg`. Use real Draw.io containers only when child movement and containment are intended. Decorative region frames must not imply that resources share a VNet or that traffic is isolated.
 
 Read [references/azure-visual-rules.md](references/azure-visual-rules.md) for the consolidated style and icon rules.
+
+## Editing an existing diagram
+
+In an UPDATE or REPAIR, as `drawio-core-generation` defines them, icon and style work is bounded by the approved change manifest.
+
+- An added cell, and a cell whose icon the request corrects, takes its full style from the current library as above.
+- A cell the manifest does not name keeps its style exactly, including a legacy, superseded or recoloured icon and a hand-typed boundary style. Report it as a finding the diagram already had; do not modernize it.
+- Replacing legacy icons across a diagram is its own request, with every affected cell named in the manifest.
+- `diff_drawio.py` in `diagram-validation-and-evidence` compares the result with the original and fails on any change the manifest does not cover.

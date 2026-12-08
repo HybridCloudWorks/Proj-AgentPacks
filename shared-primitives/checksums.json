@@ -2,10 +2,10 @@
   "about": "Written by tooling/sync_shared.py; do not edit by hand. The SHA-256 of every shared primitive file as last synchronized, over the file's bytes with CRLF line endings turned into LF. 'digest' is the SHA-256 of the sorted '<file sha256>  <path>' lines of one primitive. 'foundation' is the foundation version and skill versions that were synchronized with these checksums.",
   "algorithm": "sha256-lf",
   "foundation": {
-    "version": "1.1.1",
+    "version": "1.2.0",
     "skills": {
-      "diagram-validation-and-evidence": "1.1.0",
-      "drawio-core-generation": "1.1.1",
+      "diagram-validation-and-evidence": "1.2.0",
+      "drawio-core-generation": "1.2.0",
       "drawio-render-export-and-review": "1.0.0"
     }
   },
@@ -27,19 +27,21 @@
       }
     },
     "diagram-validation-and-evidence": {
-      "digest": "2d316481ce23079ab7092a38633dadb5abba6e6bc74a6a7ba45ac03c8a7afa47",
+      "digest": "7a1d9a2d86256cbccc8c304687ae065cee256241b307af27f82d49f8f597f6e2",
       "files": {
-        "SKILL.md": "df1f3bc5ed6051785cfa29aced8d68b4a205e3e9f9c47285fdf5ce915332e8bc",
+        "SKILL.md": "0f16990556ec06a0b238273f70b201b2d1cf3365ec9bc0346a9f0797d30806bf",
+        "references/change-manifest.md": "eb32b372b6cc0d3ecbabd2f1368e377ab014aa16c2bde9c449483f2597667d61",
         "references/provider-checks.md": "2a4194c340e0e22a863aceae642884608cc558c040775dd73349e1294b734cc6",
-        "scripts/check_drawio.py": "9b6e8d0544f192535b43eb9f4ab1d6b7047631b3e79a8bdb4a6d517be9046416",
+        "scripts/check_drawio.py": "56955e28bdcad1eccb6afaed3ccdc1d0d00b29b6270a862605fe3e3e78917860",
+        "scripts/diff_drawio.py": "cfb87daf5202967d8b2f09a6f4768842dfd11ac6c3efb829126175709d2f6aa7",
         "scripts/icon_catalog.json": "e732ac4935bf23fbda5c95fd40e7a87d807c629c3bb41941a23da1c49e46bf1a",
         "scripts/icon_preferences.json": "11cb53d803272227800691886687f08bd582b0ceb743dc47902d97afe7983611"
       }
     },
     "drawio-core-generation": {
-      "digest": "6c8e998898e65c3da882453c8820d9894e2028ff7a2d88b2e9a8824949cd4cb2",
+      "digest": "d6f427b889dda510735ffb0b80eda6d58438f432024be92e69c0d9f91d44c967",
       "files": {
-        "SKILL.md": "59f6a8a22d8f560f54b0a3f06d6984622cbcb2586e8455845213086fe1a6cf50",
+        "SKILL.md": "472905409c4aca5a0177a0f97e96e0ba4df5422643cbc9270e271371cefd9abb",
         "references/providers.md": "8ffcf32e0966bb84a2ccd130121c5bd793eb15fe89b429ec18aa209cd7382ea7",
         "references/upstream-routing.md": "e519c40a26d774957e7038946aa55b27e3c8adb5e2295eea3493c828fb641aa1"
       }

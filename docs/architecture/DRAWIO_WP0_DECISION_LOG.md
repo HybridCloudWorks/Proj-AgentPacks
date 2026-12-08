@@ -102,3 +102,24 @@ Recorded after the documents were written. An independent read-only review then 
 | Monorepo structure preserved | Yes; one new root folder that tooling ignores |
 | Five consumers accounted for | Yes, ADR-004 |
 | Later dependencies explicit | Yes, the sequence above |
+
+## Status after WP3 and WP4 (2026-12-08)
+
+WP1, WP2, WP3 and WP4 were carried out one after another on one local branch at the owner's direction, instead of each merging before the next began. Nothing was pushed, merged, tagged or released by this work.
+
+Delivered, as foundation 1.2.0 (`drawio-core-generation` 1.2.0, `diagram-validation-and-evidence` 1.2.0, `drawio-render-export-and-review` unchanged at 1.0.0), synchronized to all five consumers:
+
+- **WP3, shared part.** `drawio-core-generation` defines the seven operations, makes UPDATE the default for an existing diagram, requires an approved change manifest before the first write of an UPDATE, REPAIR or REFLOW, and requires explicit authorization for a REBUILD. It names no provider skill.
+- **WP4.** `diagram-validation-and-evidence` ships `scripts/diff_drawio.py`, a read-only validator with the manifest parser, the approval gate, the AUTHORIZED, DEPENDENT and UNEXPECTED classification, and the baseline comparison of ADR-009. `references/change-manifest.md` is its installed documentation. Tests are in `tooling/tests/test_diff_drawio.py`.
+- **The design item carried to WP4** is implemented: a REFLOW manifest may authorize geometry, waypoints and drawing order only, with no additions, deletions or page changes.
+- **REPAIR is bounded in the validator.** A REPAIR manifest cannot add or delete cells, change pages, or authorize a change of label or style (contract section 4.4: a structural repair changes nothing else).
+- **Independent review.** Two read-only reviews, of the validator and of the routing text, were made on 2026-12-08 and their findings applied. The validator review found false passes, now closed and covered by tests: content beside a page's cells, coordinates Python reads and draw.io does not, loose dependent-change classes, unchecked cells on an added page, and a baseline keyed by page name.
+- **Two details the contract left open** are now stated: the `approved_at` format and how `manifest_sha256` is computed (contract section 4).
+
+Done differently from the sequence above:
+
+- **Agents and contract instructions.** WP3 names all five consumers. The owner's brief for this work covered the AWS and Azure Expert Designer packs, so only those two agents, their `*-contract` instructions, their prompts and their XML, layout and icon skills were changed. The three architect packs carry the new shared skills, and their agents and prompts were not changed. Open question 3 still stands: they need the short audit before they are changed.
+- **Update prompts.** `update-aws-diagram` and `update-azure-diagram` were added now, with the manifest requirement in the repair and reflow prompts and the rule that an export never edits. That is part of WP7, brought forward because the brief asked for prompt routing. The rest of WP7 waits for WP5 and WP6.
+- **Not done, as planned:** XML authoring consolidation (WP5), the shared visual-quality skill and layout modes (WP6). Until WP5, a targeted edit follows the pack's own XML skill where one exists.
+
+Open question 6 (where a manifest is kept) is still open; the skills say "beside the diagram or in the pull request". Open question 5 (approval outside a pull request) is still open; the validator checks that the approval fields are present and that the digest matches, and it cannot check who approved.

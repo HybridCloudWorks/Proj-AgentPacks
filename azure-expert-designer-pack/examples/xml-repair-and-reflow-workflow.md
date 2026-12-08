@@ -4,6 +4,8 @@ Prompts: `repair-azure-drawio-xml.prompt.md`, then `reflow-diagram-layout.prompt
 
 Fictional scenario. Names, paths and tool output are illustrative.
 
+This example predates the operation lifecycle of pack version 1.7.0 and shows what a repair and a reflow change. From 1.7.0 each part runs under a change manifest approved before the first write and ends with `scripts/diff_drawio.py`, as `incremental-update-workflow.md` shows: the structural repairs as a REPAIR, any correction that changes meaning as an UPDATE, and the geometry changes as a REFLOW.
+
 ## Request
 
 > Our landing-zone diagram, `docs/architecture/landing-zone.drawio`, fails validation, and it is unreadable on the wiki. Fix it and make it readable.

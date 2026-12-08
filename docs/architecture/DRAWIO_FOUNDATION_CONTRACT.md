@@ -105,7 +105,7 @@ No skill other than `drawio-core-generation` may start a full-file regeneration,
 
 ### 4.1 Authorized-change manifest
 
-A JSON document that states, before the edit, exactly what may change. It is required for UPDATE, REPAIR and REFLOW (ADR-008). This section is a design; no parser or validator exists yet.
+A JSON document that states, before the edit, exactly what may change. It is required for UPDATE, REPAIR and REFLOW (ADR-008). From foundation 1.2.0 it is implemented by `scripts/diff_drawio.py` in `diagram-validation-and-evidence`, which parses and checks the manifest and runs the comparison. `references/change-manifest.md` in that skill is the installed, user-facing form of this section, and states the two details this section left open: `approved_at` is a UTC time in ISO 8601 form, and `manifest_sha256` is the SHA-256 of the manifest's JSON with the five approval fields left out, keys sorted, no insignificant whitespace, encoded as UTF-8.
 
 Required fields:
 

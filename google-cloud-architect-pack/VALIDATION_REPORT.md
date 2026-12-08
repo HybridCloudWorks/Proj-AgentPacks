@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: google-cloud-architect 1.5.0
+Pack: google-cloud-architect 1.6.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 204  Passed: 204  Failed: 0  Skipped: 0
+Checks: 205  Passed: 205  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -169,6 +169,7 @@ Checks: 204  Passed: 204  Failed: 0  Skipped: 0
 | structural | installed content .apm/prompts/record-google-cloud-decision.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/review-architecture.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/validate-iac.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/diagram-validation-and-evidence/references/change-manifest.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/references/provider-checks.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-core-generation/references/providers.md: references only installed things | pass |  |

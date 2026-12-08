@@ -1,4 +1,4 @@
-# azure-expert-designer 1.6.0: artifact catalog
+# azure-expert-designer 1.7.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
@@ -14,17 +14,21 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | reflow-diagram-layout.prompt.md | Canonical prompt: Reflow a crowded or hard-to-read Azure Draw.io diagram without changing what it means | .apm/prompts/reflow-diagram-layout.prompt.md |
 | repair-azure-drawio-xml.prompt.md | Canonical prompt: Repair or normalize Draw.io XML so an Azure diagram is uncompressed, reviewable and structurally valid | .apm/prompts/repair-azure-drawio-xml.prompt.md |
 | review-azure-diagram.prompt.md | Canonical prompt: Review an existing Azure Draw.io diagram for semantic, boundary, icon, layout and structural correctness | .apm/prompts/review-azure-diagram.prompt.md |
+| update-azure-diagram.prompt.md | Canonical prompt: Change named parts of an existing Azure Draw.io diagram without regenerating the rest | .apm/prompts/update-azure-diagram.prompt.md |
 | SKILL.md | Canonical skill: Translate Azure requirements and repository evidence into an architecture model, separating observed resources, inferred relationships, design choices, and unresolved questions. | .apm/skills/azure-architecture-design/SKILL.md |
 | SKILL.md | Canonical skill: Model common Azure architecture patterns such as private networking, AKS, serverless, analytics, CI/CD, landing zones, hybrid connectivity, and multi-region designs without misleading flows. | .apm/skills/azure-architecture-patterns/SKILL.md |
 | azure-visual-rules.md | Canonical skill | .apm/skills/azure-icons-and-visual-language/references/azure-visual-rules.md |
-| SKILL.md | Canonical skill: Apply official Azure2 icons, labels, boundary styles, typography, and visual conventions without distorting service meaning or implying false isolation. | .apm/skills/azure-icons-and-visual-language/SKILL.md |
+| SKILL.md | Canonical skill: Apply Microsoft's Azure architecture icons from draw.io's current Azure library (azure2), product labels, boundary styles, typography, and visual conventions without distorting service meaning or implying false isolation. | .apm/skills/azure-icons-and-visual-language/SKILL.md |
+| change-manifest.md | Canonical skill | .apm/skills/diagram-validation-and-evidence/references/change-manifest.md |
 | provider-checks.md | Canonical skill | .apm/skills/diagram-validation-and-evidence/references/provider-checks.md |
 | check_drawio.py | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py |
+| diff_drawio.py | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/diff_drawio.py |
 | icon_catalog.json | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/icon_catalog.json |
-| SKILL.md | Canonical skill: Validate Draw.io diagrams for AWS, Azure, Google Cloud, or several providers together: structure, icon currency against draw.io's current libraries, boundary semantics, and source evidence, then report static, rendered, live and unresolved results without overstating what was proven. Use when reviewing, auditing or regression-checking a diagram, or before any claim that a diagram is correct. | .apm/skills/diagram-validation-and-evidence/SKILL.md |
+| icon_preferences.json | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/icon_preferences.json |
+| SKILL.md | Canonical skill: Validate Draw.io diagrams for AWS, Azure, Google Cloud, or several providers together: structure, icon currency against draw.io's current libraries, boundary semantics, source evidence, and whether an edit to an existing diagram changed only what its approved change manifest allows, then report static, rendered, live and unresolved results without overstating what was proven. Use when reviewing, auditing or regression-checking a diagram, when comparing a diagram before and after an edit, or before any claim that a diagram is correct. | .apm/skills/diagram-validation-and-evidence/SKILL.md |
 | providers.md | Canonical skill | .apm/skills/drawio-core-generation/references/providers.md |
 | upstream-routing.md | Canonical skill | .apm/skills/drawio-core-generation/references/upstream-routing.md |
-| SKILL.md | Canonical skill: Create and edit native, editable Draw.io diagrams for AWS, Azure, Google Cloud, or several providers in one diagram: choose the generation path, take each provider's current icon library, and nest boundaries the way each provider scopes its networks. Use when creating or substantially editing a diagram file, choosing provider icons, or drawing account, subscription, project, region, zone, network or subnet boundaries. | .apm/skills/drawio-core-generation/SKILL.md |
+| SKILL.md | Canonical skill: Create native, editable Draw.io diagrams and change existing ones without regenerating them, for AWS, Azure, Google Cloud, or several providers in one diagram: classify the task as create, update, repair, reflow, review, export or rebuild, require an approved change manifest before an existing diagram is touched, take each provider's current icon library, and nest boundaries the way each provider scopes its networks. Use when creating a diagram file, when adding, removing, relabelling, moving or repairing anything in an existing one, when choosing provider icons, or when drawing account, subscription, project, region, zone, network or subnet boundaries. | .apm/skills/drawio-core-generation/SKILL.md |
 | SKILL.md | Canonical skill: Compose Azure diagrams with deterministic spacing, hierarchy, orthogonal routing, readable labels, and clear flow direction across dense architecture views. | .apm/skills/drawio-layout-and-composition/SKILL.md |
 | export-cli.md | Canonical skill | .apm/skills/drawio-render-export-and-review/references/export-cli.md |
 | SKILL.md | Canonical skill: Export Draw.io diagrams through the installed Draw.io Desktop command line and review the rendered output for AWS, Azure, Google Cloud, or mixed diagrams: icons that failed to draw, labels, edges, boundaries and legibility. Use when exporting a diagram to PNG, SVG, PDF or JPG, inspecting a render, or troubleshooting an output that does not look right. | .apm/skills/drawio-render-export-and-review/SKILL.md |
@@ -41,6 +45,7 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | SOURCE_HASHES.md | Pack contract or inventory | docs/SOURCE_HASHES.md |
 | SOURCE_TRACEABILITY.md | Pack contract or inventory | docs/SOURCE_TRACEABILITY.md |
 | export-blocked-workflow.md | Worked example | examples/export-blocked-workflow.md |
+| incremental-update-workflow.md | Worked example | examples/incremental-update-workflow.md |
 | multi-region-pattern-workflow.md | Worked example | examples/multi-region-pattern-workflow.md |
 | private-endpoint-review-workflow.md | Worked example | examples/private-endpoint-review-workflow.md |
 | requirements-to-drawio-workflow.md | Worked example | examples/requirements-to-drawio-workflow.md |
@@ -61,15 +66,16 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | report-contract.yml | Local test or recorded evidence | tests/report-contract.yml |
 | skill-coverage.yml | Local test or recorded evidence | tests/skill-coverage.yml |
 | test_drawio_assets.py | Local test or recorded evidence | tests/test_drawio_assets.py |
+| test_incremental_edit.py | Local test or recorded evidence | tests/test_incremental_edit.py |
 | trigger-cases.yml | Local test or recorded evidence | tests/trigger-cases.yml |
 | VALIDATION_REPORT.md | Executed checks and what remains unverified. | VALIDATION_REPORT.md |
 
 ## Build outputs (dist/, not committed)
 
-- copilot-azure-expert-designer.zip: 26 files generated by `apm install --target copilot`
-- claude-azure-expert-designer.zip: 26 files generated by `apm install --target claude`
-- codex-azure-expert-designer.zip: 17 files generated by `apm install --target codex`
-- kiro-azure-expert-designer.zip: 18 files generated by `apm install --target kiro`
-- gemini-azure-expert-designer.zip: 24 files generated by `apm install --target gemini`
-- agent-skills-azure-expert-designer.zip: 16 files generated by `apm install --target agent-skills`
+- copilot-azure-expert-designer.zip: 31 files generated by `apm install --target copilot`
+- claude-azure-expert-designer.zip: 31 files generated by `apm install --target claude`
+- codex-azure-expert-designer.zip: 21 files generated by `apm install --target codex`
+- kiro-azure-expert-designer.zip: 31 files generated by `apm install --target kiro`
+- gemini-azure-expert-designer.zip: 29 files generated by `apm install --target gemini`
+- agent-skills-azure-expert-designer.zip: 20 files generated by `apm install --target agent-skills`
 - azure-expert-designer-canonical.zip, azure-expert-designer-prompt.zip, azure-expert-designer-validation.zip, azure-expert-designer-skills.zip, azure-expert-designer-full-pack.zip, SHA256SUMS.txt

@@ -34,3 +34,12 @@ Draw account, Region, VPC and subnets with the library's AWS group styles, and t
 Use Helvetica, a professional title and subtitle, explicit flow direction, and a teal numbered step badge plus a right-hand legend for complex diagrams or seven or more primary services. Keep auxiliary services such as IAM, CloudWatch, CloudTrail, and X-Ray visually distinct, and do not force them into the primary business flow unless they are part of the requested architecture.
 
 Read [references/aws-visual-rules.md](references/aws-visual-rules.md) when drawing or checking AWS boundaries, containment, category tiles, typography or dark-mode behavior.
+
+## Editing an existing diagram
+
+In an UPDATE or REPAIR, as `drawio-core-generation` defines them, icon and style work is bounded by the approved change manifest.
+
+- An added cell, and a cell whose icon the request corrects, takes its full style from the current library as above.
+- A cell the manifest does not name keeps its style exactly, including a legacy, superseded or recoloured icon and a hand-typed boundary style. Report it as a finding the diagram already had; do not modernize it.
+- Replacing legacy icons across a diagram is its own request, with every affected cell named in the manifest.
+- `diff_drawio.py` in `diagram-validation-and-evidence` compares the result with the original and fails on any change the manifest does not cover.

@@ -11,6 +11,8 @@ agent: azure-expert-designer
 - The services the user has chosen, and the requirements that drive the pattern, such as availability target, failover expectations, regions and connectivity.
 - Any source evidence, existing diagram and the output location.
 
+This prompt is a CREATE. If the output path already holds a diagram, or the request is to change one, use the `update-azure-diagram` prompt instead. An existing diagram given as input is read, never written.
+
 ## Workflow
 
 1. Record a brief: purpose, audience, scope, source of truth, fidelity, output format and task type.
@@ -21,7 +23,7 @@ agent: azure-expert-designer
 6. Apply `drawio-core-generation` workflow steps 2 to 4 for the generation path, current icons and boundary nesting: one VNet per region, joined by a labelled peering edge; no subnet inside a zone frame; zone-redundant resources labelled with their zones. Then apply `azure-icons-and-visual-language` and `drawio-xml-authoring` for icon style, labels and XML structure.
 7. Apply `diagram-validation-and-evidence` after every write, including its checker with `--strict`, and `drawio-render-export-and-review` when Draw.io Desktop is detected, including the Microsoft Store build that `drawio-render-export-and-review` lists; export with `-k`, never with `--layout` or `--normalize`, and with `--embed-svg-images` for SVG, and confirm that every Azure icon drew. Run `diagram-validation-and-evidence` again after the last edit.
 
-Write a new file. Ask before changing or overwriting an existing diagram.
+Write a new file. Never write over an existing diagram from this prompt.
 
 ## Expected output
 
