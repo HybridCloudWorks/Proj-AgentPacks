@@ -58,7 +58,7 @@ python tooling/build_pack.py aws-cloud-architect-pack
 python tooling/validate_pack.py aws-cloud-architect-pack --install-check
 ```
 
-The validator also runs the pack's `tests/test_drawio_assets.py`, which checks the test fixture with the shared draw.io checker in strict mode and confirms that diagram work routes to the shared draw.io skills. To check a single diagram, run that checker directly:
+The validator also runs the pack's `tests/test_drawio_assets.py`, which checks the test fixture with the shared draw.io checker in strict mode and confirms that diagram work routes to the shared draw.io skills, and `tests/test_drawio_foundation.py`, which runs this pack's copies of the targeted editor (`drawio-xml-authoring`) and the visual checker (`drawio-visual-quality-and-preservation`) on a temporary copy of the fixture. To check a single diagram, run that checker directly:
 
 ```text
 python aws-cloud-architect-pack/.apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py --strict <file.drawio>

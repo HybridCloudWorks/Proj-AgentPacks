@@ -32,6 +32,8 @@ skill_map:
   azure-architecture-visualization: [drawio_visualization_routing]
   drawio-core-generation: [drawio_visualization_routing, multi_provider_drawio_icons_and_boundaries]
   drawio-render-export-and-review: [drawio_visualization_routing]
+  drawio-xml-authoring: [drawio_visualization_routing]
+  drawio-visual-quality-and-preservation: [drawio_visualization_routing]
   diagram-validation-and-evidence: [drawio_visualization_routing, multi_provider_drawio_icons_and_boundaries]
 # Workflow prompts in .apm/prompts and the capabilities each one exercises.
 prompt_map:

@@ -1,6 +1,6 @@
 # Worked example: Draw.io diagram of the approved tracking-platform design
 
-Workflow: `create-aws-architecture-diagram.prompt.md`. Skills applied: `aws-architecture-visualization`, `drawio-core-generation`, `drawio-render-export-and-review`, `diagram-validation-and-evidence`.
+Workflow: `create-aws-architecture-diagram.prompt.md`. Skills applied: `aws-architecture-visualization`, `drawio-core-generation`, `drawio-render-export-and-review`, `diagram-validation-and-evidence`. This example predates pack version 1.8.0: the same workflow now also applies `drawio-visual-quality-and-preservation` for the layout mode and the static visual check, and `drawio-xml-authoring` for the file structure.
 
 This example ends **unverified**. The diagram is structurally validated, but it was never rendered, so no visual check ran. The workload is the fictional Larkspur tracking platform from the greenfield example.
 
@@ -49,7 +49,7 @@ python <installed skills>/diagram-validation-and-evidence/scripts/check_drawio.p
 file: diagrams/tracking-platform.drawio
 pages: 2 (Runtime and data flow, Network and egress)
 cells: 71 vertices, 12 edges
-catalog: draw.io 32.6.9, built 2026-11-01
+catalog: draw.io 32.8.2, built 2026-12-08
 icons AWS: current 38
 errors: 0
 warnings: 0
@@ -75,7 +75,7 @@ No renderer was available, so **no PNG was exported and no visual check ran**. T
 
 ## Completion report
 
-Pack: aws-cloud-architect. Date: 2026-11-01.
+Pack: aws-cloud-architect. Date: 2026-12-08.
 
 Outcome: the editable diagram is written and structurally validated. Rendering, the PNG export and the visual review are not verified, because Draw.io Desktop was unavailable.
 
@@ -123,7 +123,7 @@ Unchanged from the approved handoff. The diagram adds no services or relationshi
 
 | File | Purpose | Check run | Label |
 |---|---|---|---|
-| `diagrams/tracking-platform.drawio` | Editable source, two pages | `check_drawio.py --strict`, exit 0, 38 AWS icons current (catalog draw.io 32.6.9), plus the nesting read from the XML | structurally-validated |
+| `diagrams/tracking-platform.drawio` | Editable source, two pages | `check_drawio.py --strict`, exit 0, 38 AWS icons current (catalog draw.io 32.8.2), plus the nesting read from the XML | structurally-validated |
 | `diagrams/tracking-platform.drawio` | Visual quality | Not rendered | not-verified |
 | `diagrams/export/tracking-platform-*.png` | Slide images | Not produced: no renderer | not-verified |
 

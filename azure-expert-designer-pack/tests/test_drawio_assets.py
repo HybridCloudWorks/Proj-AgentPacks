@@ -40,6 +40,9 @@ PALETTE_PREFIX = "image;aspect=fixed;html=1;align=center;fontSize=12;image=" + A
 APPENDABLE = {"points", "fontFamily", "fontSize", "fontStyle", "fontColor", "align", "verticalAlign", "labelPosition",
               "verticalLabelPosition", "spacing", "spacingLeft", "spacingRight", "spacingTop", "spacingBottom",
               "labelBackgroundColor"}
+# draw.io 32.8.2 added this to the palette style of round Azure icons. It changes where an edge meets the icon, not
+# how the icon draws, and check_drawio.py accepts a style with or without it, so a diagram made before then stays valid.
+ROUND_PERIMETER = "perimeter=ellipsePerimeter;"
 SERVICE_PX, SCOPE_PX = 48.0, 24.0
 # Scope icons sit in a frame's top-left corner, labelled with the frame's name; the label must name the scope.
 SCOPE_ICONS = {
@@ -54,8 +57,8 @@ SUBNET_FRAME_LABEL = re.compile(r"(?i)^subnet\b")
 # Guidance whose icon-style wording must match what the shared tools print (review finding F4).
 GUIDANCE = [SKILLS / "azure-icons-and-visual-language" / "SKILL.md",
             SKILLS / "azure-icons-and-visual-language" / "references" / "azure-visual-rules.md",
-            SKILLS / "drawio-xml-authoring" / "SKILL.md",
-            SKILLS / "drawio-xml-authoring" / "references" / "xml-checklist.md",
+            SKILLS / "azure-xml-authoring" / "SKILL.md",
+            SKILLS / "azure-xml-authoring" / "references" / "azure-xml-checklist.md",
             ROOT / "README.md"]
 POINTS_REQUIRED = re.compile(r"(?i)\b(plus|followed by)\b[^.\n]{0,30}`points")
 
@@ -165,6 +168,12 @@ def palette(path: str) -> tuple[dict, ...]:
                  if e.get("library") == "azure2" and e.get("name") == path and e.get("status") == "current")
 
 
+def accepted_styles(entries: tuple[dict, ...]) -> list[str]:
+    """Each palette style, then the same style as draw.io published it before it gained the round perimeter."""
+    styles = [e["style"] for e in entries]
+    return styles + [s[:-len(ROUND_PERIMETER)] for s in styles if s.endswith(ROUND_PERIMETER)]
+
+
 def icon_problems(cells: dict) -> list[str]:
     out = []
     for cid, cell in cells.items():
@@ -176,11 +185,11 @@ def icon_problems(cells: dict) -> list[str]:
             out.append(f"{cid}: {path} is not a current palette entry (check_drawio.py --find)")
             continue
         raw = cell["raw"] if cell["raw"].endswith(";") else cell["raw"] + ";"
-        matched = next((e for e in entries if raw.startswith(e["style"])), None)
+        matched = next((s for s in accepted_styles(entries) if raw.startswith(s)), None)
         if matched is None:
             out.append(f"{cid}: style does not start with the palette style {entries[0]['style']!r}")
         else:
-            extra = sorted(set(style_of(raw[len(matched['style']):])) - APPENDABLE)
+            extra = sorted(set(style_of(raw[len(matched):])) - APPENDABLE)
             if extra:
                 out.append(f"{cid}: appends {', '.join(extra)}; append only points, typography and label placement")
         if cell["style"].get("aspect") != "fixed":
@@ -368,6 +377,17 @@ class GuardsCanFail(unittest.TestCase):
               'target="b"><mxGeometry relative="1" as="geometry" /></mxCell>'))
         self.assertEqual(1, len(found["scope labels"]), found)
         self.assertEqual(["e: edge has no label"], found["edge labels"])
+
+    def test_round_icon_passes_with_or_without_the_round_perimeter(self):
+        style = palette("app_services/App_Services.svg")[0]["style"]
+        self.assertTrue(style.endswith(ROUND_PERIMETER), style)
+        found = all_problems(page_with(
+            vertex("current", style, value="App Service")
+            + vertex("earlier", style[:-len(ROUND_PERIMETER)], value="App Service", x=200)
+            + vertex("other", style[:-len(ROUND_PERIMETER)] + "perimeter=rectanglePerimeter;", value="App Service",
+                     x=400)))
+        self.assertEqual(["other: appends perimeter; append only points, typography and label placement"],
+                         found["icons"])
 
     def test_wrapped_or_distorted_icon_fails(self):
         found = all_problems(page_with(

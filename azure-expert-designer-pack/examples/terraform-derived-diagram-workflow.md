@@ -1,6 +1,6 @@
 # Worked example: AKS platform diagram derived from Terraform
 
-Prompt: `derive-diagram-from-infrastructure.prompt.md`. Skills: `azure-architecture-design`, `azure-architecture-patterns`, `drawio-core-generation`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `diagram-validation-and-evidence`.
+Prompt: `derive-diagram-from-infrastructure.prompt.md`. Skills: `azure-architecture-design`, `azure-architecture-patterns`, `drawio-core-generation`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `azure-xml-authoring`, `diagram-validation-and-evidence`.
 
 Fictional scenario. Names, paths and tool output are illustrative. The outcome is partly unverified: the diagram is structurally valid, but there was no renderer and no live evidence.
 
@@ -80,7 +80,7 @@ The agent ran the `diagram-validation-and-evidence` checker after the write:
 file: docs\architecture\orders-platform.drawio
 pages: 1 (Production)
 cells: 64 vertices, 14 edges
-catalog: draw.io 32.6.9, built 2026-11-01
+catalog: draw.io 32.8.2, built 2026-12-08
 icons Azure: current 15
 errors: 0
 warnings: 0
@@ -119,7 +119,7 @@ Pack: azure-expert-designer.
 
 ### structural_checks
 
-- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.6.9: PASS, 0 errors and 0 warnings. Root cells present; unique IDs; all parents, sources and targets resolve; uncompressed; 15 Azure icons, all current, plus neutral shapes for the NGINX ingress controller and the unresolved items. `structurally-validated`
+- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.8.2: PASS, 0 errors and 0 warnings. Root cells present; unique IDs; all parents, sources and targets resolve; uncompressed; 15 Azure icons, all current, plus neutral shapes for the NGINX ingress controller and the unresolved items. `structurally-validated`
 
 ### visual_checks
 

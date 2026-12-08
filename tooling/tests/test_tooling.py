@@ -1305,5 +1305,327 @@ class SharedPrimitiveTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+def shared_repo(tmp: Path, foundation: bool = False) -> Path:
+    """A two-pack repository with one shared skill and one shared agent, already synchronized. Returns the shared folder."""
+    shared = tmp / "shared-primitives"
+    (shared / "skills" / "demo" / "references").mkdir(parents=True)
+    (shared / "skills" / "demo" / "SKILL.md").write_text("---\nname: demo\ndescription: Use when demonstrating.\n---\n# Demo\n", encoding="utf-8")
+    (shared / "skills" / "demo" / "references" / "notes.md").write_text("first\n", encoding="utf-8")
+    (shared / "agents").mkdir()
+    (shared / "agents" / "helper.agent.md").write_text("---\nname: helper\ndescription: Demo.\n---\n# Helper\n", encoding="utf-8")
+    (shared / "consumers.json").write_text(json.dumps({
+        "skills": {"demo": ["a-pack", "b-pack"]}, "agents": {"helper": ["a-pack", "b-pack"]}}), encoding="utf-8")
+    if foundation:
+        (shared / "foundation.json").write_text(json.dumps({
+            "name": "demo-foundation", "version": "1.0.0", "skills": {"demo": "1.0.0"},
+            "consumers": {"a-pack": "1.0.0", "b-pack": "1.0.0"}}), encoding="utf-8")
+    for pack in ("a-pack", "b-pack"):
+        (tmp / pack / ".apm" / "skills").mkdir(parents=True)
+        (tmp / pack / "tests").mkdir()
+        (tmp / pack / "apm.yml").write_text("name: x\nversion: 1.0.0\n", encoding="utf-8")
+    sync_shared.sync(tmp)
+    return shared
+
+
+def tree(root: Path) -> dict[str, bytes]:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+class SafeSyncTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="safe-sync-test-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def set_foundation(self, **changes: object) -> None:
+        path = self.tmp / "shared-primitives" / "foundation.json"
+        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **changes}), encoding="utf-8")
+
+    def test_first_sync_writes_a_checksum_record_and_a_second_run_changes_nothing(self):
+        shared = shared_repo(self.tmp)
+        stored = json.loads((shared / "checksums.json").read_text(encoding="utf-8"))
+        self.assertEqual(stored["algorithm"], "sha256-lf")
+        self.assertEqual(sorted(stored["skills"]["demo"]["files"]), ["SKILL.md", "references/notes.md"])
+        self.assertIn("helper.agent.md", stored["agents"]["helper"]["files"])
+        before = tree(self.tmp)
+        self.assertEqual(sync_shared.sync(self.tmp), [])
+        self.assertEqual(tree(self.tmp), before)
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+
+    def test_a_clean_update_replaces_copies_that_still_match_the_last_synchronized_version(self):
+        shared = shared_repo(self.tmp)
+        (shared / "skills" / "demo" / "references" / "notes.md").write_text("second\n", encoding="utf-8")
+        (shared / "skills" / "demo" / "references" / "added.md").write_text("new file\n", encoding="utf-8")
+        self.assertEqual({state for state, *_ in sync_shared.plan(self.tmp)}, {"outdated"})
+        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack", "b-pack"])
+        for pack in ("a-pack", "b-pack"):
+            copy = self.tmp / pack / ".apm" / "skills" / "demo" / "references"
+            self.assertEqual((copy / "notes.md").read_text(encoding="utf-8"), "second\n")
+            self.assertTrue((copy / "added.md").is_file())
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+
+    def test_a_copy_changed_in_a_pack_is_a_conflict_and_nothing_is_written(self):
+        shared = shared_repo(self.tmp)
+        edited = self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md"
+        edited.write_text("local work that exists nowhere else\n", encoding="utf-8")
+        (self.tmp / "a-pack" / ".apm" / "agents" / "helper.agent.md").write_text("edited agent\n", encoding="utf-8")
+        (shared / "skills" / "demo" / "references" / "notes.md").write_text("second\n", encoding="utf-8")
+        before = tree(self.tmp)
+        with self.assertRaises(sync_shared.Blocked) as caught:
+            sync_shared.sync(self.tmp)
+        text = " | ".join(caught.exception.problems)
+        self.assertIn("b-pack/.apm/skills/demo was changed in the pack", text)
+        self.assertIn("a-pack/.apm/agents/helper.agent.md was changed in the pack", text)
+        self.assertIn("--overwrite b-pack/.apm/skills/demo", text)
+        self.assertEqual(tree(self.tmp), before, "a refused run must not write anything, including the clean a-pack skill copy")
+
+    def test_an_extra_or_deleted_file_in_a_copy_is_a_conflict(self):
+        shared_repo(self.tmp)
+        (self.tmp / "a-pack" / ".apm" / "skills" / "demo" / "extra.md").write_text("added in the pack\n", encoding="utf-8")
+        (self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "references" / "notes.md").unlink()
+        self.assertEqual([state for state, *_ in sync_shared.plan(self.tmp)], ["conflict", "conflict"])
+
+    def test_overwrite_replaces_only_the_named_conflict(self):
+        shared_repo(self.tmp)
+        skill = self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md"
+        agent = self.tmp / "a-pack" / ".apm" / "agents" / "helper.agent.md"
+        skill.write_text("local skill edit\n", encoding="utf-8")
+        agent.write_text("local agent edit\n", encoding="utf-8")
+        with self.assertRaises(sync_shared.Blocked):
+            sync_shared.sync(self.tmp, overwrite=["b-pack/.apm/skills/demo"])
+        self.assertEqual(skill.read_text(encoding="utf-8"), "local skill edit\n")
+        changed = sync_shared.sync(self.tmp, overwrite=["b-pack/.apm/skills/demo/", "a-pack\\.apm\\agents\\helper.agent.md"])
+        self.assertEqual(changed, ["a-pack", "b-pack"])
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+
+    def test_overwrite_must_name_a_conflicting_copy(self):
+        shared_repo(self.tmp)
+        with self.assertRaises(sync_shared.Blocked) as caught:
+            sync_shared.sync(self.tmp, overwrite=["a-pack/.apm/skills/demo"])
+        self.assertIn("does not name a conflicting copy", caught.exception.problems[0])
+
+    def test_a_copy_with_no_record_is_never_overwritten_silently(self):
+        shared = shared_repo(self.tmp)
+        (shared / "checksums.json").unlink()
+        (self.tmp / "a-pack" / ".apm" / "skills" / "demo" / "SKILL.md").write_text("unknown origin\n", encoding="utf-8")
+        with self.assertRaises(sync_shared.Blocked):
+            sync_shared.sync(self.tmp)
+
+    def test_a_missing_copy_is_created(self):
+        shared_repo(self.tmp)
+        shutil.rmtree(self.tmp / "a-pack" / ".apm" / "skills" / "demo")
+        self.assertEqual([step[:2] for step in sync_shared.plan(self.tmp)], [("missing", "a-pack/.apm/skills/demo")])
+        self.assertIn("a-pack/.apm/skills/demo differs", " | ".join(sync_shared.drift(self.tmp)))
+        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack"])
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+
+    def test_preview_reports_every_state_and_writes_nothing(self):
+        shared = shared_repo(self.tmp)
+        (shared / "agents" / "helper.agent.md").write_text("new canonical agent\n", encoding="utf-8")
+        shutil.rmtree(self.tmp / "a-pack" / ".apm" / "skills" / "demo")
+        (self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md").write_text("local edit\n", encoding="utf-8")
+        before = tree(self.tmp)
+        lines, refused = sync_shared.preview(self.tmp)
+        self.assertIn("would create: a-pack/.apm/skills/demo", lines)
+        self.assertIn("would update: a-pack/.apm/agents/helper.agent.md", lines)
+        self.assertIn("would update: b-pack/.apm/agents/helper.agent.md", lines)
+        self.assertIn("conflict: b-pack/.apm/skills/demo", lines)
+        self.assertIn("would update: shared-primitives/checksums.json", lines)
+        self.assertEqual(len(refused), 1)
+        lines, refused = sync_shared.preview(self.tmp, overwrite=["b-pack/.apm/skills/demo"])
+        self.assertIn("would overwrite: b-pack/.apm/skills/demo", lines)
+        self.assertEqual(refused, [])
+        self.assertEqual(tree(self.tmp), before)
+
+    def test_checksums_do_not_depend_on_line_endings_or_file_order(self):
+        lf = sync_shared.checksums({"b.md": b"one\ntwo\n", "a.md": b"x\n"})
+        self.assertEqual(lf["files"]["a.md"], "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac")
+        shared = shared_repo(self.tmp)
+        stored = (shared / "checksums.json").read_bytes()
+        self.assertNotIn(b"\r", stored)
+        copies = self.tmp / "a-pack" / ".apm"
+        for root, ending in ((shared, b"\r\n"), (copies, b"\n")):
+            for path in list((root / "skills" / "demo").rglob("*.md")) + [root / "agents" / "helper.agent.md"]:
+                path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", ending))
+        self.assertIn(b"\r\n", (shared / "skills" / "demo" / "SKILL.md").read_bytes())
+        self.assertNotIn(b"\r", (copies / "skills" / "demo" / "SKILL.md").read_bytes())
+        self.assertEqual(sync_shared.plan(self.tmp), [])
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+        self.assertEqual(sync_shared.sync(self.tmp), [])
+        self.assertEqual((shared / "checksums.json").read_bytes(), stored)
+        self.assertEqual(list(lf["files"]), ["a.md", "b.md"])
+        self.assertEqual(lf, sync_shared.checksums({"a.md": b"x\n", "b.md": b"one\ntwo\n"}))
+        self.assertNotEqual(lf["digest"], sync_shared.checksums({"a.md": b"x\n", "c.md": b"one\ntwo\n"})["digest"])
+
+    def test_a_stale_or_edited_checksum_record_is_reported(self):
+        shared = shared_repo(self.tmp)
+        stored = json.loads((shared / "checksums.json").read_text(encoding="utf-8"))
+        stored["skills"]["demo"]["files"]["SKILL.md"] = "0" * 64
+        (shared / "checksums.json").write_text(json.dumps(stored), encoding="utf-8")
+        self.assertIn("shared-primitives/checksums.json is out of date", " | ".join(sync_shared.drift(self.tmp)))
+
+    def test_foundation_metadata_is_validated(self):
+        shared_repo(self.tmp, foundation=True)
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+        stored = json.loads((self.tmp / "shared-primitives" / "checksums.json").read_text(encoding="utf-8"))
+        self.assertEqual(stored["foundation"], {"version": "1.0.0", "skills": {"demo": "1.0.0"}})
+        cases = [
+            ({"version": "1.0"}, "version must be a semantic version"),
+            ({"skills": {"demo": "v1"}}, "skill demo must have a semantic version"),
+            ({"skills": {"demo": "1.0.0", "other": "1.0.0"}}, "skill other is not a shared skill"),
+            ({"consumers": {"a-pack": "1.0.0"}}, "skill demo is shipped by ['a-pack', 'b-pack'] but the consumers are ['a-pack']"),
+            ({"consumers": {"a-pack": "1.0.0", "b-pack": "2.0.0"}}, "consumer b-pack was validated against 2.0.0"),
+            ({"consumers": {"a-pack": "1.0.0", "b-pack": "1.1.0"}}, "consumer b-pack was validated against 1.1.0"),
+            ({"consumers": {"a-pack": "1.0.0", "b-pack": "one"}}, "consumer b-pack must declare a semantic version"),
+            ({"surprise": 1}, "unknown sections"),
+            ({"skills": {}}, "skills must map"),
+        ]
+        original = (self.tmp / "shared-primitives" / "foundation.json").read_text(encoding="utf-8")
+        for changes, expected in cases:
+            with self.subTest(changes=changes):
+                self.set_foundation(**changes)
+                self.assertIn(expected, " | ".join(sync_shared.foundation_problems(self.tmp)))
+                with self.assertRaises(sync_shared.Blocked):
+                    sync_shared.sync(self.tmp)
+                (self.tmp / "shared-primitives" / "foundation.json").write_text(original, encoding="utf-8")
+
+    def test_a_changed_foundation_skill_needs_a_higher_version_before_it_is_synchronized(self):
+        shared = shared_repo(self.tmp, foundation=True)
+        (shared / "skills" / "demo" / "SKILL.md").write_text("---\nname: demo\ndescription: Use when changed.\n---\n# Demo\n", encoding="utf-8")
+        before = tree(self.tmp)
+        with self.assertRaises(sync_shared.Blocked) as caught:
+            sync_shared.sync(self.tmp)
+        self.assertIn("skill demo changed since it was synchronized as 1.0.0; raise its version", " | ".join(caught.exception.problems))
+        self.assertEqual(tree(self.tmp), before)
+        self.set_foundation(skills={"demo": "1.1.0"})
+        self.assertIn("raise the foundation version above 1.0.0", " | ".join(sync_shared.foundation_problems(self.tmp)))
+        self.set_foundation(version="1.1.0")
+        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack", "b-pack"])
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+        self.set_foundation(version="1.0.0", skills={"demo": "1.0.0"})
+        problems = " | ".join(sync_shared.foundation_problems(self.tmp))
+        self.assertIn("skill demo went from 1.1.0 down to 1.0.0", problems)
+        self.assertIn("the foundation went from 1.1.0 down to 1.0.0", problems)
+
+    def test_a_missing_or_empty_canonical_copy_blocks_the_run_and_deletes_nothing(self):
+        shared = shared_repo(self.tmp)
+        edited = self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md"
+        edited.write_text("local work\n", encoding="utf-8")
+        canonical = shared / "skills" / "demo"
+        cases = {"empty": lambda: [shutil.rmtree(canonical), (canonical / "__pycache__").mkdir(parents=True)],
+                 "renamed": lambda: canonical.rename(shared / "skills" / "moved"),
+                 "no SKILL.md": lambda: (canonical / "SKILL.md").unlink()}
+        for label, damage in cases.items():
+            with self.subTest(case=label):
+                kept = self.tmp.parent / (self.tmp.name + "-kept")
+                shutil.copytree(canonical, kept)
+                damage()
+                before = tree(self.tmp)
+                lines, refused = sync_shared.preview(self.tmp)
+                self.assertIn("shared-primitives/skills/demo is missing", refused)
+                self.assertFalse([line for line in lines if "a-pack" in line or "b-pack" in line], lines)
+                with self.assertRaises(sync_shared.Blocked):
+                    sync_shared.sync(self.tmp)
+                self.assertEqual(tree(self.tmp), before)
+                self.assertEqual(edited.read_text(encoding="utf-8"), "local work\n")
+                for leftover in (canonical, shared / "skills" / "moved"):
+                    shutil.rmtree(leftover, ignore_errors=True)
+                shutil.move(str(kept), str(canonical))
+
+    def test_sync_writes_exactly_what_the_preview_lists(self):
+        shared = shared_repo(self.tmp)
+        (shared / "skills" / "demo" / "references" / "notes.md").write_text("second\n", encoding="utf-8")
+        (shared / "agents" / "helper.agent.md").write_text("new canonical agent\n", encoding="utf-8")
+        lines, refused = sync_shared.preview(self.tmp)
+        self.assertEqual(refused, [])
+        self.assertIn("would regenerate: a-pack/tests/skill-coverage.yml", lines)
+        listed = {line.split(": ", 1)[1] for line in lines}
+        before = tree(self.tmp)
+        sync_shared.sync(self.tmp)
+        after = tree(self.tmp)
+        written = {path for path in set(before) | set(after) if before.get(path) != after.get(path)}
+        self.assertTrue(written)
+        for path in written:
+            self.assertTrue(any(path == item or path.startswith(item + "/") for item in listed), f"{path} was written but not previewed")
+
+    def test_an_empty_or_cache_only_copy_folder_is_missing_not_a_conflict(self):
+        shared_repo(self.tmp)
+        copy = self.tmp / "a-pack" / ".apm" / "skills" / "demo"
+        shutil.rmtree(copy)
+        (copy / "__pycache__").mkdir(parents=True)
+        (copy / "__pycache__" / "x.pyc").write_bytes(b"cache")
+        self.assertEqual([step[0] for step in sync_shared.plan(self.tmp)], ["missing"])
+        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack"])
+        self.assertEqual(sync_shared.drift(self.tmp), [])
+
+    def test_a_file_where_a_skill_folder_belongs_is_a_conflict_that_overwrite_can_replace(self):
+        shared_repo(self.tmp)
+        copy = self.tmp / "a-pack" / ".apm" / "skills" / "demo"
+        shutil.rmtree(copy)
+        copy.write_text("a file, not a folder\n", encoding="utf-8")
+        self.assertEqual([step[0] for step in sync_shared.plan(self.tmp)], ["conflict"])
+        with self.assertRaises(sync_shared.Blocked):
+            sync_shared.sync(self.tmp)
+        self.assertTrue(copy.is_file())
+        self.assertEqual(sync_shared.sync(self.tmp, overwrite=["./a-pack/.apm/skills/demo"]), ["a-pack"])
+        self.assertTrue((copy / "SKILL.md").is_file())
+
+    def test_overwrite_paths_must_be_relative_to_the_repository(self):
+        shared_repo(self.tmp)
+        (self.tmp / "a-pack" / ".apm" / "skills" / "demo" / "SKILL.md").write_text("local edit\n", encoding="utf-8")
+        for path in ("/a-pack/.apm/skills/demo", "a-pack/.apm/skills/demo/SKILL.md", "A-PACK/.apm/skills/demo", "../a-pack/.apm/skills/demo"):
+            with self.subTest(path=path), self.assertRaises(sync_shared.Blocked):
+                sync_shared.sync(self.tmp, overwrite=[path])
+
+    def test_a_malformed_checksum_record_is_a_clear_error(self):
+        shared = shared_repo(self.tmp)
+        for content in ('{"skills": {"demo": "x"}}', '{"skills": []}', '{"foundation": 1}', "[]", "{not json"):
+            with self.subTest(content=content):
+                (shared / "checksums.json").write_text(content, encoding="utf-8")
+                for call in (sync_shared.plan, sync_shared.preview, sync_shared.sync, sync_shared.drift):
+                    with self.assertRaises(SystemExit) as caught:
+                        call(self.tmp)
+                    self.assertIn("checksums.json", str(caught.exception))
+
+    def test_a_skill_leaving_the_foundation_needs_a_major_version(self):
+        shared = shared_repo(self.tmp, foundation=True)
+        (shared / "skills" / "other").mkdir()
+        (shared / "skills" / "other" / "SKILL.md").write_text("---\nname: other\ndescription: Use for other things.\n---\n# Other\n", encoding="utf-8")
+        consumers = json.loads((shared / "consumers.json").read_text(encoding="utf-8"))
+        consumers["skills"]["other"] = ["a-pack", "b-pack"]
+        (shared / "consumers.json").write_text(json.dumps(consumers), encoding="utf-8")
+        self.set_foundation(version="1.1.0", skills={"demo": "1.0.0", "other": "1.0.0"})
+        sync_shared.sync(self.tmp)
+        self.set_foundation(version="1.2.0", skills={"demo": "1.0.0"})
+        self.assertIn("other left the foundation", " | ".join(sync_shared.foundation_problems(self.tmp)))
+        self.set_foundation(version="2.0.0", skills={"demo": "1.0.0"}, consumers={"a-pack": "2.0.0", "b-pack": "2.0.0"})
+        self.assertEqual(sync_shared.foundation_problems(self.tmp), [])
+
+    def test_the_repository_foundation_names_the_five_diagram_skills_and_their_five_consumers(self):
+        meta = sync_shared.foundation(REPO)
+        self.assertEqual(sorted(meta["skills"]), ["diagram-validation-and-evidence", "drawio-core-generation", "drawio-render-export-and-review",
+                                                  "drawio-visual-quality-and-preservation", "drawio-xml-authoring"])
+        self.assertEqual(sorted(meta["consumers"]), ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack",
+                                                     "azure-expert-designer-pack", "google-cloud-architect-pack"])
+        self.assertEqual(sync_shared.foundation_problems(REPO), [])
+        self.assertEqual(sync_shared.record(REPO), sync_shared.expected_record(REPO))
+        self.assertEqual(sync_shared.plan(REPO), [])
+
+    def test_dry_run_on_the_repository_exits_zero_and_writes_nothing(self):
+        def shared_files() -> dict[str, bytes]:
+            return {name: data for name, data in tree(REPO / "shared-primitives").items() if "__pycache__" not in name}
+
+        before = shared_files()
+        tool = str(REPO / "tooling" / "sync_shared.py")
+        proc = subprocess.run([sys.executable, tool, "--dry-run"], cwd=REPO, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("dry run: 0 change(s), 0 reason(s) to refuse; nothing was written", proc.stdout)
+        self.assertEqual(shared_files(), before)
+        refused = subprocess.run([sys.executable, tool, "--dry-run", "--overwrite", "no-pack/.apm/skills/none"], cwd=REPO, capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 1, refused.stdout + refused.stderr)
+        self.assertIn("does not name a conflicting copy", refused.stdout)
+        both = subprocess.run([sys.executable, tool, "--check", "--overwrite", "x"], cwd=REPO, capture_output=True, text=True)
+        self.assertEqual(both.returncode, 2, both.stdout + both.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

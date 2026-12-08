@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: aws-expert-designer 1.5.0
+Pack: aws-expert-designer 1.8.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-11-01
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 116  Passed: 116  Failed: 0  Skipped: 0
+Checks: 135  Passed: 135  Failed: 0  Skipped: 0
 
 ## Scope
 
-1 agents, 8 skills, 1 instruction files, 7 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+1 agents, 10 skills, 1 instruction files, 8 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -22,6 +22,8 @@ Checks: 116  Passed: 116  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot CLI 1.0.121 ignored disallowedTools with a warning (one run, 2026-12-08); Copilot in VS Code and on GitHub was not tried.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,6 +65,11 @@ Checks: 116  Passed: 116  Failed: 0  Skipped: 0
 | structural | agent aws-expert-designer: name and description present | pass |  |
 | structural | agent aws-expert-designer: file name equals name | pass |  |
 | structural | agent aws-expert-designer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent aws-expert-designer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent aws-expert-designer: frontmatter is a YAML mapping | pass |  |
+| structural | agent aws-expert-designer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent aws-expert-designer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent aws-expert-designer: disallowedTools matches the declared intent | pass |  |
 | structural | agent aws-expert-designer: description within 1024 characters | pass |  |
 | structural | agent aws-expert-designer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -84,6 +91,10 @@ Checks: 116  Passed: 116  Failed: 0  Skipped: 0
 | structural | skill drawio-core-generation: description within 1024 characters | pass |  |
 | structural | skill drawio-render-export-and-review: SKILL.md with name equal to folder | pass |  |
 | structural | skill drawio-render-export-and-review: description within 1024 characters | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: description within 1024 characters | pass |  |
+| structural | skill drawio-xml-authoring: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-xml-authoring: description within 1024 characters | pass |  |
 | structural | instruction aws-expert-designer-contract.instructions.md: description and applyTo | pass |  |
 | structural | prompt design-aws-diagram.prompt.md: description | pass |  |
 | structural | prompt diagram-from-infrastructure-code.prompt.md: description | pass |  |
@@ -92,6 +103,7 @@ Checks: 116  Passed: 116  Failed: 0  Skipped: 0
 | structural | prompt reflow-aws-diagram-layout.prompt.md: description | pass |  |
 | structural | prompt repair-aws-drawio-xml.prompt.md: description | pass |  |
 | structural | prompt review-aws-diagram.prompt.md: description | pass |  |
+| structural | prompt update-aws-diagram.prompt.md: description | pass |  |
 | structural | authoring prompt is version 2.2 or later | pass |  |
 | structural | installed content .apm/agents/aws-expert-designer.agent.md: references only installed things | pass |  |
 | structural | installed content .apm/instructions/aws-expert-designer-contract.instructions.md: references only installed things | pass |  |
@@ -102,6 +114,7 @@ Checks: 116  Passed: 116  Failed: 0  Skipped: 0
 | structural | installed content .apm/prompts/reflow-aws-diagram-layout.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/repair-aws-drawio-xml.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/review-aws-diagram.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/update-aws-diagram.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-architecture-design/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-architecture-patterns/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-icons-and-visual-language/references/aws-visual-rules.md: references only installed things | pass |  |
@@ -109,6 +122,7 @@ Checks: 116  Passed: 116  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/aws-layout-and-composition/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-xml-authoring/references/aws-xml-checklist.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-xml-authoring/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/diagram-validation-and-evidence/references/change-manifest.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/references/provider-checks.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-core-generation/references/providers.md: references only installed things | pass |  |
@@ -116,6 +130,13 @@ Checks: 116  Passed: 116  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/drawio-core-generation/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/references/export-cli.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/communication-matrix.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/layout-modes.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/visual-corrections.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/edit-operations.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/xml-structure.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/SKILL.md: references only installed things | pass |  |
 | structural | pack doc README.md: describes the current layout | pass |  |
 | structural | pack doc DESCRIPTION.md: describes the current layout | pass |  |
 | structural | pack doc hooks/README.md: describes the current layout | pass |  |

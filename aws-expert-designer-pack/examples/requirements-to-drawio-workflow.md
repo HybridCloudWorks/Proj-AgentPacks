@@ -63,12 +63,13 @@ Image pulls and the calls to Secrets Manager and CloudWatch Logs leave through t
 - `aws-icons-and-visual-language`: every AWS icon and boundary style was copied whole from the installed draw.io AWS library through its shape search, including each icon's category `fillColor` and bottom label. Only the typography was changed to the house style. The ALB uses the `application_load_balancer` resource icon, not the Elastic Load Balancing service icon. Customers use the AWS General Resources `users` icon. The payment provider is a third-party system, so it gets a labelled neutral shape. Every icon is 48×48 and is parented directly to its subnet, VPC, Region or account. No category tiles are used.
 - Boundaries use the library's AWS group styles, nested account > Region > VPC > Availability Zone > subnet. Each subnet sits in exactly one Availability Zone.
 - The diagram has eight primary services, so it gets a right-side legend and teal step badges 1 to 5 on the request path. Secrets Manager and CloudWatch Logs are parented to the Region and drawn over a dashed auxiliary frame without step numbers. The frame is decorative: `container=0` and no children.
+- `drawio-visual-quality-and-preservation`: from pack version 1.8.0 the layout mode is chosen first, with `check_visual.py --select-mode`. This example predates it: its file records no `layoutMode`, and the 180 px by 120 px spacing below is the STANDARD value.
 - `aws-layout-and-composition`: request flow runs left to right. AZ a and AZ b are stacked rows, so cross-AZ edges are short, vertical and labeled. Spacing is 180 px by 120 px. Customers sit below the title block at y = 160.
 - The ALB is drawn once, parented to the VPC and straddling both public subnets, with the label "Application Load Balancer (nodes in public subnets a and b)". Real containment cannot place one icon in two subnets, and drawing two ALBs would be false.
 
 ## XML excerpt
 
-Applying `aws-xml-authoring`. IDs are semantic and stable, and geometry is abbreviated. Each style is the library's palette style with only `fontFamily`, `fontSize` and `fontStyle` changed.
+Applying `drawio-xml-authoring` for the file structure and `aws-xml-authoring` for the AWS invariants. IDs are semantic and stable, and geometry is abbreviated. Each style is the library's palette style with only `fontFamily`, `fontSize` and `fontStyle` changed.
 
 ```xml
 <mxCell id="region_euw1" value="AWS Region eu-west-1" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#00A4A6;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#147EBA;dashed=1;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="account_prod">
@@ -102,7 +103,7 @@ python <installed skills>/diagram-validation-and-evidence/scripts/check_drawio.p
 file: architecture/order-portal.drawio
 pages: 1 (Overview)
 cells: 35 vertices, 14 edges
-catalog: draw.io 32.6.9, built 2026-11-01
+catalog: draw.io 32.8.2, built 2026-12-08
 icons AWS: current 22
 errors: 0
 warnings: 0
@@ -159,7 +160,7 @@ Outcome: diagram delivered as a new file.
 
 ### structural_checks
 
-- `check_drawio.py --strict`: exit 0; 22 AWS icons and groups current, none legacy, retired or unknown; catalog draw.io 32.6.9 — structurally-validated.
+- `check_drawio.py --strict`: exit 0; 22 AWS icons and groups current, none legacy, retired or unknown; catalog draw.io 32.8.2 — structurally-validated.
 - Edges ending on icons, account > Region > VPC > Availability Zone > subnet nesting, no children under the decorative frame, and Helvetica, checked by reading the XML — structurally-validated.
 - Each icon is the right product for its component, compared by hand with the model — observed.
 - Icon styles come from the installed draw.io AWS library; they were not compared with the current AWS-approved icon package — not-verified.

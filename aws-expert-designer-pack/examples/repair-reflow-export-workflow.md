@@ -2,6 +2,8 @@
 
 Synthetic scenario. It continues `diagram-review-workflow.md`. Workflow prompts: `repair-aws-drawio-xml`, then `reflow-aws-diagram-layout`, then `export-drawio-diagram`.
 
+This example predates the operation lifecycle of pack version 1.7.0 and shows what a repair and a reflow change. From 1.7.0 each part runs under a change manifest approved before the first write and ends with `diff_drawio.py`, as `incremental-update-workflow.md` shows: the structural repairs (S1 to S3) as a REPAIR, the corrections that change meaning (S4, M1 to M5, A1, A2) as an UPDATE, the geometry changes as a REFLOW, and the added pages, legend and font changes as an UPDATE. From 1.8.0 each of those edits is made with the targeted editor of `drawio-xml-authoring` (`scripts/edit_drawio.py`), with `aws-xml-authoring` for the AWS invariants, and `drawio-visual-quality-and-preservation` supplies the layout mode the diagram keeps, the static visual check and the rule that a port such as 8080 is written on an edge only because evidence, here the security group, states it.
+
 ## Authority
 
 The user replies: "Fix everything in a new file, `network-overview.v2.drawio`, and keep the original. Export SVG and PNG into `exports/` for the deck. Don't upload anything to the wiki."
@@ -94,7 +96,7 @@ Outcome: corrected diagram and slide exports delivered; the original file is unt
 
 ### structural_checks
 
-- `check_drawio.py --strict`: exit 0; parse, root cells on each page, IDs unique within each page, parents, edge endpoints, no compression, and every AWS icon current in the catalog (draw.io 32.6.9) — structurally-validated.
+- `check_drawio.py --strict`: exit 0; parse, root cells on each page, IDs unique within each page, parents, edge endpoints, no compression, and every AWS icon current in the catalog (draw.io 32.8.2) — structurally-validated.
 - Every valid original ID kept and `sg_app` removed, edges ending on icons, account > Region > VPC > Availability Zone > subnet nesting and Helvetica, checked by reading the XML — structurally-validated.
 
 ### visual_checks

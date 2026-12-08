@@ -1,8 +1,10 @@
 # Worked example: normalizing and reflowing an exported landing-zone diagram
 
-Prompts: `repair-azure-drawio-xml.prompt.md`, then `reflow-diagram-layout.prompt.md`. Skills: `drawio-xml-authoring`, `azure-icons-and-visual-language`, `drawio-core-generation`, `drawio-layout-and-composition`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
+Prompts: `repair-azure-drawio-xml.prompt.md`, then `reflow-diagram-layout.prompt.md`. Skills: `drawio-xml-authoring`, `azure-xml-authoring`, `azure-icons-and-visual-language`, `drawio-core-generation`, `drawio-layout-and-composition`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
 
 Fictional scenario. Names, paths and tool output are illustrative.
+
+This example predates the operation lifecycle of pack version 1.7.0 and shows what a repair and a reflow change. From 1.7.0 each part runs under a change manifest approved before the first write and ends with `scripts/diff_drawio.py`, as `incremental-update-workflow.md` shows: the structural repairs as a REPAIR, any correction that changes meaning as an UPDATE, and the geometry changes as a REFLOW.
 
 ## Request
 
@@ -25,7 +27,7 @@ The `diagram-validation-and-evidence` checker, run read-only on the original, de
 file: docs\architecture\landing-zone.drawio
 pages: 1 (Page-1)
 cells: 49 vertices, 14 edges
-catalog: draw.io 32.6.9, built 2026-11-01
+catalog: draw.io 32.8.2, built 2026-12-08
 icons Azure: legacy 9
 errors: 15
   [Page-1] -: page is compressed; save it uncompressed so it can be reviewed and diffed
@@ -39,7 +41,7 @@ errors: 15
 result: FAIL
 ```
 
-Following the `drawio-xml-authoring` XML checklist reference for what the checker does not decide:
+Following the `azure-xml-authoring` XML checklist reference (`references/azure-xml-checklist.md`) for what the checker does not decide:
 
 | Defect | Count | Detail |
 |---|---|---|
@@ -119,7 +121,7 @@ Pack: azure-expert-designer.
 
 ### structural_checks
 
-- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.6.9, on the final copy: PASS, 0 errors and 0 warnings. Root cells on both pages; IDs unique within each page; all parents, sources and targets resolve; uncompressed; every Azure icon current, with no `mxgraph.azure.*` or `mxgraph.mscae.*` shape left. Helvetica throughout, read from the XML. `structurally-validated`
+- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.8.2, on the final copy: PASS, 0 errors and 0 warnings. Root cells on both pages; IDs unique within each page; all parents, sources and targets resolve; uncompressed; every Azure icon current, with no `mxgraph.azure.*` or `mxgraph.mscae.*` shape left. Helvetica throughout, read from the XML. `structurally-validated`
 
 ### visual_checks
 

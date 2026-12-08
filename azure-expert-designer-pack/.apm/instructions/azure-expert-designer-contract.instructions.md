@@ -15,3 +15,15 @@ Report sections: scope_and_inputs, source_facts, assumptions_and_design_decision
 Evidence labels: observed, inferred, designed, structurally-validated, visually-validated, live-verified, not-verified.
 
 Never describe an unexecuted check as passed; state what was not verified.
+
+## Changing an existing diagram
+
+An existing diagram is changed only as an UPDATE, REPAIR or REFLOW under a change manifest that the user approved before the first write, or as a REBUILD that the user explicitly authorized for that diagram. The `drawio-core-generation` skill defines the operations; the `diagram-validation-and-evidence` skill defines the manifest and the semantic diff.
+
+In the completion report:
+
+- scope_and_inputs names the operation.
+- output_files gives the original, the result, and the manifest with its approval, or the rebuild authorization and where it was given.
+- structural_checks gives the semantic diff result (PASS, FAIL or `SEMANTIC_DIFF_NOT_RUN`), its counts of authorized, dependent and unexpected changes, and the baseline findings the diagram already had.
+
+A semantic diff that did not run is not-verified. A structural pass does not stand in for it.

@@ -1,6 +1,6 @@
 # Worked example: active/active booking API across two regions
 
-Prompt: `model-azure-architecture-pattern.prompt.md`. Skills: `azure-architecture-patterns`, `azure-architecture-design`, `drawio-layout-and-composition`, `azure-icons-and-visual-language`, `drawio-core-generation`, `drawio-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
+Prompt: `model-azure-architecture-pattern.prompt.md`. Skills: `azure-architecture-patterns`, `azure-architecture-design`, `drawio-layout-and-composition`, `azure-icons-and-visual-language`, `drawio-core-generation`, `drawio-xml-authoring`, `azure-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
 
 Fictional scenario. Names, paths and tool output are illustrative.
 
@@ -62,7 +62,7 @@ The agent ran the `diagram-validation-and-evidence` checker after every write:
 file: docs\architecture\booking-multi-region.drawio
 pages: 2 (Runtime, After database failover)
 cells: 118 vertices, 30 edges
-catalog: draw.io 32.6.9, built 2026-11-01
+catalog: draw.io 32.8.2, built 2026-12-08
 icons Azure: current 30
 errors: 0
 warnings: 0
@@ -108,7 +108,7 @@ Pack: azure-expert-designer.
 
 ### structural_checks
 
-- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.6.9: PASS, 0 errors and 0 warnings, after the last edit. Both pages have root cells `0` and `1`, IDs are unique within each page, all references resolve, the file is uncompressed, and all 30 Azure icons are current. `structurally-validated`
+- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.8.2: PASS, 0 errors and 0 warnings, after the last edit. Both pages have root cells `0` and `1`, IDs are unique within each page, all references resolve, the file is uncompressed, and all 30 Azure icons are current. `structurally-validated`
 
 ### visual_checks
 

@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: google-cloud-architect 1.4.0
+Pack: google-cloud-architect 1.7.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 204  Passed: 204  Failed: 0  Skipped: 0
+Checks: 216  Passed: 216  Failed: 0  Skipped: 0
 
 ## Scope
 
-3 agents, 20 skills, 3 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+3 agents, 22 skills, 3 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -105,6 +105,10 @@ Checks: 204  Passed: 204  Failed: 0  Skipped: 0
 | structural | skill drawio-core-generation: description within 1024 characters | pass |  |
 | structural | skill drawio-render-export-and-review: SKILL.md with name equal to folder | pass |  |
 | structural | skill drawio-render-export-and-review: description within 1024 characters | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: description within 1024 characters | pass |  |
+| structural | skill drawio-xml-authoring: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-xml-authoring: description within 1024 characters | pass |  |
 | structural | skill gcp-ai-agent-architecture: SKILL.md with name equal to folder | pass |  |
 | structural | skill gcp-ai-agent-architecture: description within 1024 characters | pass |  |
 | structural | skill gcp-architecture-decisions: SKILL.md with name equal to folder | pass |  |
@@ -169,6 +173,7 @@ Checks: 204  Passed: 204  Failed: 0  Skipped: 0
 | structural | installed content .apm/prompts/record-google-cloud-decision.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/review-architecture.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/validate-iac.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/diagram-validation-and-evidence/references/change-manifest.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/references/provider-checks.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-core-generation/references/providers.md: references only installed things | pass |  |
@@ -176,6 +181,13 @@ Checks: 204  Passed: 204  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/drawio-core-generation/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/references/export-cli.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/communication-matrix.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/layout-modes.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/visual-corrections.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/edit-operations.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/xml-structure.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/gcp-ai-agent-architecture/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/gcp-architecture-decisions/decision-record-template.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/gcp-architecture-decisions/SKILL.md: references only installed things | pass |  |
@@ -215,7 +227,7 @@ Checks: 204  Passed: 204  Failed: 0  Skipped: 0
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
-| structural | tests/capability-coverage.yml names every skill exactly once | pass | 20 requirements for 20 skills |
+| structural | tests/capability-coverage.yml names every skill exactly once | pass | 22 requirements for 22 skills |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |

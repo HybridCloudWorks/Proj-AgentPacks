@@ -11,6 +11,8 @@ agent: azure-expert-designer
 - Format, pages, scale, background, border or crop, and the output path.
 - The intended consumption size, such as a slide, wiki page or print.
 
+This is an EXPORT. It reads the `.drawio` source and does not modify it: every export goes to a separate output path.
+
 ## Workflow
 
 1. Apply `drawio-render-export-and-review`. Detect the Draw.io Desktop executable from that skill's list of locations and print its version with `--version`. Do not assume it is on PATH. On Windows check the installer location `C:\Program Files\draw.io\draw.io.exe`, the per-user installation directory, and the Microsoft Store build: `app\draw.io.exe` inside the InstallLocation that `Get-AppxPackage *draw.io*` reports. When PowerShell is unavailable, `reg query "HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages" | findstr draw.io` names the package folder, and the executable is `C:\Program Files\WindowsApps\<package folder>\app\draw.io.exe`.
@@ -20,7 +22,7 @@ agent: azure-expert-designer
 5. Ask before replacing an existing export file, and before publishing or pushing anything outside the working copy.
 6. Inspect the rendered output at the intended size for clipped text, unreadable labels, icon distortion, poor contrast, hidden edges, overlaps, crossed flows, false containment, edge labels on frame borders, excess whitespace and page cropping. Confirm that every Azure icon drew and none shows a broken-image placeholder; for an SVG, also confirm it carries no path into the local draw.io installation. A successful exit code proves only that the export ran.
 7. Close with `diagram-validation-and-evidence`, so its report records the visual checks from this render beside the structural ones.
-8. Report visual defects. Fixing them in the source is a separate edit that needs approval.
+8. Report visual defects. An export never edits the source. Fixing a defect is a separate REFLOW or UPDATE under its own approved change manifest.
 
 ## Expected output
 

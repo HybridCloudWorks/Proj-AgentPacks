@@ -1,6 +1,6 @@
 # Governance, maintenance and versioning
 
-Pack version 1.4.0 follows agent-pack-prompt version 2.3. Edit only the files under `.apm/`; the client-specific files are produced from them when APM or the Code Workflow installer runs, so a hand edit to a generated file is lost at the next install.
+Pack version 1.5.0 follows agent-pack-prompt version 2.3. Edit only the files under `.apm/`; the client-specific files are produced from them when APM or the Code Workflow installer runs, so a hand edit to a generated file is lost at the next install.
 
 ## Changing the pack
 
@@ -12,7 +12,7 @@ Pack version 1.4.0 follows agent-pack-prompt version 2.3. Edit only the files un
 
 ## Shared diagram skills
 
-The skills drawio-core-generation, drawio-render-export-and-review and diagram-validation-and-evidence are shared with the AWS and Azure packs. Do not edit them here: change the canonical copy in the repository's `shared-primitives/` folder and run `tooling/sync_shared.py`, which updates every pack that ships them. Their icon catalog is generated from draw.io's source by `tooling/build_icon_catalog.py`, and a weekly workflow reports when draw.io or a provider changes its icons.
+The skills drawio-core-generation, drawio-render-export-and-review, diagram-validation-and-evidence, drawio-xml-authoring and drawio-visual-quality-and-preservation are shared with the AWS and Azure packs. Do not edit them here: change the canonical copy in the repository's `shared-primitives/` folder and run `tooling/sync_shared.py`, which updates every pack that ships them. Their icon catalog is generated from draw.io's source by `tooling/build_icon_catalog.py`, and a weekly workflow reports when draw.io or a provider changes its icons.
 
 ## Versioning
 

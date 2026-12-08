@@ -683,27 +683,33 @@ def check(path: Path, catalog, strict: bool = False) -> dict:
                     "pages": [], "errors": [], "warnings": [], "icons": [], "counts": {"vertices": 0, "edges": 0}}
     root = parse_xml(path.read_text(encoding="utf-8"))
     if root.tag == "mxGraphModel":
-        report["warnings"].append({"page": "(bare model)", "cell": None, "message": "bare mxGraphModel; wrap it in mxfile and diagram"})
-        pages = [("(bare model)", root, False)]
+        report["warnings"].append({"page": "(bare model)", "page_number": 1, "cell": None,
+                                   "message": "bare mxGraphModel; wrap it in mxfile and diagram"})
+        pages = [("(bare model)", root, 1)]
     elif root.tag == "mxfile":
         pages = []
         for number, diagram in enumerate(root.findall("diagram"), 1):
             name = diagram.get("name") or f"Page-{number}"
             model, compressed, problem = decode_page(diagram)
             if compressed:
-                report["errors"].append({"page": name, "cell": None,
+                report["errors"].append({"page": name, "page_number": number, "cell": None,
                                          "message": "page is compressed; save it uncompressed so it can be reviewed and diffed"})
             if model is None:
-                report["errors"].append({"page": name, "cell": None, "message": problem or "page content could not be read"})
+                report["errors"].append({"page": name, "page_number": number, "cell": None,
+                                         "message": problem or "page content could not be read"})
                 continue
-            pages.append((name, model, compressed))
+            pages.append((name, model, number))
         if not pages and not report["errors"]:
             report["errors"].append({"page": None, "cell": None, "message": "mxfile has no diagram pages"})
     else:
         raise ValueError(f"root element is <{root.tag}>, not <mxfile>")
-    for name, model, _ in pages:
+    for name, model, number in pages:
         report["pages"].append(name)
+        seen = {kind: len(report[kind]) for kind in ("errors", "warnings", "icons")}
         check_page(name, model, index, strict, report)
+        for kind, count in seen.items():  # two pages may share a name; the position in the file tells them apart
+            for item in report[kind][count:]:
+                item["page_number"] = number
     summary: dict[str, dict[str, int]] = {}
     for icon in report["icons"]:
         summary.setdefault(icon["provider"], {}).setdefault(icon["status"], 0)

@@ -1,8 +1,8 @@
 # Google Cloud Architect agent pack
 
-Version 1.4.0. Built to agent-pack-prompt version 2.3. One user-facing primary agent, two optional specialists, twenty skills, three instruction files and ten prompts for Google Cloud solution and platform architecture.
+Version 1.5.0. Built to agent-pack-prompt version 2.3. One user-facing primary agent, two optional specialists, twenty-two skills, three instruction files and ten prompts for Google Cloud solution and platform architecture.
 
-Three of the skills, drawio-core-generation, drawio-render-export-and-review and diagram-validation-and-evidence, are shared: the AWS and Azure architect and designer packs ship identical copies, so installing several of these packs leaves one consistent version. They draw Google Cloud, AWS and Azure diagrams, alone or together, with each provider's current icons.
+Five of the skills, drawio-core-generation, drawio-render-export-and-review, diagram-validation-and-evidence, drawio-xml-authoring and drawio-visual-quality-and-preservation, are shared: the AWS and Azure architect and designer packs ship identical copies, so installing several of these packs leaves one consistent version. They draw Google Cloud, AWS and Azure diagrams, alone or together, with each provider's current icons, and change an existing diagram cell by cell under an approved change manifest instead of redrawing it.
 
 ## What is in the pack
 

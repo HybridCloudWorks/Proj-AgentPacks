@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
       - id: catalog
         name: draw.io icon libraries against the committed catalog
         # Records the exit status instead of failing the step: 0 unchanged, 1 changed (catalog.md says how), and 2,

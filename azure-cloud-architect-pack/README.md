@@ -4,11 +4,11 @@ Portable Agent/Skill package for the full Azure cloud-architecture lifecycle. Th
 
 ## What is in the pack
 
-- `apm.yml` and `.apm/`: the canonical source. One primary agent (`azure-cloud-architect`), eighteen Skills, the always-on `azure-cloud-architect-contract` instruction, and ten workflow prompts in `.apm/prompts/`. Every vendor file is generated from here.
+- `apm.yml` and `.apm/`: the canonical source. One primary agent (`azure-cloud-architect`), twenty Skills, the always-on `azure-cloud-architect-contract` instruction, and ten workflow prompts in `.apm/prompts/`. Every vendor file is generated from here.
 - `examples/`: six worked walkthroughs, each ending with a completion report in the contract's format. `iac-deployment-review-blocked.md` shows a blocked outcome and `architecture-diagram-workflow.md` an unverified one.
 - `templates/`: `handoff/` holds `REQ.md`, `TOPOLOGY.json`, `CONSTRAINTS.json` and `ADR.md`, the four handoff artifacts under the names the optional hook checks; plus `completion-report.md` and `evidence-register.md`.
 - `docs/`: design decisions, source traceability, and the prompt inventory with the Skill-to-prompt map.
-- `compatibility/`, `hooks/` and `tests/`. Static Draw.io checks use the shared checker in the `diagram-validation-and-evidence` Skill, `python .apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py --strict <file.drawio>`, which checks structure per page and every Azure icon against its catalog of draw.io's palettes (draw.io 32.6.9); `--find "<product>"` prints the palette style to copy. The validator also runs `tests/test_drawio_assets.py`, which runs that checker with `--strict` on `tests/fixtures/minimal.drawio` and checks what it does not decide for Azure: the palette icon style with `aspect=fixed` at 48 px, no cell parented to a `container=0` frame, no subnet inside a zone frame, and labelled scope icons and edges. The pack no longer ships its own Draw.io helper.
+- `compatibility/`, `hooks/` and `tests/`. Static Draw.io checks use the shared checker in the `diagram-validation-and-evidence` Skill, `python .apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py --strict <file.drawio>`, which checks structure per page and every Azure icon against its catalog of draw.io's palettes (draw.io 32.8.2); `--find "<product>"` prints the palette style to copy. The validator also runs `tests/test_drawio_assets.py`, which runs that checker with `--strict` on `tests/fixtures/minimal.drawio` and checks what it does not decide for Azure: the palette icon style with `aspect=fixed` at 48 px, no cell parented to a `container=0` frame, no subnet inside a zone frame, and labelled scope icons and edges. The pack no longer ships its own Draw.io helper.
 
 ## Workflow prompts
 

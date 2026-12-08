@@ -1,6 +1,6 @@
 # Worked example: reviewing a private endpoint diagram
 
-Prompt: `review-azure-diagram.prompt.md`. Skills: `diagram-validation-and-evidence`, `drawio-core-generation`, `drawio-xml-authoring`, `azure-architecture-design`, `azure-architecture-patterns`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-render-export-and-review`.
+Prompt: `review-azure-diagram.prompt.md`. Skills: `diagram-validation-and-evidence`, `drawio-core-generation`, `drawio-xml-authoring`, `azure-xml-authoring`, `azure-architecture-design`, `azure-architecture-patterns`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-render-export-and-review`.
 
 Fictional scenario. Names, paths and tool output are illustrative.
 
@@ -36,7 +36,7 @@ Fictional scenario. Names, paths and tool output are illustrative.
 file: docs\architecture\payments-api.drawio
 pages: 1 (Page-1)
 cells: 35 vertices, 6 edges
-catalog: draw.io 32.6.9, built 2026-11-01
+catalog: draw.io 32.8.2, built 2026-12-08
 icons Azure: current 6, legacy 1
 errors: 1
   [Page-1] storage_account: Azure icon 'storage_blob' is legacy (legacy Azure (azure))
@@ -44,7 +44,7 @@ warnings: 0
 result: FAIL
 ```
 
-The file has 41 cells and unique IDs, and every reference resolves. The one error is the legacy stencil (F5). For what the checker does not decide, the agent used the `drawio-core-generation` output contract and the `drawio-xml-authoring` checklist.
+The file has 41 cells and unique IDs, and every reference resolves. The one error is the legacy stencil (F5). For what the checker does not decide, the agent used the `drawio-core-generation` output contract and the `azure-xml-authoring` checklist (`references/azure-xml-checklist.md`).
 
 **Semantic.** The agent compared the diagram with the Bicep facts above, using the scope rules in `diagram-validation-and-evidence`'s `references/provider-checks.md` and `azure-architecture-design` for boundaries, and `azure-architecture-patterns` for the private endpoint pattern.
 
@@ -94,7 +94,7 @@ Pack: azure-expert-designer.
 
 ### structural_checks
 
-- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.6.9: FAIL with one error, the legacy `mxgraph.azure` stencil (F5). XML parses; 41 cells; unique IDs; all references resolve; uncompressed. `structurally-validated`
+- `check_drawio.py --strict` from `diagram-validation-and-evidence`, catalog draw.io 32.8.2: FAIL with one error, the legacy `mxgraph.azure` stencil (F5). XML parses; 41 cells; unique IDs; all references resolve; uncompressed. `structurally-validated`
 
 ### visual_checks
 

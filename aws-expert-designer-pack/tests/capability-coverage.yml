@@ -10,35 +10,44 @@ required_capabilities:
   - drawio_cli_export_and_review
   - structural_and_visual_evidence_separation
   - multi_provider_drawio_icons_and_boundaries
+  - incremental_editing_and_semantic_diff
+  - targeted_xml_editing
+  - layout_modes_and_visual_quality
+  - communication_matrix_without_invented_protocols
 skill_map:
-  drawio-core-generation: [editable_uncompressed_drawio_xml, multi_provider_drawio_icons_and_boundaries]
+  drawio-core-generation: [editable_uncompressed_drawio_xml, multi_provider_drawio_icons_and_boundaries, incremental_editing_and_semantic_diff]
   aws-architecture-design: [source_derived_aws_architecture, aws_account_region_az_vpc_subnet_semantics]
   aws-icons-and-visual-language: [official_aws4_icon_usage]
-  aws-xml-authoring: [editable_uncompressed_drawio_xml]
-  aws-layout-and-composition: [deterministic_layout_and_orthogonal_edges, cross_az_cross_region_egress_visibility]
+  aws-xml-authoring: [editable_uncompressed_drawio_xml, incremental_editing_and_semantic_diff]
+  drawio-xml-authoring: [editable_uncompressed_drawio_xml, incremental_editing_and_semantic_diff, targeted_xml_editing]
+  drawio-visual-quality-and-preservation: [layout_modes_and_visual_quality, communication_matrix_without_invented_protocols]
+  aws-layout-and-composition: [deterministic_layout_and_orthogonal_edges, cross_az_cross_region_egress_visibility, layout_modes_and_visual_quality]
   aws-architecture-patterns: [common_aws_architecture_patterns]
   drawio-render-export-and-review: [drawio_cli_export_and_review]
-  diagram-validation-and-evidence: [structural_and_visual_evidence_separation, multi_provider_drawio_icons_and_boundaries]
+  diagram-validation-and-evidence: [structural_and_visual_evidence_separation, multi_provider_drawio_icons_and_boundaries, incremental_editing_and_semantic_diff]
 workflow_prompts:
   design-aws-diagram.prompt.md:
-    capabilities: [editable_uncompressed_drawio_xml, aws_account_region_az_vpc_subnet_semantics, official_aws4_icon_usage, deterministic_layout_and_orthogonal_edges, cross_az_cross_region_egress_visibility, structural_and_visual_evidence_separation]
+    capabilities: [editable_uncompressed_drawio_xml, aws_account_region_az_vpc_subnet_semantics, official_aws4_icon_usage, deterministic_layout_and_orthogonal_edges, cross_az_cross_region_egress_visibility, structural_and_visual_evidence_separation, layout_modes_and_visual_quality]
     example: requirements-to-drawio-workflow.md
   diagram-from-infrastructure-code.prompt.md:
-    capabilities: [source_derived_aws_architecture, aws_account_region_az_vpc_subnet_semantics, editable_uncompressed_drawio_xml, structural_and_visual_evidence_separation]
+    capabilities: [source_derived_aws_architecture, aws_account_region_az_vpc_subnet_semantics, editable_uncompressed_drawio_xml, structural_and_visual_evidence_separation, layout_modes_and_visual_quality, communication_matrix_without_invented_protocols]
     example: terraform-derived-diagram-workflow.md
     failure_example: cdk-source-blocked-workflow.md
   model-aws-architecture-pattern.prompt.md:
-    capabilities: [common_aws_architecture_patterns, cross_az_cross_region_egress_visibility, deterministic_layout_and_orthogonal_edges]
+    capabilities: [common_aws_architecture_patterns, cross_az_cross_region_egress_visibility, deterministic_layout_and_orthogonal_edges, layout_modes_and_visual_quality]
     example: multi-region-pattern-workflow.md
+  update-aws-diagram.prompt.md:
+    capabilities: [incremental_editing_and_semantic_diff, editable_uncompressed_drawio_xml, aws_account_region_az_vpc_subnet_semantics, official_aws4_icon_usage, structural_and_visual_evidence_separation, targeted_xml_editing, layout_modes_and_visual_quality]
+    example: incremental-update-workflow.md
   review-aws-diagram.prompt.md:
-    capabilities: [structural_and_visual_evidence_separation, aws_account_region_az_vpc_subnet_semantics, official_aws4_icon_usage, common_aws_architecture_patterns]
+    capabilities: [structural_and_visual_evidence_separation, aws_account_region_az_vpc_subnet_semantics, official_aws4_icon_usage, common_aws_architecture_patterns, layout_modes_and_visual_quality, communication_matrix_without_invented_protocols]
     example: diagram-review-workflow.md
   repair-aws-drawio-xml.prompt.md:
-    capabilities: [editable_uncompressed_drawio_xml, official_aws4_icon_usage]
+    capabilities: [editable_uncompressed_drawio_xml, official_aws4_icon_usage, incremental_editing_and_semantic_diff, targeted_xml_editing]
     example: repair-reflow-export-workflow.md
   reflow-aws-diagram-layout.prompt.md:
-    capabilities: [deterministic_layout_and_orthogonal_edges, cross_az_cross_region_egress_visibility]
+    capabilities: [deterministic_layout_and_orthogonal_edges, cross_az_cross_region_egress_visibility, incremental_editing_and_semantic_diff, targeted_xml_editing, layout_modes_and_visual_quality]
     example: repair-reflow-export-workflow.md
   export-drawio-diagram.prompt.md:
-    capabilities: [drawio_cli_export_and_review, structural_and_visual_evidence_separation]
+    capabilities: [drawio_cli_export_and_review, structural_and_visual_evidence_separation, layout_modes_and_visual_quality]
     example: repair-reflow-export-workflow.md

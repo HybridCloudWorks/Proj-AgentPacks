@@ -352,13 +352,23 @@ class PackContentTests(unittest.TestCase):
                     self.assertIn(f"## {section}", text)
 
     def test_files_named_in_skills_exist_in_the_same_folder(self):
+        """A file a skill names exists in that skill's folder, or in another skill of this pack that the same line names.
+
+        The shared draw.io skills name each other's scripts, for example `scripts/edit_drawio.py` "in the
+        drawio-xml-authoring Skill". Such a reference must resolve in the skill the line names, never just anywhere.
+        """
+        def holds(folder: Path, ref: str) -> bool:
+            bare = "/" not in ref
+            return (folder / ref).is_file() or (bare and (folder / ("scripts" if ref.endswith(".py") else "references") / ref).is_file())
+
         for skill in self.skills():
-            text = (skill / "SKILL.md").read_text(encoding="utf-8")
-            for ref in set(re.findall(r"`((?:scripts/)?[\w.-]+\.(?:py|md))`", text)):
-                if ref.endswith(".prompt.md") or ref == "SKILL.md":
-                    continue
-                with self.subTest(skill=skill.name, ref=ref):
-                    self.assertTrue((skill / ref).is_file(), f"{skill.name} names {ref}")
+            for number, line in enumerate((skill / "SKILL.md").read_text(encoding="utf-8").splitlines(), 1):
+                for ref in set(re.findall(r"`((?:scripts/)?[\w.-]+\.(?:py|md))`", line)):
+                    if ref.endswith(".prompt.md") or ref == "SKILL.md":
+                        continue
+                    named = [other for other in self.skills() if other != skill and other.name in line]
+                    with self.subTest(skill=skill.name, ref=ref, line=number):
+                        self.assertTrue(any(holds(folder, ref) for folder in [skill] + named), f"{skill.name} names {ref}")
 
     def test_tests_name_every_skill_and_existing_prompts(self):
         names = {p.name for p in self.skills()}

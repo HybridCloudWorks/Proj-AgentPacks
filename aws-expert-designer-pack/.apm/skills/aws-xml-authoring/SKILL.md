@@ -5,7 +5,7 @@ description: Author and repair reviewable uncompressed Draw.io XML with safe IDs
 
 # AWS Draw.io XML Authoring
 
-Use this Skill for direct `.drawio` XML generation, repair, normalization, or code review.
+Use this Skill for direct `.drawio` XML generation, repair, normalization, or code review. The structure of the file, stable cell IDs and the targeted editor belong to `drawio-xml-authoring`, which is installed with this pack; apply it first. This Skill adds the AWS invariants for the cells that Skill writes.
 
 ## Minimum structure
 
@@ -22,6 +22,16 @@ Use readable IDs based on stable semantic names, not random values that change o
 - Use `fontFamily=Helvetica` consistently unless the user explicitly chooses sketch mode. Typography is the only part of a library style the pack changes.
 - Edges connect to service or resource icons, never to boundaries or tiles. Use `exitX`, `exitY`, `entryX`, and `entryY` deliberately.
 - Use orthogonal edges with waypoints when a direct line would cross a boundary, label, or unrelated service. Do not hide cross-AZ, cross-Region, hybrid, or egress edges.
-- After every write, run `check_drawio.py --strict` from `diagram-validation-and-evidence`. Use the default mode only when the user asked to keep a legacy icon set to match an existing diagram, and report its warnings.
+- After every write of a new diagram, run `check_drawio.py --strict` from `diagram-validation-and-evidence`. For an edit of an existing diagram, the section below applies instead. Use the default mode only when the user asked to keep a legacy icon set to match an existing diagram, and report its warnings.
 
 Read [references/aws-xml-checklist.md](references/aws-xml-checklist.md) before making a low-level repair.
+
+## Editing an existing diagram
+
+In an UPDATE, REPAIR or REFLOW, as `drawio-core-generation` defines them, write the smallest XML change that the approved change manifest allows. Make it with `drawio-xml-authoring`: its editor, `scripts/edit_drawio.py`, applies one targeted edit per property of one cell, leaves every other byte of the file as it was, and runs the semantic diff itself. This Skill adds what is AWS-specific:
+
+- The invariants above apply to the cells the edit adds or changes. A cell that already breaks one and is not in the manifest is reported, not fixed.
+- Correct an icon with one `set_style` edit that carries the whole library style, as `check_drawio.py --find "<product>"` prints it, category colours included. The cell keeps its ID, label, geometry and edges.
+- Move a resource to another subnet, Availability Zone or VPC with `set_parent`, and give its new `x` and `y` in the same edit list. Never parent a cell to a `container=0` frame or a category tile.
+- A removed cell takes its own label cells with it; every edge that pointed at it is named in the manifest as deleted or re-pointed.
+- Keep the original file. `diff_drawio.py` in `diagram-validation-and-evidence` compares it with the result and fails on any change the manifest does not cover.

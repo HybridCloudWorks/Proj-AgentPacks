@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: aws-cloud-architect 1.5.0
+Pack: aws-cloud-architect 1.8.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-11-01
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 150  Passed: 150  Failed: 0  Skipped: 0
+Checks: 167  Passed: 167  Failed: 0  Skipped: 0
 
 ## Scope
 
-1 agents, 17 skills, 1 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+1 agents, 19 skills, 1 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -22,6 +22,8 @@ Checks: 150  Passed: 150  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot CLI 1.0.121 ignored disallowedTools with a warning (one run, 2026-12-08); Copilot in VS Code and on GitHub was not tried.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,6 +65,11 @@ Checks: 150  Passed: 150  Failed: 0  Skipped: 0
 | structural | agent aws-cloud-architect: name and description present | pass |  |
 | structural | agent aws-cloud-architect: file name equals name | pass |  |
 | structural | agent aws-cloud-architect: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent aws-cloud-architect: every frontmatter line is a key: value pair | pass |  |
+| structural | agent aws-cloud-architect: frontmatter is a YAML mapping | pass |  |
+| structural | agent aws-cloud-architect: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent aws-cloud-architect: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent aws-cloud-architect: disallowedTools matches the declared intent | pass |  |
 | structural | agent aws-cloud-architect: description within 1024 characters | pass |  |
 | structural | agent aws-cloud-architect: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -102,6 +109,10 @@ Checks: 150  Passed: 150  Failed: 0  Skipped: 0
 | structural | skill drawio-core-generation: description within 1024 characters | pass |  |
 | structural | skill drawio-render-export-and-review: SKILL.md with name equal to folder | pass |  |
 | structural | skill drawio-render-export-and-review: description within 1024 characters | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-visual-quality-and-preservation: description within 1024 characters | pass |  |
+| structural | skill drawio-xml-authoring: SKILL.md with name equal to folder | pass |  |
+| structural | skill drawio-xml-authoring: description within 1024 characters | pass |  |
 | structural | instruction aws-cloud-architect-contract.instructions.md: description and applyTo | pass |  |
 | structural | prompt create-aws-architecture-diagram.prompt.md: description | pass |  |
 | structural | prompt design-aws-hybrid-network.prompt.md: description | pass |  |
@@ -142,6 +153,7 @@ Checks: 150  Passed: 150  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/aws-well-architected-and-frameworks/references/framework-routing.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-well-architected-and-frameworks/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/aws-workload-and-service-selection/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/diagram-validation-and-evidence/references/change-manifest.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/references/provider-checks.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/diagram-validation-and-evidence/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-core-generation/references/providers.md: references only installed things | pass |  |
@@ -149,6 +161,13 @@ Checks: 150  Passed: 150  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/drawio-core-generation/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/references/export-cli.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/drawio-render-export-and-review/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/communication-matrix.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/layout-modes.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/references/visual-corrections.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-visual-quality-and-preservation/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/edit-operations.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/references/xml-structure.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/drawio-xml-authoring/SKILL.md: references only installed things | pass |  |
 | structural | pack doc README.md: describes the current layout | pass |  |
 | structural | pack doc DESCRIPTION.md: describes the current layout | pass |  |
 | structural | pack doc hooks/README.md: describes the current layout | pass |  |
