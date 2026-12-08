@@ -1,5 +1,5 @@
 name: notion-subject-matter-expert
-version: 1.0.0
+version: 1.1.0
 description: Notion subject matter expert for workspace architecture, database design, knowledge capture, meeting materials, research synthesis, spec-to-task planning and API integration, with approval-gated workspace writes.
 author: saulpatinojr
 license: MIT

@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: google-cloud-architect 1.3.0
+Pack: google-cloud-architect 1.4.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-11-01
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 183  Passed: 183  Failed: 0  Skipped: 0
+Checks: 204  Passed: 204  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 183  Passed: 183  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,16 +65,35 @@ Checks: 183  Passed: 183  Failed: 0  Skipped: 0
 | structural | agent gcp-estate-inspector: name and description present | pass |  |
 | structural | agent gcp-estate-inspector: file name equals name | pass |  |
 | structural | agent gcp-estate-inspector: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent gcp-estate-inspector: every frontmatter line is a key: value pair | pass |  |
+| structural | agent gcp-estate-inspector: frontmatter is a YAML mapping | pass |  |
+| structural | agent gcp-estate-inspector: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent gcp-estate-inspector: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent gcp-estate-inspector: disallowedTools matches the declared intent | pass |  |
+| structural | agent gcp-estate-inspector: read-only description and read-only intent go together | pass |  |
+| structural | agent gcp-estate-inspector: a limited agent sets no field that widens it | pass |  |
 | structural | agent gcp-estate-inspector: description within 1024 characters | pass |  |
 | structural | agent gcp-estate-inspector: body within 300 lines | pass |  |
 | structural | agent gcp-security-reviewer: name and description present | pass |  |
 | structural | agent gcp-security-reviewer: file name equals name | pass |  |
 | structural | agent gcp-security-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent gcp-security-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent gcp-security-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent gcp-security-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent gcp-security-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent gcp-security-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent gcp-security-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent gcp-security-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent gcp-security-reviewer: description within 1024 characters | pass |  |
 | structural | agent gcp-security-reviewer: body within 300 lines | pass |  |
 | structural | agent google-cloud-architect: name and description present | pass |  |
 | structural | agent google-cloud-architect: file name equals name | pass |  |
 | structural | agent google-cloud-architect: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent google-cloud-architect: every frontmatter line is a key: value pair | pass |  |
+| structural | agent google-cloud-architect: frontmatter is a YAML mapping | pass |  |
+| structural | agent google-cloud-architect: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent google-cloud-architect: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent google-cloud-architect: disallowedTools matches the declared intent | pass |  |
 | structural | agent google-cloud-architect: description within 1024 characters | pass |  |
 | structural | agent google-cloud-architect: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -207,6 +228,8 @@ Checks: 183  Passed: 183  Failed: 0  Skipped: 0
 | executable | claude: 3 agents generated | pass | found 3 |
 | executable | codex: 3 agents generated | pass | found 3 |
 | executable | kiro: 3 agents generated | pass | found 3 |
+| executable | claude: gcp-estate-inspector keeps its tool limits after install | pass |  |
+| executable | claude: gcp-security-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 3 |
 | executable | generated vendor files reference only installed things | pass |  |

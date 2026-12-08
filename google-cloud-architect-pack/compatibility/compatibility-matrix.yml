@@ -22,7 +22,7 @@
       "instructions": ".claude/rules/<name>.md (applyTo becomes paths)",
       "prompts": ".claude/commands/<name>.md (APM removes the agent key)",
       "user_scope": "apm install -g covers everything",
-      "limits": "With no tools field, each agent gets every tool the session allows; the two Copilot-specific frontmatter keys mean nothing to Claude Code."
+      "limits": "The security reviewer and estate inspector are limited by disallowedTools (the inspector keeps a shell); the primary gets every tool the session allows; the two Copilot-specific frontmatter keys mean nothing to Claude Code."
     },
     "codex": {
       "agents": ".codex/agents/<name>.toml keeping only name, description and body",

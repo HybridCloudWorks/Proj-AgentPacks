@@ -114,7 +114,9 @@ Outputs:
 
 ## Permission posture
 
-The generated adapters omit file-edit tools. They may read and search repository content, inspect review metadata where the host exposes it, consult current official documentation, and run approved non-destructive commands. Claude uses plan mode, Codex uses a read-only sandbox, and Gemini receives no file-write tool. Shell access can still mutate a workspace in some hosts, so the Agent contract, host sandbox, organization policy, and user confirmations remain enforcement boundaries.
+The adapters that `tooling/generate_targets.py` writes omit file-edit tools. They may read and search repository content, inspect review metadata where the host exposes it, consult current official documentation, and run approved non-destructive commands. Claude uses plan mode, Codex uses a read-only sandbox, and Gemini receives no file-write tool. Shell access can still mutate a workspace in some hosts, so the Agent contract, host sandbox, organization policy, and user confirmations remain enforcement boundaries.
+
+An APM install does not use those adapters. In Claude Code the agent's `disallowedTools` line removes the editing, delegation and MCP tools while the work runs as that agent (a subagent, or `claude --agent`); it sets no plan mode, and other clients get no tool limit from the pack.
 
 ## Apple toolchain boundary
 

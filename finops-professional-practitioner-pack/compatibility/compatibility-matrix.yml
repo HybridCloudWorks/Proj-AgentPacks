@@ -22,7 +22,7 @@
       "instructions": ".claude/rules/<name>.md",
       "prompts": ".claude/commands/<name>.md (the agent key is dropped)",
       "user_scope": "Full with apm install -g",
-      "limits": "Agents inherit all host tools because no tools field is declared. Specialists preload focus-billing-data-analysis through the skills field."
+      "limits": "The evidence reviewer and data analyst are limited by disallowedTools (the analyst keeps a shell); the primary inherits all host tools. Specialists preload focus-billing-data-analysis through the skills field."
     },
     "codex": {
       "agents": ".codex/agents/<name>.toml with name, description and body only",

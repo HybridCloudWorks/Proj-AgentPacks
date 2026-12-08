@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: typescript-distinguished-engineer 1.4.0
+Pack: typescript-distinguished-engineer 1.5.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 193  Passed: 192  Failed: 0  Skipped: 1
+Checks: 216  Passed: 215  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 193  Passed: 192  Failed: 0  Skipped: 1
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,21 +65,43 @@ Checks: 193  Passed: 192  Failed: 0  Skipped: 1
 | structural | agent agent-evaluation-engineer: name and description present | pass |  |
 | structural | agent agent-evaluation-engineer: file name equals name | pass |  |
 | structural | agent agent-evaluation-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent agent-evaluation-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent agent-evaluation-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent agent-evaluation-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent agent-evaluation-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent agent-evaluation-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent agent-evaluation-engineer: description within 1024 characters | pass |  |
 | structural | agent agent-evaluation-engineer: body within 300 lines | pass |  |
 | structural | agent typescript-distinguished-engineer: name and description present | pass |  |
 | structural | agent typescript-distinguished-engineer: file name equals name | pass |  |
 | structural | agent typescript-distinguished-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent typescript-distinguished-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent typescript-distinguished-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent typescript-distinguished-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent typescript-distinguished-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent typescript-distinguished-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent typescript-distinguished-engineer: description within 1024 characters | pass |  |
 | structural | agent typescript-distinguished-engineer: body within 300 lines | pass |  |
 | structural | agent typescript-security-reviewer: name and description present | pass |  |
 | structural | agent typescript-security-reviewer: file name equals name | pass |  |
 | structural | agent typescript-security-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent typescript-security-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent typescript-security-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent typescript-security-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent typescript-security-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent typescript-security-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent typescript-security-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent typescript-security-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent typescript-security-reviewer: description within 1024 characters | pass |  |
 | structural | agent typescript-security-reviewer: body within 300 lines | pass |  |
 | structural | agent typescript-test-engineer: name and description present | pass |  |
 | structural | agent typescript-test-engineer: file name equals name | pass |  |
 | structural | agent typescript-test-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent typescript-test-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent typescript-test-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent typescript-test-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent typescript-test-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent typescript-test-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent typescript-test-engineer: description within 1024 characters | pass |  |
 | structural | agent typescript-test-engineer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -217,6 +241,7 @@ Checks: 193  Passed: 192  Failed: 0  Skipped: 1
 | executable | claude: 4 agents generated | pass | found 4 |
 | executable | codex: 4 agents generated | pass | found 4 |
 | executable | kiro: 4 agents generated | pass | found 4 |
+| executable | claude: typescript-security-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 6 |
 | executable | generated vendor files reference only installed things | pass |  |

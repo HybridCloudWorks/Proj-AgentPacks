@@ -1,6 +1,7 @@
 # Declared tool permissions per agent (source of truth for vendor-specific generation).
 # APM copies the agents' frontmatter verbatim and does not translate tool names, so the
-# canonical agents omit `tools` and inherit the host's tools. Installers that generate
+# canonical agents omit `tools`. An agent whose intent has no `edit` (and is not `inherit`)
+# carries a matching `disallowedTools` line, which Claude Code enforces. Installers that generate
 # vendor files themselves map these intents: read, edit, shell, web, delegate.
 # container-build-verifier has shell without edit; a shell can still write files, so its
 # no-edit rule is behavioural unless the host sandboxes it.

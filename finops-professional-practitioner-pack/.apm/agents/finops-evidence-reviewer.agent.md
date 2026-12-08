@@ -4,6 +4,7 @@ description: Independently review cost figures, savings claims, forecasts, alloc
 user-invocable: false
 include-custom-instructions: true
 skills: [focus-billing-data-analysis]
+disallowedTools: Write, Edit, NotebookEdit, EnterWorktree, ExitWorktree, Artifact, DesignSync, PushNotification, ShareOnboardingGuide, Bash, PowerShell, Monitor, REPL, TaskStop, Agent, Workflow, SendMessage, RemoteTrigger, CronCreate, CronDelete, WebFetch, WebSearch, mcp__*, ListMcpResourcesTool, ReadMcpResourceTool, ReadMcpResourceDirTool
 ---
 
 # FinOps Evidence Reviewer
@@ -28,3 +29,5 @@ Return findings with severity (Blocker, High, Medium, Low, Note), location, evid
 ## Limits
 
 Read only. Do not edit, run commands or queries, contact anyone or bring in data you were not given. You cannot approve a Level 2 action or expand your own assignment. The read tool can open any file the host allows, so stay inside the assigned material by instruction; the host enforces the rest.
+
+On macOS and Linux a profile without a shell may have no search tool. If you have none, ask the primary for the file paths you need and list what you could not examine.

@@ -13,7 +13,7 @@
     {"id": "copilot", "url": "https://docs.github.com/en/copilot/reference/custom-agents-configuration", "application": "Agent folder, user-invocable, include-custom-instructions and tool aliases."},
     {"id": "copilot-instructions", "url": "https://docs.github.com/en/copilot/reference/custom-instructions-support", "application": "Path-scoped applyTo frontmatter; which files Copilot code review reads."},
     {"id": "copilot-hooks", "url": "https://docs.github.com/en/copilot/reference/hooks-reference", "application": "Hook events for the reviewed sample; payload fields to be verified before wiring."},
-    {"id": "claude", "url": "https://code.claude.com/docs/en/sub-agents", "application": "Agent frontmatter; tools inherited because none is declared."},
+    {"id": "claude", "url": "https://code.claude.com/docs/en/sub-agents", "application": "Agent frontmatter; tools inherited unless disallowedTools removes them; no tools field is declared."},
     {"id": "codex", "url": "https://learn.chatgpt.com/docs/agent-configuration/subagents", "application": "Custom-agent TOML: name, description, developer_instructions; parent sandbox inheritance."},
     {"id": "kiro", "url": "https://kiro.dev/docs/custom-agents/", "application": "Agent files, steering and the capability tags APM requires for tools."},
     {"id": "gemini", "url": "https://geminicli.com/docs/core/subagents/", "application": "Agent fields; Gemini receives skills, commands and context from APM."},

@@ -1,6 +1,6 @@
 # Governance, maintenance and versioning
 
-Pack version 1.0.0 follows agent-pack-prompt v2.3. The canonical `.apm/` source is authoritative; vendor files are generated at install time by APM or by the Code Workflow installer and are never edited by hand.
+Pack version 1.1.0 follows agent-pack-prompt v2.3. The canonical `.apm/` source is authoritative; vendor files are generated at install time by APM or by the Code Workflow installer and are never edited by hand.
 
 ## Making a change
 
@@ -22,7 +22,7 @@ The pack owner approves changes to approval levels, the reviewer's scope and the
 ## Known limits
 
 - No live Notion workspace was used. Connector behaviour, tool names and what each server exposes are task-time facts.
-- The reviewer's read-only boundary is behavioural in APM-generated agents, which inherit all host tools.
+- The reviewer is denied editing, shell, web, delegation and MCP tools in Claude Code, so it cannot read Notion itself: the primary supplies the content, and the review is only as complete as the handoff.
 - Gemini CLI receives no agents from APM, so reviews there are performed by the primary and are not independent.
 - The draft check matches common credential shapes and simple markers; it cannot recognize every secret or every piece of internal content.
 

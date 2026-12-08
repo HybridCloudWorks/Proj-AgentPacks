@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: finops-professional-practitioner 1.0.0
+Pack: finops-professional-practitioner 1.1.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 151  Passed: 151  Failed: 0  Skipped: 0
+Checks: 172  Passed: 172  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 151  Passed: 151  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,16 +65,35 @@ Checks: 151  Passed: 151  Failed: 0  Skipped: 0
 | structural | agent finops-data-analyst: name and description present | pass |  |
 | structural | agent finops-data-analyst: file name equals name | pass |  |
 | structural | agent finops-data-analyst: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent finops-data-analyst: every frontmatter line is a key: value pair | pass |  |
+| structural | agent finops-data-analyst: frontmatter is a YAML mapping | pass |  |
+| structural | agent finops-data-analyst: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent finops-data-analyst: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent finops-data-analyst: disallowedTools matches the declared intent | pass |  |
+| structural | agent finops-data-analyst: read-only description and read-only intent go together | pass |  |
+| structural | agent finops-data-analyst: a limited agent sets no field that widens it | pass |  |
 | structural | agent finops-data-analyst: description within 1024 characters | pass |  |
 | structural | agent finops-data-analyst: body within 300 lines | pass |  |
 | structural | agent finops-evidence-reviewer: name and description present | pass |  |
 | structural | agent finops-evidence-reviewer: file name equals name | pass |  |
 | structural | agent finops-evidence-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent finops-evidence-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent finops-evidence-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent finops-evidence-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent finops-evidence-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent finops-evidence-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent finops-evidence-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent finops-evidence-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent finops-evidence-reviewer: description within 1024 characters | pass |  |
 | structural | agent finops-evidence-reviewer: body within 300 lines | pass |  |
 | structural | agent finops-professional-practitioner: name and description present | pass |  |
 | structural | agent finops-professional-practitioner: file name equals name | pass |  |
 | structural | agent finops-professional-practitioner: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent finops-professional-practitioner: every frontmatter line is a key: value pair | pass |  |
+| structural | agent finops-professional-practitioner: frontmatter is a YAML mapping | pass |  |
+| structural | agent finops-professional-practitioner: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent finops-professional-practitioner: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent finops-professional-practitioner: disallowedTools matches the declared intent | pass |  |
 | structural | agent finops-professional-practitioner: description within 1024 characters | pass |  |
 | structural | agent finops-professional-practitioner: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -175,6 +196,8 @@ Checks: 151  Passed: 151  Failed: 0  Skipped: 0
 | executable | claude: 3 agents generated | pass | found 3 |
 | executable | codex: 3 agents generated | pass | found 3 |
 | executable | kiro: 3 agents generated | pass | found 3 |
+| executable | claude: finops-data-analyst keeps its tool limits after install | pass |  |
+| executable | claude: finops-evidence-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 3 |
 | executable | generated vendor files reference only installed things | pass |  |

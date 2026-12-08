@@ -37,7 +37,7 @@ Checked for target design on 2026-10-18; use repository-pinned versions during a
 - [copilot](https://docs.github.com/en/copilot/reference/custom-agents-configuration): Agent folder, user-invocable and supported tool aliases.
 - [copilot-instructions](https://docs.github.com/en/copilot/reference/custom-instructions-support): Path-scoped applyTo frontmatter; which files Copilot code review reads.
 - [copilot-hooks](https://docs.github.com/en/copilot/reference/hooks-reference): Version-1 hook events/input/output and host differences.
-- [claude](https://code.claude.com/docs/en/sub-agents): Agent frontmatter; tools are inherited because no `tools` field is declared.
+- [claude](https://code.claude.com/docs/en/sub-agents): Agent frontmatter; tools are inherited unless `disallowedTools` removes them; no `tools` field is declared.
 - [codex](https://learn.chatgpt.com/docs/agent-configuration/subagents): Custom-agent TOML: parent sandbox/approval inheritance; no false per-agent isolation.
 - [codex-skills](https://developers.openai.com/codex/skills/): Repository .agents/skills layout.
 - [gemini](https://geminicli.com/docs/core/subagents/): Local agent kind/tools and feature enablement.

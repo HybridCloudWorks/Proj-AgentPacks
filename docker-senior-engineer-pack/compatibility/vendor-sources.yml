@@ -24,7 +24,7 @@
     {"id": "hadolint", "url": "https://github.com/hadolint/hadolint", "application": "Dockerfile linting when the repository uses it."},
     {"id": "copilot-agents", "url": "https://docs.github.com/en/copilot/reference/custom-agents-configuration", "application": "Agent folder, user-invocable, include-custom-instructions and tool aliases."},
     {"id": "copilot-hooks", "url": "https://docs.github.com/en/copilot/reference/hooks-reference", "application": "Hook events and output used by the reviewed sample."},
-    {"id": "claude-subagents", "url": "https://code.claude.com/docs/en/sub-agents", "application": "Agent frontmatter; tools inherited because no tools field is declared."},
+    {"id": "claude-subagents", "url": "https://code.claude.com/docs/en/sub-agents", "application": "Agent frontmatter; tools inherited unless disallowedTools removes them; no tools field is declared."},
     {"id": "codex-subagents", "url": "https://learn.chatgpt.com/docs/agent-configuration/subagents", "application": "Custom-agent TOML fields; parent sandbox and approval inheritance."},
     {"id": "gemini-subagents", "url": "https://geminicli.com/docs/core/subagents/", "application": "Agent naming and tool names."},
     {"id": "kiro-agents", "url": "https://kiro.dev/docs/custom-agents/", "application": "Agent files, steering and capability tags."},

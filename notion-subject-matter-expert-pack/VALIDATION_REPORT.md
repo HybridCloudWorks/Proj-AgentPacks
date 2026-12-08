@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: notion-subject-matter-expert 1.0.0
+Pack: notion-subject-matter-expert 1.1.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 134  Passed: 134  Failed: 0  Skipped: 0
+Checks: 147  Passed: 147  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 134  Passed: 134  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -32,16 +34,16 @@ Checks: 134  Passed: 134  Failed: 0  Skipped: 0
 | structural | required artifact README.md | pass |  |
 | structural | required artifact LICENSE | pass |  |
 | structural | required artifact PORTABLE_AGENT_SKILL_PACK_AUTHORING_PROMPT.md | pass |  |
-| structural | required artifact docs | pass |  |
-| structural | required artifact compatibility | pass |  |
-| structural | required artifact examples | pass |  |
-| structural | required artifact templates | pass |  |
+| structural | required artifact docs (contains at least one file) | pass |  |
+| structural | required artifact compatibility (contains at least one file) | pass |  |
+| structural | required artifact examples (contains at least one file) | pass |  |
+| structural | required artifact templates (contains at least one file) | pass |  |
 | structural | required artifact hooks/README.md | pass |  |
-| structural | required artifact tests | pass |  |
-| structural | required artifact .apm/agents | pass |  |
-| structural | required artifact .apm/skills | pass |  |
-| structural | required artifact .apm/instructions | pass |  |
-| structural | required artifact .apm/prompts | pass |  |
+| structural | required artifact tests (contains at least one file) | pass |  |
+| structural | required artifact .apm/agents (contains at least one file) | pass |  |
+| structural | required artifact .apm/skills (contains at least one file) | pass |  |
+| structural | required artifact .apm/instructions (contains at least one file) | pass |  |
+| structural | required artifact .apm/prompts (contains at least one file) | pass |  |
 | structural | no stale folder targets/ | pass |  |
 | structural | no stale folder claude-code/ | pass |  |
 | structural | no stale folder gemini-cli/ | pass |  |
@@ -63,11 +65,23 @@ Checks: 134  Passed: 134  Failed: 0  Skipped: 0
 | structural | agent notion-governance-reviewer: name and description present | pass |  |
 | structural | agent notion-governance-reviewer: file name equals name | pass |  |
 | structural | agent notion-governance-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent notion-governance-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent notion-governance-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent notion-governance-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent notion-governance-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent notion-governance-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent notion-governance-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent notion-governance-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent notion-governance-reviewer: description within 1024 characters | pass |  |
 | structural | agent notion-governance-reviewer: body within 300 lines | pass |  |
 | structural | agent notion-subject-matter-expert: name and description present | pass |  |
 | structural | agent notion-subject-matter-expert: file name equals name | pass |  |
 | structural | agent notion-subject-matter-expert: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent notion-subject-matter-expert: every frontmatter line is a key: value pair | pass |  |
+| structural | agent notion-subject-matter-expert: frontmatter is a YAML mapping | pass |  |
+| structural | agent notion-subject-matter-expert: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent notion-subject-matter-expert: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent notion-subject-matter-expert: disallowedTools matches the declared intent | pass |  |
 | structural | agent notion-subject-matter-expert: description within 1024 characters | pass |  |
 | structural | agent notion-subject-matter-expert: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -158,6 +172,7 @@ Checks: 134  Passed: 134  Failed: 0  Skipped: 0
 | executable | claude: 2 agents generated | pass | found 2 |
 | executable | codex: 2 agents generated | pass | found 2 |
 | executable | kiro: 2 agents generated | pass | found 2 |
+| executable | claude: notion-governance-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 2 |
 | executable | generated vendor files reference only installed things | pass |  |

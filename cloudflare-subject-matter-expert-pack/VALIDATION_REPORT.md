@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: cloudflare-subject-matter-expert 1.0.0
+Pack: cloudflare-subject-matter-expert 1.1.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 153  Passed: 153  Failed: 0  Skipped: 0
+Checks: 171  Passed: 171  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 153  Passed: 153  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,16 +65,33 @@ Checks: 153  Passed: 153  Failed: 0  Skipped: 0
 | structural | agent cloudflare-migration-analyst: name and description present | pass |  |
 | structural | agent cloudflare-migration-analyst: file name equals name | pass |  |
 | structural | agent cloudflare-migration-analyst: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent cloudflare-migration-analyst: every frontmatter line is a key: value pair | pass |  |
+| structural | agent cloudflare-migration-analyst: frontmatter is a YAML mapping | pass |  |
+| structural | agent cloudflare-migration-analyst: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent cloudflare-migration-analyst: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent cloudflare-migration-analyst: disallowedTools matches the declared intent | pass |  |
 | structural | agent cloudflare-migration-analyst: description within 1024 characters | pass |  |
 | structural | agent cloudflare-migration-analyst: body within 300 lines | pass |  |
 | structural | agent cloudflare-security-reviewer: name and description present | pass |  |
 | structural | agent cloudflare-security-reviewer: file name equals name | pass |  |
 | structural | agent cloudflare-security-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent cloudflare-security-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent cloudflare-security-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent cloudflare-security-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent cloudflare-security-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent cloudflare-security-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent cloudflare-security-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent cloudflare-security-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent cloudflare-security-reviewer: description within 1024 characters | pass |  |
 | structural | agent cloudflare-security-reviewer: body within 300 lines | pass |  |
 | structural | agent cloudflare-subject-matter-expert: name and description present | pass |  |
 | structural | agent cloudflare-subject-matter-expert: file name equals name | pass |  |
 | structural | agent cloudflare-subject-matter-expert: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent cloudflare-subject-matter-expert: every frontmatter line is a key: value pair | pass |  |
+| structural | agent cloudflare-subject-matter-expert: frontmatter is a YAML mapping | pass |  |
+| structural | agent cloudflare-subject-matter-expert: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent cloudflare-subject-matter-expert: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent cloudflare-subject-matter-expert: disallowedTools matches the declared intent | pass |  |
 | structural | agent cloudflare-subject-matter-expert: description within 1024 characters | pass |  |
 | structural | agent cloudflare-subject-matter-expert: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -177,6 +196,7 @@ Checks: 153  Passed: 153  Failed: 0  Skipped: 0
 | executable | claude: 3 agents generated | pass | found 3 |
 | executable | codex: 3 agents generated | pass | found 3 |
 | executable | kiro: 3 agents generated | pass | found 3 |
+| executable | claude: cloudflare-security-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 4 |
 | executable | generated vendor files reference only installed things | pass |  |

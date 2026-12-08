@@ -46,3 +46,11 @@ Version 1.0.0, authored 2026-10-18 to agent-pack-prompt v2.3 under the repositor
 25. The files under `tests/` with a `.yml` extension are written as JSON, which is valid YAML, following the exemplar; the shared validator can parse them with or without PyYAML.
 26. Fixtures are synthetic. Credential-shaped test strings are built at runtime in `tests/test_behavior.py`, so no file in the pack contains one that a secret scanner would flag.
 27. No repository-level Copilot instructions example is shipped. The integration-code instruction already generates into `.github/instructions` on a project install, which Copilot code review reads, so a second hand-written copy would only drift.
+
+## Tool limits (1.1.0, 2026-12-08)
+
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The governance reviewer is limited (`[read]`), which also denies it every MCP tool. It cannot read Notion itself: the primary fetches the content and puts it in the handoff, as the contract already requires. Keeping MCP would have left every connected write tool available to a reviewer described as never writing.
+
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+
+The governance reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.

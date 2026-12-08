@@ -1,6 +1,6 @@
 {
   "name": "notion-subject-matter-expert",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "primary": "notion-subject-matter-expert",
   "agents": [
     {
@@ -23,7 +23,7 @@
       "gemini_tools": ["read_file", "grep_search"],
       "kiro_tools": ["read"],
       "copilot_mcp": "<notion-server>/notion-search, <notion-server>/notion-fetch",
-      "note": "Read tools only. Notion read tool names depend on the server; substitute the read-only tools the configured server lists. Gemini receives no agents from APM, and Kiro accepts only capability tags, so on those targets the read-only boundary depends on host configuration."
+      "note": "Read tools only. Notion read tool names depend on the server; substitute the read-only tools the configured server lists. Gemini receives no agents from APM, and Kiro accepts only capability tags, so on those targets the read-only boundary depends on host configuration. An APM install instead denies the reviewer every MCP tool, so it works from what the primary hands over."
     }
   ],
   "skills": [

@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: apple-code-reviewer 1.2.0
+Pack: apple-code-reviewer 1.3.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 120  Passed: 119  Failed: 0  Skipped: 1
+Checks: 128  Passed: 127  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 120  Passed: 119  Failed: 0  Skipped: 1
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,6 +65,13 @@ Checks: 120  Passed: 119  Failed: 0  Skipped: 1
 | structural | agent apple-code-reviewer: name and description present | pass |  |
 | structural | agent apple-code-reviewer: file name equals name | pass |  |
 | structural | agent apple-code-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent apple-code-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent apple-code-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent apple-code-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent apple-code-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent apple-code-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent apple-code-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent apple-code-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent apple-code-reviewer: description within 1024 characters | pass |  |
 | structural | agent apple-code-reviewer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -144,6 +153,7 @@ Checks: 120  Passed: 119  Failed: 0  Skipped: 1
 | executable | claude: 1 agents generated | pass | found 1 |
 | executable | codex: 1 agents generated | pass | found 1 |
 | executable | kiro: 1 agents generated | pass | found 1 |
+| executable | claude: apple-code-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 1 |
 | executable | generated vendor files reference only installed things | pass |  |

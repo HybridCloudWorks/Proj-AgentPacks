@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: python-distinguished-engineer 2.3.0
+Pack: python-distinguished-engineer 2.4.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 198  Passed: 198  Failed: 0  Skipped: 0
+Checks: 229  Passed: 229  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 198  Passed: 198  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,26 +65,55 @@ Checks: 198  Passed: 198  Failed: 0  Skipped: 0
 | structural | agent agent-evaluation-engineer: name and description present | pass |  |
 | structural | agent agent-evaluation-engineer: file name equals name | pass |  |
 | structural | agent agent-evaluation-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent agent-evaluation-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent agent-evaluation-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent agent-evaluation-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent agent-evaluation-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent agent-evaluation-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent agent-evaluation-engineer: description within 1024 characters | pass |  |
 | structural | agent agent-evaluation-engineer: body within 300 lines | pass |  |
 | structural | agent python-distinguished-engineer: name and description present | pass |  |
 | structural | agent python-distinguished-engineer: file name equals name | pass |  |
 | structural | agent python-distinguished-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent python-distinguished-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent python-distinguished-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent python-distinguished-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent python-distinguished-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent python-distinguished-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent python-distinguished-engineer: description within 1024 characters | pass |  |
 | structural | agent python-distinguished-engineer: body within 300 lines | pass |  |
 | structural | agent python-performance-engineer: name and description present | pass |  |
 | structural | agent python-performance-engineer: file name equals name | pass |  |
 | structural | agent python-performance-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent python-performance-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent python-performance-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent python-performance-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent python-performance-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent python-performance-engineer: disallowedTools matches the declared intent | pass |  |
+| structural | agent python-performance-engineer: read-only description and read-only intent go together | pass |  |
+| structural | agent python-performance-engineer: a limited agent sets no field that widens it | pass |  |
 | structural | agent python-performance-engineer: description within 1024 characters | pass |  |
 | structural | agent python-performance-engineer: body within 300 lines | pass |  |
 | structural | agent python-security-reviewer: name and description present | pass |  |
 | structural | agent python-security-reviewer: file name equals name | pass |  |
 | structural | agent python-security-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent python-security-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent python-security-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent python-security-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent python-security-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent python-security-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent python-security-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent python-security-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent python-security-reviewer: description within 1024 characters | pass |  |
 | structural | agent python-security-reviewer: body within 300 lines | pass |  |
 | structural | agent python-test-engineer: name and description present | pass |  |
 | structural | agent python-test-engineer: file name equals name | pass |  |
 | structural | agent python-test-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent python-test-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent python-test-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent python-test-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent python-test-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent python-test-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent python-test-engineer: description within 1024 characters | pass |  |
 | structural | agent python-test-engineer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -222,6 +253,8 @@ Checks: 198  Passed: 198  Failed: 0  Skipped: 0
 | executable | claude: 5 agents generated | pass | found 5 |
 | executable | codex: 5 agents generated | pass | found 5 |
 | executable | kiro: 5 agents generated | pass | found 5 |
+| executable | claude: python-performance-engineer keeps its tool limits after install | pass |  |
+| executable | claude: python-security-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 6 |
 | executable | generated vendor files reference only installed things | pass |  |

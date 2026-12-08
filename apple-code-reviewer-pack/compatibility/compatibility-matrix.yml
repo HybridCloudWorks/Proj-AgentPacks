@@ -5,6 +5,8 @@ canonical_source:
   skills: .apm/skills/
   note: Vendor directories are generated outputs. Edit only the canonical source.
 
+# Each target below describes the adapter tooling/generate_targets.py writes. An APM install uses the canonical
+# agent instead: Claude Code enforces its disallowedTools line (no plan mode); other clients get no tool limit.
 targets:
   copilot:
     native_agent: .github/agents/apple-code-reviewer.agent.md
@@ -57,7 +59,7 @@ targets:
 apm_direct_deployment:
   copilot_and_claude:
     status: supported
-    note: Canonical cross-vendor tool aliases are preserved; generated adapters add target-specific hardening.
+    note: Frontmatter is copied as written. Claude Code enforces the disallowedTools line and Copilot is not known to; the generated adapters add target-specific hardening.
   codex:
     status: transformed-with-warning
     note: Tool restrictions may be lost during APM Agent conversion.

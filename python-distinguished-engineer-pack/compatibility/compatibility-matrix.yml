@@ -22,7 +22,7 @@
       "instructions": ".claude/rules/<name>.md (applyTo becomes paths)",
       "prompts": ".claude/commands/<name>.md (the agent key is dropped)",
       "user_scope": "Full with apm install -g",
-      "limits": "Agents inherit all tools."
+      "limits": "The security reviewer and performance engineer are limited by disallowedTools (the performance engineer keeps a shell); the other agents inherit all tools."
     },
     "codex": {
       "agents": ".codex/agents/<name>.toml with name, description and body only",

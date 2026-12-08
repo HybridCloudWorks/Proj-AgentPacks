@@ -1,5 +1,5 @@
 name: cloudflare-subject-matter-expert
-version: 1.0.0
+version: 1.1.0
 description: Cloudflare subject matter expert for Workers and the developer platform, zone security and delivery, Zero Trust, migrations and infrastructure as code, with retrieval-first evidence and account-change guardrails.
 author: saulpatinojr
 license: MIT

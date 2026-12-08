@@ -42,3 +42,11 @@ Pack 1.0.0, generated 2026-10-18 to agent-pack-prompt v2.3 without the ability t
 21. Following the brief: no AGENT-PACK-README.md, VALIDATION_REPORT.md, `dist/` or archives are written by hand; the shared engine produces them. No copy of the shared validator or builder is placed in the pack.
 22. `examples/repository/copilot-instructions.md` is an optional extra for GitHub Copilot code review on GitHub.com, self-contained and never a prerequisite.
 23. Reference corrections (obsolete Compose `version` key, the retired `docker-compose` binary, deprecated npm flags, end-of-life base images, an incomplete secret example) are listed in SOURCE_TRACEABILITY.md.
+
+## Tool limits (1.1.0, 2026-12-08)
+
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read]`) and the build verifier (`[read, shell]`) are limited. The verifier's shell can still write files and change external systems.
+
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+
+The security reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.

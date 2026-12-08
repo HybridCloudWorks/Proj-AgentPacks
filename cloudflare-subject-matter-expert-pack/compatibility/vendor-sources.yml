@@ -24,7 +24,7 @@
     {"id": "web-vitals", "url": "https://web.dev/articles/vitals", "application": "Core Web Vitals definitions and thresholds."},
     {"id": "apm", "url": "https://microsoft.github.io/apm/reference/targets-matrix/", "application": "What apm install generates per target; recorded in client-locations.md."},
     {"id": "copilot-agents", "url": "https://docs.github.com/en/copilot/reference/custom-agents-configuration", "application": "user-invocable and include-custom-instructions fields."},
-    {"id": "claude-subagents", "url": "https://code.claude.com/docs/en/sub-agents", "application": "Agent frontmatter; tools inherited when none are declared."},
+    {"id": "claude-subagents", "url": "https://code.claude.com/docs/en/sub-agents", "application": "Agent frontmatter; tools inherited unless disallowedTools removes them; no tools field is declared."},
     {"id": "codex-subagents", "url": "https://learn.chatgpt.com/docs/agent-configuration/subagents", "application": "Agent TOML fields and inherited sandbox."},
     {"id": "kiro-agents", "url": "https://kiro.dev/docs/custom-agents/", "application": "Agent files, steering and capability tags."},
     {"id": "gemini-subagents", "url": "https://geminicli.com/docs/core/subagents/", "application": "Agent fields and tool names."}

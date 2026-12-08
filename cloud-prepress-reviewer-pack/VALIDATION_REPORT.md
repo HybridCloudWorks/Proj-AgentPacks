@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: cloud-prepress-reviewer 1.2.0
+Pack: cloud-prepress-reviewer 1.3.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 133  Passed: 132  Failed: 0  Skipped: 1
+Checks: 141  Passed: 140  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 133  Passed: 132  Failed: 0  Skipped: 1
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,6 +65,13 @@ Checks: 133  Passed: 132  Failed: 0  Skipped: 1
 | structural | agent cloud-prepress-reviewer: name and description present | pass |  |
 | structural | agent cloud-prepress-reviewer: file name equals name | pass |  |
 | structural | agent cloud-prepress-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent cloud-prepress-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent cloud-prepress-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent cloud-prepress-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent cloud-prepress-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent cloud-prepress-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent cloud-prepress-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent cloud-prepress-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent cloud-prepress-reviewer: description within 1024 characters | pass |  |
 | structural | agent cloud-prepress-reviewer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -157,6 +166,7 @@ Checks: 133  Passed: 132  Failed: 0  Skipped: 1
 | executable | claude: 1 agents generated | pass | found 1 |
 | executable | codex: 1 agents generated | pass | found 1 |
 | executable | kiro: 1 agents generated | pass | found 1 |
+| executable | claude: cloud-prepress-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 1 |
 | executable | generated vendor files reference only installed things | pass |  |

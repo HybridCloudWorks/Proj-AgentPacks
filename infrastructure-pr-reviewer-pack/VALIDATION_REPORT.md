@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: infrastructure-pr-reviewer 1.2.0
+Pack: infrastructure-pr-reviewer 1.3.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 132  Passed: 131  Failed: 0  Skipped: 1
+Checks: 140  Passed: 139  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 132  Passed: 131  Failed: 0  Skipped: 1
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,6 +65,13 @@ Checks: 132  Passed: 131  Failed: 0  Skipped: 1
 | structural | agent infrastructure-pr-reviewer: name and description present | pass |  |
 | structural | agent infrastructure-pr-reviewer: file name equals name | pass |  |
 | structural | agent infrastructure-pr-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent infrastructure-pr-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent infrastructure-pr-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent infrastructure-pr-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent infrastructure-pr-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent infrastructure-pr-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent infrastructure-pr-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent infrastructure-pr-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent infrastructure-pr-reviewer: description within 1024 characters | pass |  |
 | structural | agent infrastructure-pr-reviewer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -156,6 +165,7 @@ Checks: 132  Passed: 131  Failed: 0  Skipped: 1
 | executable | claude: 1 agents generated | pass | found 1 |
 | executable | codex: 1 agents generated | pass | found 1 |
 | executable | kiro: 1 agents generated | pass | found 1 |
+| executable | claude: infrastructure-pr-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 2 |
 | executable | generated vendor files reference only installed things | pass |  |

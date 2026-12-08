@@ -22,7 +22,7 @@
       "instructions": ".claude/rules/<name>.md (applyTo becomes paths)",
       "prompts": ".claude/commands/<name>.md (the agent key is dropped)",
       "user_scope": "Full with apm install -g",
-      "limits": "Agents inherit all tools; Copilot-only keys are ignored."
+      "limits": "The security reviewer and build verifier are limited by disallowedTools (the verifier keeps a shell); the primary inherits all tools; Copilot-only keys are ignored."
     },
     "codex": {
       "agents": ".codex/agents/<name>.toml with name, description and body only",

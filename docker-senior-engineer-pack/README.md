@@ -1,6 +1,6 @@
 # Docker Senior Engineer agent pack
 
-Version 1.0.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, two optional specialists, six skills, four instruction files and seven prompts for container image, Compose, build and supply-chain, and runtime engineering on Docker.
+Version 1.1.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, two optional specialists, six skills, four instruction files and seven prompts for container image, Compose, build and supply-chain, and runtime engineering on Docker.
 
 ## What is in the pack
 

@@ -14,7 +14,7 @@ Only Skill names and descriptions are intended to be visible during discovery. F
 
 ## Read-Only by Default
 
-Review needs source reading, search, current documentation, review metadata, and non-destructive validation. It does not need edits, deployment, signing, publishing, or production credentials. Generated adapters omit file-write tools; Claude uses plan mode; Codex uses a read-only sandbox; Gemini receives no write tool. Shell access is still governed by the Agent's non-destructive command contract and the host's sandbox, policy, and approval controls.
+Review needs source reading, search, current documentation, review metadata, and non-destructive validation. It does not need edits, deployment, signing, publishing, or production credentials. The adapters that `tooling/generate_targets.py` writes omit file-write tools; Claude uses plan mode; Codex uses a read-only sandbox; Gemini receives no write tool. An APM install is limited only as described under Tool limits. Shell access is still governed by the Agent's non-destructive command contract and the host's sandbox, policy, and approval controls.
 
 ## Domain Ownership
 
@@ -32,7 +32,7 @@ The original drafts contained file names, commands, historical findings, and env
 
 ## Vendor Adapters
 
-The canonical Agent uses a compact capability-oriented tool vocabulary. `generate_targets.py` maps that contract to each target's native tool names, frontmatter, directories, and permission controls without changing the Agent body. Generated files are compatibility artifacts, not independent behavioral sources.
+The canonical Agent declares no tool list. `generate_targets.py` writes each target's native tool names, frontmatter, directories, and permission controls from its own fixed tables, and takes the description and body from the canonical Agent unchanged. Generated files are compatibility artifacts, not independent behavioral sources.
 
 APM currently deploys the Agent directly to Copilot and Claude. Its Codex transformation may lose tool restrictions, so the generated read-only TOML adapter is retained. APM's current matrix still does not deploy a Gemini Agent even though Gemini CLI has a native subagent format, so the pack generates that adapter explicitly. Skills use the native or interoperable discovery path supported by each target.
 
@@ -67,8 +67,14 @@ The pack was missing `.apm/prompts/`, `examples/` and `templates/`. This fill ad
 
 ### Gaps observed and left for a separate change
 
-- The canonical agent's frontmatter has a dangling list (`- Read`, `- Grep` and so on) under `description` with no `tools:` key. YAML folds those lines into the description text, so the description ends with tool names. Agents were out of scope for this fill.
+- The canonical agent's frontmatter has a dangling list (`- Read`, `- Grep` and so on) under `description` with no `tools:` key. YAML folds those lines into the description text, so the description ends with tool names. Agents were out of scope for this fill. (Resolved in 1.3.0; see Tool limits.)
 - The contract instruction carries the completion-report rules but no approval levels or handoff rules of its own, although the authoring prompt says the contract carries all three. Instructions were out of scope for this fill.
 - `README.md` still describes `tooling/validate_pack.py`, `tooling/build_pack.py` and a `dist/` vendor layout produced by `tooling/generate_targets.py`. The shared validator lives at the repository root and the pack has no `build_pack.py`. The fill added sections without rewriting those parts.
 - The pack has no `AGENT-PACK-README.md` artifact catalog and no `VALIDATION_REPORT.md`; neither was in this fill's scope.
 - Validation at fill time: shell access was denied in the fill session, so `tooling/validate_pack.py --install-check` was not run. The new files were checked by hand against the validator's rules (forbidden installed-content patterns, prompt file references, one requirement per Skill, status-name tokens). Run the validator before merging.
+
+## Tool limits (1.3.0, 2026-12-08)
+
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The seven tool names left under `description` are gone, and the intent is `[read, shell, web]`, the list those lines recorded. The shell can still write files and change external systems.
+
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
