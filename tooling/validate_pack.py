@@ -102,7 +102,14 @@ NOTION_WRITE_TOOLS = [
 INTENTS = {"read", "edit", "shell", "web", "delegate", "todo", "mcp", "notion-read", "inherit"}
 # The most an agent that calls itself read-only may declare: delegate and mcp reach tools that write.
 # `notion-read` is the one exception, and it only closes Notion's writes.
+# `shell` stays here although a shell can write files and change systems: no tool limit makes a shell read-only,
+# so for an agent that keeps one the claim is a rule it follows, and its body must say so (SHELL_LIMIT_STATED).
 READ_ONLY_INTENTS = {"read", "shell", "web", "todo", "notion-read"}
+# What the body of such an agent has to say, in some wording: that its shell can write, change, modify or delete.
+SHELL_LIMIT_STATED = re.compile(r"(?i)\bshell\b[^.\n]{0,40}\bcan\b[^.\n]{0,20}\b(write|change|modify|alter|delete)")
+# Agents that claimed read-only with a shell before the rule existed and do not say it yet. Their check is
+# reported as skipped, never as passed. Do not add to this set; remove a name when its body states the limit.
+SHELL_LIMIT_NOT_YET_STATED = {"apple-code-reviewer", "cloud-prepress-reviewer", "infrastructure-pr-reviewer"}
 # For any other agent `notion-read` would open every MCP tool while it still passed as read-only.
 NOTION_READ_AGENTS = {"notion-governance-reviewer"}
 # Frontmatter that can hand a limited agent more than its intent: tools, servers, commands or permissions.
@@ -287,6 +294,14 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
                 f"intent {sorted(intent)} goes beyond {sorted(READ_ONLY_INTENTS)}" if claims else
                 "say in the description that it is read-only, or works without editing")
             rep.add("structural", f"agent {stem}: read-only description and read-only intent go together", not why, why)
+        if claims and "shell" in intent:
+            stated = bool(SHELL_LIMIT_STATED.search(body))
+            pending = not stated and name in SHELL_LIMIT_NOT_YET_STATED
+            rep.add("structural", f"agent {stem}: a read-only agent with a shell says its shell can change things",
+                    None if pending else stated,
+                    "" if stated else ("known gap: the body does not say it yet" if pending else
+                                       "say in the body that a shell can write or change files and systems, so the "
+                                       "limit on commands is a rule the agent follows, not an enforced one"))
         if want:
             denied[name] = want
             widening = [field for field in WIDENING_FIELDS if field in fm or field in meta]
@@ -351,6 +366,26 @@ def _strings(value) -> list[str]:
     return []
 
 
+def skill_references(value: object) -> list[str]:
+    """The skill names test metadata refers to, found by the key that holds them and never by how a string looks:
+    `skill: name`, `skills: [names]`, `expected_skills: [names]` and the keys of a `skill_map` mapping."""
+    found: list[str] = []
+    if isinstance(value, list):
+        for item in value:
+            found += skill_references(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if key == "skill" and isinstance(item, str):
+                found.append(item)
+            elif key in ("skills", "expected_skills") and isinstance(item, list) and all(isinstance(s, str) for s in item):
+                found += item
+            elif key == "skill_map" and isinstance(item, dict):
+                found += [s for s in item if isinstance(s, str)]
+            else:
+                found += skill_references(item)
+    return found
+
+
 def consistency(root: Path, rep: Report, info: dict[str, object]) -> None:
     """tests/*.yml and the contract instruction must agree with the real agents, skills and prompts.
     Test metadata comes in several legacy schemas, so the checks work on the strings they contain."""
@@ -390,7 +425,8 @@ def consistency(root: Path, rep: Report, info: dict[str, object]) -> None:
         if data is None:
             continue
         strings = _strings(data)
-        unknown = sorted({s for s in strings if re.match(r"^[a-z0-9]+(-[a-z0-9]+)+$", s) and s in skills} ^ {s for s in strings if s in skills})
+        unknown = sorted(set(skill_references(data)) - skills)
+        rep.add("structural", f"{rel} refers only to skills the pack ships", not unknown, ", ".join(unknown[:6]))
         bad = sorted({s for s in strings if s.endswith(".prompt.md")} - prompts)
         rep.add("structural", f"{rel} prompt files exist", not bad, ", ".join(bad))
         if isinstance(data, dict) and "requirements" in data:

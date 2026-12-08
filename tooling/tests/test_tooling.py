@@ -239,6 +239,85 @@ class ValidatorTests(unittest.TestCase):
             "---\nname: extra-skill\ndescription: Use when testing.\n---\n# Extra\n", encoding="utf-8")
         self.assertTrue(any("skill-coverage.yml lists exactly the shipped skills" in c for c in failed_checks(self.pack)))
 
+    def edit_test_metadata(self, name: str, old: str, new: str) -> None:
+        path = self.pack / "tests" / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def test_trigger_case_naming_a_skill_the_pack_does_not_ship_fails(self) -> None:
+        self.edit_test_metadata("trigger-cases.yml", '"skills": [\n        "python-static-typing"',
+                                '"skills": [\n        "python-static-typing",\n        "python-no-such-skill"')
+        failed = failed_checks(self.pack)
+        self.assertEqual([c for c in failed if "refers only to skills the pack ships" in c],
+                         ["tests/trigger-cases.yml refers only to skills the pack ships"], failed)
+
+    def test_requirement_naming_a_skill_the_pack_does_not_ship_fails(self) -> None:
+        self.edit_test_metadata("capability-coverage.yml", '"skill": "python-static-typing"',
+                                '"skill": "python-no-such-skill"')
+        self.assertIn("tests/capability-coverage.yml refers only to skills the pack ships", failed_checks(self.pack))
+
+    def test_skill_shaped_text_outside_a_skill_key_is_not_a_skill_reference(self) -> None:
+        # The id, input and expected fields are free text: a kebab-case word there is not a claim about a skill.
+        self.edit_test_metadata("trigger-cases.yml", '"id": "python-static-typing"', '"id": "python-no-such-skill"')
+        self.edit_test_metadata("trigger-cases.yml", '"input": "', '"input": "python-no-such-skill ')
+        self.assertEqual(failed_checks(self.pack), [])
+
+    def test_skill_references_are_read_from_the_keys_that_hold_them(self) -> None:
+        data = {"cases": [{"id": "not-a-skill", "skill": "one-skill", "skills": ["two-skill"], "prompt": "x.prompt.md"},
+                          {"expected_skills": ["three-skill"], "expected": ["free-text"], "owner": "not-a-skill"}],
+                "skill_map": {"four-skill": ["a capability"]},
+                "skills": {"count": 3, "all_have_skill_md": True},
+                "prompts": {"x.prompt.md": {"skills": ["five-skill"], "guards": ["not-a-skill"]}}}
+        self.assertEqual(sorted(validate_pack.skill_references(data)),
+                         ["five-skill", "four-skill", "one-skill", "three-skill", "two-skill"])
+
+    def test_every_shipped_pack_refers_only_to_skills_it_ships(self) -> None:
+        for pack in sorted(p for p in REPO.glob("*-pack") if (p / "apm.yml").is_file()):
+            skills = {p.name for p in (pack / ".apm" / "skills").iterdir() if p.is_dir()}
+            rep = validate_pack.Report()
+            validate_pack.consistency(pack, rep, {"skills": sorted(skills)})
+            rows = [row for row in rep.rows if "refers only to skills the pack ships" in row[1]]
+            self.assertEqual(len(rows), 2, pack.name)
+            self.assertEqual([row for row in rows if row[2] != "pass"], [], pack.name)
+
+    def test_read_only_agent_with_a_shell_that_does_not_say_so_fails(self) -> None:
+        check = "agent python-performance-engineer: a read-only agent with a shell says its shell can change things"
+        rows = {row[1]: row[2] for row in validate_pack.validate(self.pack, False, False)[0].rows}
+        self.assertEqual(rows.get(check), "pass")
+        self.edit_agent("python-performance-engineer", "a shell can still modify files and systems", "it runs commands")
+        self.assertIn(check, failed_checks(self.pack))
+
+    def test_read_only_agent_without_a_shell_is_not_asked_about_one(self) -> None:
+        rows = [row[1] for row in validate_pack.validate(self.pack, False, False)[0].rows]
+        self.assertFalse(any("python-security-reviewer: a read-only agent with a shell" in c for c in rows), rows)
+        # An agent that may edit makes no read-only claim, so its shell is not the subject of this rule either.
+        self.assertFalse(any("python-test-engineer: a read-only agent with a shell" in c for c in rows), rows)
+
+    def test_known_gap_in_the_shell_statement_is_skipped_never_passed(self) -> None:
+        check = "agent python-performance-engineer: a read-only agent with a shell says its shell can change things"
+        self.edit_agent("python-performance-engineer", "a shell can still modify files and systems", "it runs commands")
+        with mock.patch.object(validate_pack, "SHELL_LIMIT_NOT_YET_STATED", {"python-performance-engineer"}):
+            rows = {row[1]: row[2] for row in validate_pack.validate(self.pack, False, False)[0].rows}
+        self.assertEqual(rows.get(check), "skipped")
+
+    def test_shell_statement_wording(self) -> None:
+        for text in ("This profile has a shell, and a shell can write files, so no edits is a behavioural rule.",
+                     "A shell can also write files and call cloud command-line tools.",
+                     "This profile has a shell, and a shell can change things.",
+                     "it has a shell, and a shell can still modify files and systems"):
+            self.assertTrue(validate_pack.SHELL_LIMIT_STATED.search(text), text)
+        for text in ("Use shell execution only for non-deploying validation.", "Approved non-destructive shell validation.",
+                     "The shell is limited. Nobody can write here."):
+            self.assertFalse(validate_pack.SHELL_LIMIT_STATED.search(text), text)
+
+    def test_shipped_typescript_reviewer_has_no_shell_and_no_web(self) -> None:
+        agent = REPO / "typescript-distinguished-engineer-pack" / ".apm" / "agents" / "typescript-security-reviewer.agent.md"
+        denied = validate_pack.frontmatter(agent)[0]["disallowedTools"].split(", ")
+        self.assertEqual(denied, validate_pack.denied_tools({"read"}))
+        for tool in ("Bash", "PowerShell", "WebFetch", "WebSearch"):
+            self.assertIn(tool, denied)
+
     def test_empty_required_folder_fails(self) -> None:
         for f in (self.pack / "examples").iterdir():
             f.unlink() if f.is_file() else shutil.rmtree(f)

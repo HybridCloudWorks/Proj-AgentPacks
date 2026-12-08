@@ -5,7 +5,7 @@
 | Primary | Authorized repo | Scoped product/tests/docs | Reviewed local checks | Exact tools enabled only after target/data/authority are known | Only explicitly authorized exact action |
 | Security | Assigned files/evidence | None | None | No direct connectors | None |
 | Tests | Assigned files/callers | Tests and fixtures | Isolated reviewed test commands | Approved test target through primary or scoped grant | None |
-| Performance | Assigned code/measurements | None | Bounded isolated profiler | Shared/paid runs through explicit approval | None |
+| Performance | Assigned code/measurements | No file tools; its shell can still write, so output goes only to a scratch or output directory (a rule, not enforced) | Bounded isolated profiler, benchmarks and read-only inspection; no installs, no network | Shared/paid runs through explicit approval | None |
 | Evaluation | Assigned tool/prompt/fixtures | Eval assets | Local deterministic evaluator | Approved model judge or MCP fixture target only | None |
 
 ## Tool contracts
