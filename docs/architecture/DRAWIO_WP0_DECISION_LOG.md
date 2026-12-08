@@ -299,3 +299,37 @@ One place still does not match, as open question 7 above records: the `validate`
 - Nothing was pushed, tagged or released. The root `apm.yml` names the new pack versions as tags, and those tags do not exist until the owner cuts the releases.
 - This section records the decision and the arrangement. It does not record a test run, a pipeline run on GitHub or an install check.
 - Open questions 3, 4, 5 and 6 are unchanged.
+
+## `shared-primitives/` is removed (2026-12-08, later the same day)
+
+The owner decided to finish the retirement: the content stays only in the packs that ship it, and the central folder goes.
+
+- **What was left.** After the Draw.io skills moved out, the folder held the set the Python and TypeScript Distinguished Engineer packs share: skills `agent-evaluation`, `agentic-workflow-design`, `playwright-validation` and `secure-agent-engineering`, agent `agent-evaluation-engineer`, instruction `agentic-security`, and prompts `evaluate-agent` and `validate-web-flow` (16 files), plus `consumers.json`, `checksums.json` and `README.md`.
+- **Verified before removal.** Each of the 16 files was the same Git blob as the copy in `python-distinguished-engineer-pack/.apm/` and in `typescript-distinguished-engineer-pack/.apm/`. Neither pack's files were changed by the removal.
+- **Removed.** The whole `shared-primitives/` folder, `tooling/sync_shared.py`, its tests, and the `sync_shared.py --check` step of the `validate` workflow. All remain in Git history. The statements in the section above that the folder, `consumers.json`, `checksums.json` and the synchronizer remain no longer hold.
+- **What keeps the copies identical now.** `python tooling/check_collisions.py --github --strict`, which the `validate` workflow still runs, fails when two packs ship a primitive of the same name with different content. `LanguagePrimitiveTests` in `tooling/tests/test_tooling.py` fails when either language pack drops one of the 16 files, when the two copies differ, or when the central folder or the synchronizer comes back.
+- **Changing one of these primitives.** Make the same edit in both packs in one pull request, by hand; no tool copies it. `sync_shared.py` also refused to overwrite a copy that had been changed in a pack; that guard is gone, and the collision check reports the difference instead.
+- **Accepted coupling.** The owner accepted that packs shipping a primitive under the same name keep identical copies, for the language set and for the five Draw.io skills. A pack that must differ renames its skill as described above.
+
+SHA-256 of each file's committed (LF) content at removal; both packs hold an identical copy under `.apm/`:
+
+| File | SHA-256 |
+|---|---|
+| `agents/agent-evaluation-engineer.agent.md` | `f200f36e7caf41d494e89d89e0192c8d6d525f50181798a250f416777d93224e` |
+| `instructions/agentic-security.instructions.md` | `56e968a862cbf00e9d6b909388df2121ba8a529f22837c41d4f9ac67c5358b50` |
+| `prompts/evaluate-agent.prompt.md` | `ba3e0be3c0a286d933cd0bcf8ca34822adf55a7ce2b39f30593fce98e4be6b3f` |
+| `prompts/validate-web-flow.prompt.md` | `10082a58a90970104e615d4eb26fac5ed69252e9ac7f0b1f3d212a41bad79923` |
+| `skills/agent-evaluation/SKILL.md` | `ffaa6c32ac6b126f6599c843e27be06e04faaf4f33818ff31b349e56ad775288` |
+| `skills/agent-evaluation/references/python.md` | `f042cdbd0ec2de724567363636c4a39b5f6456c0577e898e7478f540458f2434` |
+| `skills/agent-evaluation/references/typescript.md` | `3b12ad4680a58fc578330db49338b2d9150eb304dbb84a2ceb14a69393d86743` |
+| `skills/agentic-workflow-design/SKILL.md` | `f1e386862bd7a7d6aa5d531cc5f1f8778924b7ea9a4a08805c1f5078f5fd6235` |
+| `skills/agentic-workflow-design/references/python.md` | `c9e2a78a944946246810a5acc8b9820773792585f1546765dcff3479e6720619` |
+| `skills/agentic-workflow-design/references/typescript.md` | `c5e1dfc52317def1c4c0a701e6d2c0f6a7f773d6e00a5bd0c3a12201e10b7f30` |
+| `skills/playwright-validation/SKILL.md` | `df6e8f2695d9f9952039319a1b5a15df0d31bcec330f55599ce35cca4133924d` |
+| `skills/playwright-validation/references/python.md` | `5a6b807e6588f2bf871c7435f32e93d3af33d5835951a0ef428db6b0d8f08be1` |
+| `skills/playwright-validation/references/typescript.md` | `6867c99c070338aa0a6bda81a3c91d2bf49a6d2d0a7a4676809e881e864df909` |
+| `skills/secure-agent-engineering/SKILL.md` | `09aeabfe66944c3d5604f8f46b5564ace8d2af52d1b4d09f1d66add65564382e` |
+| `skills/secure-agent-engineering/references/python.md` | `59b1e2e4344da4a3cbde0ef60363c0c27496f7ad8c1ecbb1658795604681cfd7` |
+| `skills/secure-agent-engineering/references/typescript.md` | `8903a48a36be2ce7c63fd9874ffc03dfb2ed4ba3604eb2ddc2c8ea30a80a8088` |
+
+Not done: nothing was tagged or released, and the language packs' versions are unchanged because their content is unchanged.
