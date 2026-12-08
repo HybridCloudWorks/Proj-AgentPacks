@@ -75,6 +75,7 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | skill-coverage.yml | Local test or recorded evidence | tests/skill-coverage.yml |
 | test_drawio_assets.py | Local test or recorded evidence | tests/test_drawio_assets.py |
 | test_incremental_edit.py | Local test or recorded evidence | tests/test_incremental_edit.py |
+| test_operation_routing.py | Local test or recorded evidence | tests/test_operation_routing.py |
 | test_targeted_edit.py | Local test or recorded evidence | tests/test_targeted_edit.py |
 | trigger-cases.yml | Local test or recorded evidence | tests/trigger-cases.yml |
 | VALIDATION_REPORT.md | Executed checks and what remains unverified. | VALIDATION_REPORT.md |

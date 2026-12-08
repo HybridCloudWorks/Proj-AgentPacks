@@ -9,7 +9,7 @@ agent: aws-expert-designer
 
 The `.drawio` file; the change wanted, such as a renamed label, a corrected icon, an added or removed resource or flow, or a rerouted connector; the evidence for it, such as a requirement or a source file; cell IDs or positions that other documents reference; and where the result goes, in place or to a new file. Ask only what the file and the request cannot settle.
 
-This is an UPDATE. Every cell the request does not name stays as it is. Do not rebuild the diagram, run an automatic layout over it, or pass it through an importer or converter. If the user asks for a regenerated diagram, that is a REBUILD: say what it would lose and get explicit authorization first.
+This is an UPDATE. Every cell the request does not name stays as it is. Do not rebuild the diagram, run an automatic layout over it, or pass it through an importer or converter. If the user asks for a regenerated diagram, that is a REBUILD: say what it would lose and get explicit authorization first. Never choose a REBUILD yourself to make an UPDATE easier.
 
 ## Workflow
 

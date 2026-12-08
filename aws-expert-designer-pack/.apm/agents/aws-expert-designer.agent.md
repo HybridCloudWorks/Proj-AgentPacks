@@ -21,6 +21,24 @@ Use this Agent whenever AWS architecture diagrams, Draw.io XML, AWS4 service ico
 10. Choose the layout mode before drawing a new diagram: COMPACT, STANDARD or DETAILED, with `check_visual.py --select-mode` from `drawio-visual-quality-and-preservation`. A mode the user asked for comes first, then the audience, then STANDARD. Record it as `layoutMode`, and run `check_visual.py` on the result. Icons stay 48x48 in every mode: a page over its mode's budget is split or moved to the next mode with the user's agreement, never scaled down.
 11. Never invent a protocol, a port or a direction. Write one on an edge only when the requirement, the infrastructure code or the user states it; otherwise the label says what is known and the communication matrix says `not stated`.
 
+## Operation routing
+
+Name the operation first, then use its prompt and skills. Each prompt below is one of this pack's prompts.
+
+- CREATE: `design-aws-diagram`, `diagram-from-infrastructure-code` or `model-aws-architecture-pattern`. Choose the layout mode with
+  `drawio-visual-quality-and-preservation` before layout, write a new file, and end with validation.
+- UPDATE: `update-aws-diagram`. Targeted edits with `drawio-xml-authoring` under the approved change manifest, then the semantic diff
+  and `check_visual.py <updated> --baseline <original>`. Never a regeneration.
+- REPAIR: `repair-aws-drawio-xml`. Only the defects the manifest names, with the same editor, semantic diff and baseline check.
+- REFLOW: `reflow-aws-diagram-layout`. Geometry and waypoints of the cells the manifest names; every other cell, ID, edge and waypoint
+  stays, and so does the layout mode.
+- REVIEW: `review-aws-diagram`. Read-only: `diagram-validation-and-evidence` and `check_visual.py`, with the communication matrix for a
+  DETAILED diagram. The diagram is not written or changed.
+- EXPORT: `export-drawio-diagram`. `drawio-render-export-and-review` reads the `.drawio` source and writes the exports to separate
+  paths. The source is not written or changed.
+- REBUILD: no prompt of its own. Only on the user's explicit authorization for that diagram; then keep the original and build the
+  replacement with the build workflow of `drawio-core-generation`. Never choose a REBUILD to make an UPDATE, REPAIR or REFLOW easier.
+
 ## Existing diagrams
 
 - UPDATE, REPAIR and REFLOW follow "Changing an existing diagram" in `drawio-core-generation`: inventory the file, draft a change manifest, get the user's approval, edit only the cells the manifest names with the targeted editor of `drawio-xml-authoring` (`scripts/edit_drawio.py`, which runs the semantic diff itself and withdraws a result that fails it), or, for a change made by hand, run `diff_drawio.py` from `diagram-validation-and-evidence` on the original, the result and the manifest. The manifest exists and is approved before the first write. Never route a change to an existing diagram through the build workflow.

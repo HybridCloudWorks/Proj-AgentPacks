@@ -7,7 +7,7 @@ agent: aws-expert-designer
 
 ## Inputs
 
-The `.drawio` source; the formats, pages, scale, background, border or crop; and the output directory. Exports go to an explicit path, kept separate from the source unless the repository's own conventions say otherwise.
+The `.drawio` source; the formats, pages, scale, background, border or crop; and the output directory. This is an EXPORT: it reads the `.drawio` source and never writes or changes it. Exports go to an explicit path, kept separate from the source unless the repository's own conventions say otherwise.
 
 ## Workflow
 

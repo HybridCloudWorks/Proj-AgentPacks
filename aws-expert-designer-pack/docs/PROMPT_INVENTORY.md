@@ -30,7 +30,7 @@ Every skill is applied by at least one prompt. `drawio-core-generation` and `dia
 | aws-layout-and-composition | design-aws-diagram, diagram-from-infrastructure-code, model-aws-architecture-pattern, update-aws-diagram, review-aws-diagram, reflow-aws-diagram-layout, export-drawio-diagram |
 | aws-xml-authoring | all eight: the AWS invariants of the cells written or checked |
 | drawio-xml-authoring | all eight: file structure and stable IDs in the three CREATE prompts; the targeted editor `scripts/edit_drawio.py` in update, repair and reflow; the structure checklist in review; named as the follow-up route in export |
-| drawio-visual-quality-and-preservation | all eight: mode selection in design, derive and pattern; the diagram's mode kept and `check_visual.py --baseline` in update and reflow; the read-only visual check and the communication matrix in review; findings reported in repair and export |
+| drawio-visual-quality-and-preservation | all eight: mode selection in design, derive and pattern; the diagram's mode kept and `check_visual.py --baseline` in update, repair and reflow; the read-only visual check and the communication matrix in review; findings reported, not corrected, in repair and export |
 | diagram-validation-and-evidence | all eight |
 | drawio-render-export-and-review | all eight, when Draw.io Desktop is available |
 
