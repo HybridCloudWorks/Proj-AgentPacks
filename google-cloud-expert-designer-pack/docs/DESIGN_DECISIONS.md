@@ -116,7 +116,7 @@ Evidence, 2026-12-08, local: `python tooling/check_collisions.py --strict` exite
 ## Examples
 
 11. **Examples are synthetic.** Organization, project, repository and resource names, ranges and counts are fictional. Product behaviours the examples rely on are the ones this pack's skills state; each example labels live and documentation checks as not-verified.
-12. **One example quotes a real run.** `examples/incremental-update-workflow.md` quotes output produced on 2026-12-08 by this pack's own `diff_drawio.py`, `edit_drawio.py`, `check_drawio.py` and `check_visual.py` on a copy of the skeleton, with Python 3.14. The other examples are narratives: the commands they show are the shared skills' real commands and options, and their output is illustrative.
+12. **One example follows a real run.** `examples/incremental-update-workflow.md` follows a run made on 2026-12-08 with this pack's own `diff_drawio.py`, `edit_drawio.py`, `check_drawio.py` and `check_visual.py` on a copy of the skeleton as it stood that day, with Python 3.14; its file digests are placeholders, because the skeleton changed afterwards. The other examples are narratives: the commands they show are the shared skills' real commands and options, and their output is illustrative.
 13. **Draw.io Desktop paths are illustrative.** `drawio-render-export-and-review` requires detecting the executable and recording its version before use. No example's render was made for this pack.
 
 ## Not established

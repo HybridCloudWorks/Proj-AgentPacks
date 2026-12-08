@@ -663,7 +663,7 @@ class VisualQuality(Workspace):
                 self.assertEqual((0, "PASS", 0), (status, report["result"], report["counts"]["errors"]), report["findings"])
                 self.assertEqual("not inspected (static check only)", report["render"])
 
-    def test_pack_diagrams_have_no_finding_at_all_in_their_own_layout_mode(self):
+    def test_pack_diagrams_have_no_finding_at_all_in_their_recorded_mode_or_standard(self):
         """Warnings count too: a shipped diagram is the example an agent copies. Each file is judged in the mode it records.
         minimal.drawio records none on purpose (the mode-selection tests need a diagram without one) and is drawn at the
         STANDARD house sizes, so it is judged as STANDARD, the default mode of a new diagram."""

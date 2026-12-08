@@ -71,9 +71,12 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | google-cloud-diagram-skeleton.drawio | Reusable template | templates/google-cloud-diagram-skeleton.drawio |
 | capability-coverage.yml | Local test or recorded evidence | tests/capability-coverage.yml |
 | minimal.drawio | Local test or recorded evidence | tests/fixtures/minimal.drawio |
+| resource-hierarchy.drawio | Local test or recorded evidence | tests/fixtures/resource-hierarchy.drawio |
+| shared-vpc.drawio | Local test or recorded evidence | tests/fixtures/shared-vpc.drawio |
 | report-contract.yml | Local test or recorded evidence | tests/report-contract.yml |
 | skill-coverage.yml | Local test or recorded evidence | tests/skill-coverage.yml |
 | test_drawio_assets.py | Local test or recorded evidence | tests/test_drawio_assets.py |
+| test_google_cloud_scopes.py | Local test or recorded evidence | tests/test_google_cloud_scopes.py |
 | test_incremental_edit.py | Local test or recorded evidence | tests/test_incremental_edit.py |
 | test_operation_routing.py | Local test or recorded evidence | tests/test_operation_routing.py |
 | test_targeted_edit.py | Local test or recorded evidence | tests/test_targeted_edit.py |

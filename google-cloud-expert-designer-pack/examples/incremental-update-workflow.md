@@ -1,6 +1,6 @@
 # Worked example: adding a cache to an existing diagram without redrawing it
 
-Synthetic scenario. The file is a copy of this pack's `templates/google-cloud-diagram-skeleton.drawio` saved as `orders.drawio`; the workload is fictional. Workflow prompt: `update-google-cloud-diagram`. The command output below was produced on 2026-12-08 by this pack's own `diff_drawio.py`, `edit_drawio.py`, `check_drawio.py` and `check_visual.py`, with Python 3.14. The output blocks are abridged to the lines discussed, and paths are shortened.
+Synthetic scenario. The file is a copy of this pack's `templates/google-cloud-diagram-skeleton.drawio` saved as `orders.drawio`; the workload is fictional. Workflow prompt: `update-google-cloud-diagram`. The command output below follows a run made on 2026-12-08 with this pack's own `diff_drawio.py`, `edit_drawio.py`, `check_drawio.py` and `check_visual.py` and Python 3.14, on the skeleton as it stood that day. The skeleton's bytes have changed since, so file digests are shown as placeholders that your own run fills in, the output blocks are abridged to the lines discussed, and paths are shortened. Treat the blocks as the shape of the output, not as a record to reproduce byte for byte.
 
 ## Request
 
@@ -12,7 +12,7 @@ The diagram exists, so the operation is UPDATE. Nothing is regenerated.
 
 ```text
 > python scripts/diff_drawio.py --inventory orders.drawio
-sha256: 71ddffd16ee1e2b41fdd06273ae6b8251c2ba65537d5d8385eb7b6bb062ece92
+sha256: <sha256 of orders.drawio>
 page id=google-cloud-skeleton name='Overview' cells=31
   ...
   vertex vpc_main parent=project_workload 'VPC network: name (global)'
@@ -68,7 +68,7 @@ The style is copied whole, with only the house typography changed (`fontSize=10`
 {
   "schema_version": "1.0",
   "operation": "UPDATE",
-  "source_diagram": {"path": "orders.drawio", "sha256": "71ddffd16ee1e2b41fdd06273ae6b8251c2ba65537d5d8385eb7b6bb062ece92"},
+  "source_diagram": {"path": "orders.drawio", "sha256": "<sha256 of orders.drawio>"},
   "target_diagram": {"path": "orders.updated.drawio"},
   "target_pages": [{"id": "google-cloud-skeleton", "name": "Overview"}],
   "target_cell_ids": [
@@ -230,7 +230,7 @@ Outcome: `orders.updated.drawio` written; `orders.drawio` unchanged.
 
 ### output_files
 
-- `orders.drawio`: the original, unchanged, sha256 `71ddffd1…ce92` as `diff_drawio.py --inventory` prints it — observed.
+- `orders.drawio`: the original, unchanged, the sha256 that `diff_drawio.py --inventory` prints it — observed.
 - `orders.updated.drawio`: the result — observed.
 - `orders.manifest.json`: the change manifest, approved by the user in the conversation on 2026-12-08 before the first write — observed.
 - `orders.edits.json`: the edits file — observed.

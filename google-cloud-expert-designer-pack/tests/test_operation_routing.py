@@ -44,8 +44,8 @@ READ_ONLY = ("REVIEW", "EXPORT")
 DECLARES = {"CREATE": "is a CREATE", "UPDATE": "This is an UPDATE", "REPAIR": "This is a REPAIR", "REFLOW": "This is a REFLOW",
             "REVIEW": "This is a REVIEW", "EXPORT": "This is an EXPORT"}
 # Every edit of the targeted editor. A read-only prompt names none of them.
-EDIT_OPERATIONS = ("set_label", "set_style", "set_geometry", "set_waypoints", "set_parent", "set_id", "add_cell", "remove_cell",
-                   "move_cell", "decode_page", "add_root_cells")
+EDIT_OPERATIONS = ("set_label", "set_style", "set_geometry", "set_waypoints", "set_parent", "set_id", "add_cell", "delete_cell",
+                   "set_endpoints", "move_cell", "decode_page", "add_root_cells")
 EXPLICIT = re.compile(r"explicit(ly)? (rebuild )?authoriz")
 PERMITS_REGENERATION = re.compile(r"(?i)\b(may|can|should|must|free to) (regenerate|rebuild|redraw)\b")
 

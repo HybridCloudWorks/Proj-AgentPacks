@@ -5,6 +5,9 @@
     Balancer, a regional Cloud NAT gateway, Cloud SQL reached through private services access, an
     auxiliary-services frame, a step badge and a legend.
 
+    Every label here is a placeholder, edge labels included: replace HTTPS and the other edge labels with what
+    the requirement or the source states, and where it states no protocol or port, write none.
+
     Conventions this skeleton encodes:
     * Every icon style is copied whole from draw.io's "Google Cloud Platform 2026" library (gcp3), as
       check_drawio.py prints it with the find option: a core product icon keeps fillColor=#4285f4 and a

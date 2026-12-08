@@ -87,7 +87,7 @@ python tooling/validate_pack.py google-cloud-expert-designer-pack --install-chec
 python tooling/build_pack.py google-cloud-expert-designer-pack
 ```
 
-The validator writes `VALIDATION_REPORT.md` unless it is given `--no-report`. It also runs the pack's tests in `tests/`: `test_drawio_assets.py` for the skeleton and the test fixture, `test_incremental_edit.py` and `test_targeted_edit.py` for this pack's own copies of `diff_drawio.py`, `edit_drawio.py` and `check_visual.py`, and `test_operation_routing.py` for the routing text. `--install-check` needs the APM command line.
+The validator writes `VALIDATION_REPORT.md` unless it is given `--no-report`. It also runs the pack's tests in `tests/`: `test_drawio_assets.py` for the skeleton and the test fixtures, `test_google_cloud_scopes.py` for the resource hierarchy, the global VPC network, regional subnets and Shared VPC ownership in the pack's own diagrams, `test_incremental_edit.py` and `test_targeted_edit.py` for this pack's own copies of `diff_drawio.py`, `edit_drawio.py` and `check_visual.py`, and `test_operation_routing.py` for the routing text. `--install-check` needs the APM command line.
 
 To check a single diagram, run the checker that ships with the shared `diagram-validation-and-evidence` skill:
 
@@ -95,7 +95,7 @@ To check a single diagram, run the checker that ships with the shared `diagram-v
 python google-cloud-expert-designer-pack/.apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py --strict <file.drawio>
 ```
 
-It checks the XML structure, IDs, parents and edges, and matches every AWS, Azure and Google Cloud icon against draw.io's catalog; `--strict` fails legacy and retired icons as well as unknown ones. `check_drawio.py --find "<product>"` prints the library style to copy. For icon proportions, spacing, fonts, routes, the layout mode and the communication matrix, run `check_visual.py` from the `drawio-visual-quality-and-preservation` skill the same way; it reads the file and never writes it. The build is deterministic and does not call Google Cloud, Draw.io, or modify external systems. Static validation does not prove visual legibility in a renderer, the topology of a live organization or project, IAM effectiveness, cost behavior, or production safety.
+It checks the XML structure, IDs, parents and edges, and matches every AWS, Azure and Google Cloud icon against draw.io's catalog; `--strict` fails legacy and retired icons as well as unknown ones. `check_drawio.py --find "<product or category>"` prints the library style to copy. The checker does not judge Google Cloud scope: a VPC network drawn inside a region or a subnet inside a zone is caught by the skills' rules and checklist and by review, not by a script. For icon proportions, spacing, fonts, routes, the layout mode and the communication matrix, run `check_visual.py` from the `drawio-visual-quality-and-preservation` skill the same way; it reads the file and never writes it. The build is deterministic and does not call Google Cloud, Draw.io, or modify external systems. Static validation does not prove visual legibility in a renderer, the topology of a live organization or project, IAM effectiveness, cost behavior, or production safety.
 
 ## Rendering prerequisite
 
