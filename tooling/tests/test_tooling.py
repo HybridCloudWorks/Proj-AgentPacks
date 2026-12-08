@@ -218,7 +218,8 @@ class RestructureTests(unittest.TestCase):
             files = {
                 "apm.yml": "name: demo-role\nversion: 1.0.0\ndescription: Demo role.\nlicense: MIT\ncanonical:\n  agent: x\nvendor_targets:\n  - claude-code\n",
                 ".apm/agents/demo-role.agent.md": "---\nname: demo-role\ndescription: Demo primary.\ntools: [read, edit, execute]\nuser-invocable: true\n---\n# Demo\n",
-                ".apm/agents/demo-reviewer.agent.md": "---\nname: demo-reviewer\ndescription: Read-only demo reviewer.\ntools: [read, search]\ndisallowedTools:\n  - Write\n  - Bash\nuser-invocable: false\n---\n# Review\n",
+                ".apm/agents/demo-reviewer.agent.md": ("---\nname: demo-reviewer\ndescription: Read-only demo reviewer.\ntools: [read, search]\n"
+                                                       "disallowedTools:\n  - Write\n  - Bash\nuser-invocable: false\n---\n# Review\n"),
                 ".apm/skills/demo-skill/SKILL.md": "---\nname: demo-skill\ndescription: Use when demonstrating.\n---\n# Demo skill\n",
                 "instructions/demo.instructions.md": "---\napplyTo: \"**\"\n---\n# Demo instructions\nAlways be concise and accurate in this demo.\n",
                 "prompts/run-demo.prompt.md": "# Run the demo\nDo it.\n",
