@@ -5,7 +5,11 @@ capabilities:
   source_code_extraction: azure-architecture-design
   icon_and_visual_language: azure-icons-and-visual-language
   xml_authoring: drawio-xml-authoring
+  targeted_xml_editing: drawio-xml-authoring
+  azure_xml_invariants: azure-xml-authoring
   layout_and_routing: drawio-layout-and-composition
+  layout_modes_and_visual_quality: drawio-visual-quality-and-preservation
+  communication_matrix: drawio-visual-quality-and-preservation
   architecture_patterns: azure-architecture-patterns
   export_and_render_review: drawio-render-export-and-review
   evidence_and_validation: diagram-validation-and-evidence

@@ -57,8 +57,8 @@ SUBNET_FRAME_LABEL = re.compile(r"(?i)^subnet\b")
 # Guidance whose icon-style wording must match what the shared tools print (review finding F4).
 GUIDANCE = [SKILLS / "azure-icons-and-visual-language" / "SKILL.md",
             SKILLS / "azure-icons-and-visual-language" / "references" / "azure-visual-rules.md",
-            SKILLS / "drawio-xml-authoring" / "SKILL.md",
-            SKILLS / "drawio-xml-authoring" / "references" / "xml-checklist.md",
+            SKILLS / "azure-xml-authoring" / "SKILL.md",
+            SKILLS / "azure-xml-authoring" / "references" / "azure-xml-checklist.md",
             ROOT / "README.md"]
 POINTS_REQUIRED = re.compile(r"(?i)\b(plus|followed by)\b[^.\n]{0,30}`points")
 

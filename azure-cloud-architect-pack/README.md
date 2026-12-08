@@ -4,7 +4,7 @@ Portable Agent/Skill package for the full Azure cloud-architecture lifecycle. Th
 
 ## What is in the pack
 
-- `apm.yml` and `.apm/`: the canonical source. One primary agent (`azure-cloud-architect`), eighteen Skills, the always-on `azure-cloud-architect-contract` instruction, and ten workflow prompts in `.apm/prompts/`. Every vendor file is generated from here.
+- `apm.yml` and `.apm/`: the canonical source. One primary agent (`azure-cloud-architect`), twenty Skills, the always-on `azure-cloud-architect-contract` instruction, and ten workflow prompts in `.apm/prompts/`. Every vendor file is generated from here.
 - `examples/`: six worked walkthroughs, each ending with a completion report in the contract's format. `iac-deployment-review-blocked.md` shows a blocked outcome and `architecture-diagram-workflow.md` an unverified one.
 - `templates/`: `handoff/` holds `REQ.md`, `TOPOLOGY.json`, `CONSTRAINTS.json` and `ADR.md`, the four handoff artifacts under the names the optional hook checks; plus `completion-report.md` and `evidence-register.md`.
 - `docs/`: design decisions, source traceability, and the prompt inventory with the Skill-to-prompt map.

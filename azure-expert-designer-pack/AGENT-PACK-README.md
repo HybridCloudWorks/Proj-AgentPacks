@@ -1,4 +1,4 @@
-# azure-expert-designer 1.7.0: artifact catalog
+# azure-expert-designer 1.8.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
@@ -19,6 +19,8 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | SKILL.md | Canonical skill: Model common Azure architecture patterns such as private networking, AKS, serverless, analytics, CI/CD, landing zones, hybrid connectivity, and multi-region designs without misleading flows. | .apm/skills/azure-architecture-patterns/SKILL.md |
 | azure-visual-rules.md | Canonical skill | .apm/skills/azure-icons-and-visual-language/references/azure-visual-rules.md |
 | SKILL.md | Canonical skill: Apply Microsoft's Azure architecture icons from draw.io's current Azure library (azure2), product labels, boundary styles, typography, and visual conventions without distorting service meaning or implying false isolation. | .apm/skills/azure-icons-and-visual-language/SKILL.md |
+| azure-xml-checklist.md | Canonical skill | .apm/skills/azure-xml-authoring/references/azure-xml-checklist.md |
+| SKILL.md | Canonical skill: Apply the Azure rules to Draw.io XML that is written or edited by hand: current azure2 image paths in the palette's full style, no legacy Azure stencils, real containment that follows the network, labelled orthogonal edges. Use with drawio-xml-authoring when writing, editing, repairing or reviewing the XML of an Azure diagram. | .apm/skills/azure-xml-authoring/SKILL.md |
 | change-manifest.md | Canonical skill | .apm/skills/diagram-validation-and-evidence/references/change-manifest.md |
 | provider-checks.md | Canonical skill | .apm/skills/diagram-validation-and-evidence/references/provider-checks.md |
 | check_drawio.py | Canonical skill | .apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py |
@@ -32,8 +34,15 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | SKILL.md | Canonical skill: Compose Azure diagrams with deterministic spacing, hierarchy, orthogonal routing, readable labels, and clear flow direction across dense architecture views. | .apm/skills/drawio-layout-and-composition/SKILL.md |
 | export-cli.md | Canonical skill | .apm/skills/drawio-render-export-and-review/references/export-cli.md |
 | SKILL.md | Canonical skill: Export Draw.io diagrams through the installed Draw.io Desktop command line and review the rendered output for AWS, Azure, Google Cloud, or mixed diagrams: icons that failed to draw, labels, edges, boundaries and legibility. Use when exporting a diagram to PNG, SVG, PDF or JPG, inspecting a render, or troubleshooting an output that does not look right. | .apm/skills/drawio-render-export-and-review/SKILL.md |
-| xml-checklist.md | Canonical skill | .apm/skills/drawio-xml-authoring/references/xml-checklist.md |
-| SKILL.md | Canonical skill: Author and repair reviewable uncompressed Draw.io XML with safe IDs, explicit containment, Azure2 image paths, valid edges, and no hidden structural defects. | .apm/skills/drawio-xml-authoring/SKILL.md |
+| communication-matrix.md | Canonical skill | .apm/skills/drawio-visual-quality-and-preservation/references/communication-matrix.md |
+| layout-modes.md | Canonical skill | .apm/skills/drawio-visual-quality-and-preservation/references/layout-modes.md |
+| visual-corrections.md | Canonical skill | .apm/skills/drawio-visual-quality-and-preservation/references/visual-corrections.md |
+| check_visual.py | Canonical skill | .apm/skills/drawio-visual-quality-and-preservation/scripts/check_visual.py |
+| SKILL.md | Canonical skill: Judge and correct how a Draw.io architecture diagram looks, for any provider, without redrawing it: choose the COMPACT, STANDARD or DETAILED layout mode, check icon proportions, spacing, alignment, connector routing, protocol labels, legends and the communication matrix, and fix each finding as a targeted edit. Use when choosing how dense a diagram should be, reviewing or improving the appearance of a diagram, correcting an icon, a label or a route, or producing a communication matrix. | .apm/skills/drawio-visual-quality-and-preservation/SKILL.md |
+| edit-operations.md | Canonical skill | .apm/skills/drawio-xml-authoring/references/edit-operations.md |
+| xml-structure.md | Canonical skill | .apm/skills/drawio-xml-authoring/references/xml-structure.md |
+| edit_drawio.py | Canonical skill | .apm/skills/drawio-xml-authoring/scripts/edit_drawio.py |
+| SKILL.md | Canonical skill: Write and edit native Draw.io XML for any provider: the file structure, stable cell IDs, and targeted edits that change one cell and leave every other byte of an existing diagram alone, with connectors, waypoints, parents, pages and layers preserved. Use when writing Draw.io XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect. | .apm/skills/drawio-xml-authoring/SKILL.md |
 | apm.yml | APM manifest: name, version, targets. | apm.yml |
 | capability-map.yml | Vendor compatibility metadata | compatibility/capability-map.yml |
 | compatibility-matrix.yml | Vendor compatibility metadata | compatibility/compatibility-matrix.yml |
@@ -67,15 +76,16 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | skill-coverage.yml | Local test or recorded evidence | tests/skill-coverage.yml |
 | test_drawio_assets.py | Local test or recorded evidence | tests/test_drawio_assets.py |
 | test_incremental_edit.py | Local test or recorded evidence | tests/test_incremental_edit.py |
+| test_targeted_edit.py | Local test or recorded evidence | tests/test_targeted_edit.py |
 | trigger-cases.yml | Local test or recorded evidence | tests/trigger-cases.yml |
 | VALIDATION_REPORT.md | Executed checks and what remains unverified. | VALIDATION_REPORT.md |
 
 ## Build outputs (dist/, not committed)
 
-- copilot-azure-expert-designer.zip: 31 files generated by `apm install --target copilot`
-- claude-azure-expert-designer.zip: 31 files generated by `apm install --target claude`
-- codex-azure-expert-designer.zip: 21 files generated by `apm install --target codex`
-- kiro-azure-expert-designer.zip: 31 files generated by `apm install --target kiro`
-- gemini-azure-expert-designer.zip: 29 files generated by `apm install --target gemini`
-- agent-skills-azure-expert-designer.zip: 20 files generated by `apm install --target agent-skills`
+- copilot-azure-expert-designer.zip: 40 files generated by `apm install --target copilot`
+- claude-azure-expert-designer.zip: 40 files generated by `apm install --target claude`
+- codex-azure-expert-designer.zip: 30 files generated by `apm install --target codex`
+- kiro-azure-expert-designer.zip: 40 files generated by `apm install --target kiro`
+- gemini-azure-expert-designer.zip: 38 files generated by `apm install --target gemini`
+- agent-skills-azure-expert-designer.zip: 29 files generated by `apm install --target agent-skills`
 - azure-expert-designer-canonical.zip, azure-expert-designer-prompt.zip, azure-expert-designer-validation.zip, azure-expert-designer-skills.zip, azure-expert-designer-full-pack.zip, SHA256SUMS.txt

@@ -1,6 +1,6 @@
 # Worked example: active/active booking API across two regions
 
-Prompt: `model-azure-architecture-pattern.prompt.md`. Skills: `azure-architecture-patterns`, `azure-architecture-design`, `drawio-layout-and-composition`, `azure-icons-and-visual-language`, `drawio-core-generation`, `drawio-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
+Prompt: `model-azure-architecture-pattern.prompt.md`. Skills: `azure-architecture-patterns`, `azure-architecture-design`, `drawio-layout-and-composition`, `azure-icons-and-visual-language`, `drawio-core-generation`, `drawio-xml-authoring`, `azure-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
 
 Fictional scenario. Names, paths and tool output are illustrative.
 

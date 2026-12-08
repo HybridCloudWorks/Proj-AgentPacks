@@ -46,7 +46,7 @@ Read [references/azure-visual-rules.md](references/azure-visual-rules.md) for th
 
 In an UPDATE or REPAIR, as `drawio-core-generation` defines them, icon and style work is bounded by the approved change manifest.
 
-- An added cell, and a cell whose icon the request corrects, takes its full style from the current library as above.
+- An added cell, and a cell whose icon the request corrects, takes its full style from the current library as above. Correct an icon in an existing diagram as `drawio-visual-quality-and-preservation` describes and with the editor of `drawio-xml-authoring`: the cell keeps its ID, label, position and edges.
 - A cell the manifest does not name keeps its style exactly, including a legacy, superseded or recoloured icon and a hand-typed boundary style. Report it as a finding the diagram already had; do not modernize it.
 - Replacing legacy icons across a diagram is its own request, with every affected cell named in the manifest.
 - `diff_drawio.py` in `diagram-validation-and-evidence` compares the result with the original and fails on any change the manifest does not cover.

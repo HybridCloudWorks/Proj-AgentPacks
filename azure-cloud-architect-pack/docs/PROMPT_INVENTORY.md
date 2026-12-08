@@ -13,7 +13,7 @@ Ten workflow prompts live in `.apm/prompts/`. Each targets the `azure-cloud-arch
 | estimate-azure-cost.prompt.md | Cost model and FinOps controls | azure-cost-sustainability-and-finops, azure-docs-mcp-and-evidence, azure-workload-and-service-selection, azure-well-architected-and-frameworks | Assumption-based cost model, budget and tag design, optimization options with trade-offs |
 | verify-azure-evidence.prompt.md | Evidence check of drift-prone facts | azure-docs-mcp-and-evidence, azure-architecture-handoff-and-adr | Evidence register, changed decisions and constraints |
 | troubleshoot-azure-issue.prompt.md | Deployment, access, network or runtime diagnosis | azure-operations-observability-and-troubleshooting, azure-deployment-and-lifecycle, azure-security-identity-and-compliance, azure-networking-hybrid-and-edge, azure-docs-mcp-and-evidence, azure-architecture-handoff-and-adr | Confirmed cause or open hypotheses, partial-change assessment, proposed fix with approvals, prevention |
-| create-azure-architecture-diagram.prompt.md | Draw.io diagram from an approved topology | azure-architecture-visualization, drawio-core-generation, drawio-render-export-and-review, diagram-validation-and-evidence | `.drawio` file, export if rendered, reconciliation table, separate structural, semantic and visual results |
+| create-azure-architecture-diagram.prompt.md | Draw.io diagram from an approved topology | azure-architecture-visualization, drawio-core-generation, drawio-xml-authoring, drawio-visual-quality-and-preservation, drawio-render-export-and-review, diagram-validation-and-evidence | `.drawio` file, export if rendered, reconciliation table, separate structural, semantic and visual results |
 
 ## Skill coverage
 
@@ -39,6 +39,8 @@ Every shipped Skill is applied by at least one prompt.
 | diagram-validation-and-evidence | create-azure-architecture-diagram.prompt.md | none |
 | drawio-core-generation | create-azure-architecture-diagram.prompt.md | none |
 | drawio-render-export-and-review | create-azure-architecture-diagram.prompt.md | none |
+| drawio-visual-quality-and-preservation | create-azure-architecture-diagram.prompt.md | none |
+| drawio-xml-authoring | create-azure-architecture-diagram.prompt.md | none |
 
 ## Worked examples
 

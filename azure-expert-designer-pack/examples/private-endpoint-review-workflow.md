@@ -1,6 +1,6 @@
 # Worked example: reviewing a private endpoint diagram
 
-Prompt: `review-azure-diagram.prompt.md`. Skills: `diagram-validation-and-evidence`, `drawio-core-generation`, `drawio-xml-authoring`, `azure-architecture-design`, `azure-architecture-patterns`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-render-export-and-review`.
+Prompt: `review-azure-diagram.prompt.md`. Skills: `diagram-validation-and-evidence`, `drawio-core-generation`, `drawio-xml-authoring`, `azure-xml-authoring`, `azure-architecture-design`, `azure-architecture-patterns`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-render-export-and-review`.
 
 Fictional scenario. Names, paths and tool output are illustrative.
 
@@ -44,7 +44,7 @@ warnings: 0
 result: FAIL
 ```
 
-The file has 41 cells and unique IDs, and every reference resolves. The one error is the legacy stencil (F5). For what the checker does not decide, the agent used the `drawio-core-generation` output contract and the `drawio-xml-authoring` checklist.
+The file has 41 cells and unique IDs, and every reference resolves. The one error is the legacy stencil (F5). For what the checker does not decide, the agent used the `drawio-core-generation` output contract and the `azure-xml-authoring` checklist (`references/azure-xml-checklist.md`).
 
 **Semantic.** The agent compared the diagram with the Bicep facts above, using the scope rules in `diagram-validation-and-evidence`'s `references/provider-checks.md` and `azure-architecture-design` for boundaries, and `azure-architecture-patterns` for the private endpoint pattern.
 

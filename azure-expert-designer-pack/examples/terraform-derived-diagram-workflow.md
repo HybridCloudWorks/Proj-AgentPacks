@@ -1,6 +1,6 @@
 # Worked example: AKS platform diagram derived from Terraform
 
-Prompt: `derive-diagram-from-infrastructure.prompt.md`. Skills: `azure-architecture-design`, `azure-architecture-patterns`, `drawio-core-generation`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `diagram-validation-and-evidence`.
+Prompt: `derive-diagram-from-infrastructure.prompt.md`. Skills: `azure-architecture-design`, `azure-architecture-patterns`, `drawio-core-generation`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `azure-xml-authoring`, `diagram-validation-and-evidence`.
 
 Fictional scenario. Names, paths and tool output are illustrative. The outcome is partly unverified: the diagram is structurally valid, but there was no renderer and no live evidence.
 

@@ -3,9 +3,9 @@
 Pack: azure-expert-designer 1.8.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
-Status: FAIL
+Status: PASS
 
-Checks: 130  Passed: 128  Failed: 1  Skipped: 1
+Checks: 137  Passed: 137  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -13,7 +13,7 @@ Checks: 130  Passed: 128  Failed: 1  Skipped: 1
 
 ## Failed checks
 
-- pack unit tests (python -m unittest discover -s tests): FAILED (failures=1)
+- None
 
 ## Not established
 
@@ -156,6 +156,13 @@ Checks: 130  Passed: 128  Failed: 1  Skipped: 1
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
-| executable | pack unit tests (python -m unittest discover -s tests) | FAIL | FAILED (failures=1) |
+| executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install into a scratch project | skipped | run with --install-check |
+| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
+| executable | copilot: 1 agents generated | pass | found 1 |
+| executable | claude: 1 agents generated | pass | found 1 |
+| executable | codex: 1 agents generated | pass | found 1 |
+| executable | kiro: 1 agents generated | pass | found 1 |
+| executable | no hook files generated | pass |  |
+| executable | claude: instructions generated as rules | pass | found 1 |
+| executable | generated vendor files reference only installed things | pass |  |

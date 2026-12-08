@@ -1,6 +1,12 @@
 # Azure Expert Designer Pack
 
-Portable Agent/Skill package for producing correct Azure architecture diagrams in Draw.io. The canonical source uses a thin routing Agent and eight focused Skills so generic Draw.io mechanics, Azure semantics, layout, XML, templates, rendering, and evidence are loaded only when relevant.
+Portable Agent/Skill package for producing correct Azure architecture diagrams in Draw.io. The canonical source uses a thin routing Agent and ten focused Skills so generic Draw.io mechanics, Azure semantics, layout, XML, visual quality, templates, rendering, and evidence are loaded only when relevant.
+
+## Skills
+
+Five Skills are this pack's own and carry the Azure rules: `azure-architecture-design`, `azure-architecture-patterns`, `azure-icons-and-visual-language`, `azure-xml-authoring` (the Azure XML invariants and `references/azure-xml-checklist.md`) and `drawio-layout-and-composition` (spacing, routing and the Azure values for each layout mode).
+
+Five are the shared, provider-neutral Draw.io foundation, identical in every pack that ships them: `drawio-core-generation` (operations and the change manifest), `drawio-xml-authoring` (file structure, stable IDs and the targeted editor `scripts/edit_drawio.py`, which changes the named cells of an existing diagram and leaves every other byte alone), `drawio-visual-quality-and-preservation` (the COMPACT, STANDARD and DETAILED layout modes, the static visual check `scripts/check_visual.py`, in-place visual corrections and the communication matrix), `diagram-validation-and-evidence` (the checker, the icon catalog and the semantic diff) and `drawio-render-export-and-review`.
 
 ## Primary downloads
 

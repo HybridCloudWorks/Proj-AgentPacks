@@ -16,3 +16,5 @@ capabilities:
   handoff_and_adrs: azure-architecture-handoff-and-adr
   visualization: azure-architecture-visualization
   diagram_mechanics: drawio-core-generation
+  diagram_targeted_editing: drawio-xml-authoring
+  diagram_layout_modes_and_visual_quality: drawio-visual-quality-and-preservation

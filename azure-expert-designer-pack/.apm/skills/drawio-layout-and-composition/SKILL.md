@@ -15,6 +15,25 @@ Use this Skill for diagram layout, reflow, edge routing, visual hierarchy, or re
 - Place global ingress outside regional frames and regional resources inside the appropriate region. Use 28 px numbered badges plus a right-side legend when seven or more primary services need explanation.
 - Size icons by `azure-icons-and-visual-language`: 48 px on the longest side with `aspect=fixed`, 24 px for scope icons in frame corners. Do not add `whiteSpace=wrap` to an icon style; break a long label with `<br>`.
 
+## Layout modes
+
+`drawio-visual-quality-and-preservation` defines the COMPACT, STANDARD and DETAILED layout modes and chooses one (`scripts/check_visual.py --select-mode`); its `references/layout-modes.md` holds the limits every provider stays inside. These are the Azure values for each mode. Every rule in this Skill applies in every mode; a mode only sets how much one page shows and how it is annotated.
+
+| | COMPACT | STANDARD | DETAILED |
+|---|---|---|---|
+| Azure icons on a page | up to 12 | up to 25 | up to 40 |
+| Icon size | 48 px on the longest side, 24 px for scope icons | the same | the same |
+| Slot spacing | about 220 px horizontally and 160 px vertically | the layout defaults above: about 180 px and 120 px, or 220 px and 160 px for 13 or more services | about 220 px horizontally and 160 px vertically always, because every flow carries a label |
+| Smallest font | 12 | 10 | 10 |
+| Edge labels | kept short; protocol or transport detail only where the meaning is not obvious | the main flows say what crosses them | every flow says what crosses it |
+| Legend | when two or more line styles are used, and for numbered badges | the same | always |
+| Communication matrix | no | on request | required from eight flows, named in the diagram and delivered beside it |
+
+- The icon size is identical in every mode. A page over its mode's icon budget is split into views or moved to the next mode with the user's agreement; icons and fonts are never scaled down to fit.
+- The 30 px inside real boundaries, the 10 px grid and the edge rules below hold in every mode. Two icons are never closer than 20 px.
+- Write a protocol or a port on an edge only when the requirement, the infrastructure code or the user states it. Otherwise the label says what is known, for example "Private Link" or "replication", and the communication matrix says `not stated`.
+- Record the mode of a new diagram as `layoutMode` on the `object` that wraps its title or legend cell, as `drawio-visual-quality-and-preservation` describes. An existing diagram keeps its mode: these values are for a new diagram and for the cells a reflow names.
+
 ## Edges
 
 Use orthogonal edges with clear entry and exit points. Route around boundaries and containers with waypoints; keep roughly 20 px of straight clearance from unrelated shapes. Avoid crossings, overlapping labels, parallel ambiguity, and arrows that enter a service from the wrong side. Use distinct styles for synchronous calls, asynchronous messages, replication, and control-plane relationships.

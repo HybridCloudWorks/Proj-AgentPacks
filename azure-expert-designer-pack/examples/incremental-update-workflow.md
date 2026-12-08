@@ -1,6 +1,6 @@
 # Worked example: correcting one icon and one label without redrawing the diagram
 
-Prompt: `update-azure-diagram.prompt.md`. Skills: `drawio-core-generation`, `azure-architecture-design`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
+Prompt: `update-azure-diagram.prompt.md`. Skills: `drawio-core-generation`, `azure-architecture-design`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `azure-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
 
 Fictional scenario. The file is a copy of this pack's `templates/azure-diagram-skeleton.drawio` saved as `orders.drawio`. The command output below was produced on 2026-12-08 by this pack's own `diff_drawio.py` and `check_drawio.py`, with Python 3.14. The output blocks are abridged to the lines discussed.
 
@@ -71,7 +71,7 @@ result: PASS: the edit may begin
 
 ## 4. Edit and comparison
 
-`drawio-xml-authoring`: three attributes changed on `paas_target` and its geometry, and one on `edge_workload_pe`. No other line of the file changed.
+`drawio-xml-authoring`: three attributes changed on `paas_target` and its geometry, and one on `edge_workload_pe`. No other line of the file changed. This run made the change by hand; the same change is now made with that skill's editor, `scripts/edit_drawio.py`, which rewrites only the named cells and runs this comparison itself.
 
 ```text
 > python scripts/diff_drawio.py orders.drawio orders.updated.drawio --manifest orders.manifest.json

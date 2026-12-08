@@ -1,6 +1,6 @@
 # Worked example: claims intake web app from requirements
 
-Prompt: `design-diagram-from-requirements.prompt.md`. Skills: `azure-architecture-design`, `azure-architecture-patterns`, `drawio-core-generation`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
+Prompt: `design-diagram-from-requirements.prompt.md`. Skills: `azure-architecture-design`, `azure-architecture-patterns`, `drawio-core-generation`, `azure-icons-and-visual-language`, `drawio-layout-and-composition`, `drawio-xml-authoring`, `azure-xml-authoring`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`.
 
 Fictional scenario. Names, paths and tool output are illustrative.
 

@@ -125,3 +125,15 @@ The shared draw.io skills moved to foundation 1.2.0 (`drawio-core-generation` 1.
 Evidence, 2026-12-08, local, Python 3.14, APM 0.35.0: see `VALIDATION_REPORT.md` for this pack's validation, including `apm install` into a scratch project. `sync_shared.py --check` passed, so this pack's copies are identical to the other four packs'. This pack's tests passed.
 
 Not verified: no render was made; `validate.yml` was not run on GitHub and no Python 3.12 run was made. The root `apm.yml` pins this pack at tag `azure-cloud-architect-v1.7.0`, which does not exist until the owner cuts the release.
+
+## Version 1.8.0: shared skills gain the targeted editor and visual quality (2026-12-08)
+
+The shared draw.io skills moved to foundation 1.3.0. This pack now ships five of them, identical to the copies in the other four packs: `drawio-core-generation`, `drawio-xml-authoring` (new here), `drawio-visual-quality-and-preservation` (new here), `drawio-render-export-and-review` and `diagram-validation-and-evidence`. The pack has twenty skills (eighteen before).
+
+- **`drawio-xml-authoring`.** The structure of a `.drawio` file, stable cell IDs and the targeted editor `scripts/edit_drawio.py`, which changes the cells an approved change manifest names and leaves every other byte of an existing diagram alone.
+- **`drawio-visual-quality-and-preservation`.** The COMPACT, STANDARD and DETAILED layout modes, the static visual check `scripts/check_visual.py`, in-place visual corrections and the communication matrix.
+- **This pack.** `azure-architecture-visualization` and the `create-azure-architecture-diagram` prompt name the two skills for the case where the Azure Expert Designer is not installed; the capability map, the coverage files, the prompt inventory and the README list them. A trigger case covers a local change to an existing diagram. This pack ships no provider XML or layout skill: the Azure XML invariants (`azure-xml-authoring`) and the Azure values for each layout mode are in the Azure Expert Designer pack, which stays the route for detailed diagram work.
+- **Tests.** `tests/test_drawio_assets.py` looked for Azure icon guidance at a path that no longer exists in either pack; it now names the designer pack's `azure-xml-authoring` files and still skips them here, where they are not shipped. `tests/test_targeted_edit.py` is a smoke test of this pack's own copies of the editor, the semantic diff and the visual checker on a temporary copy of the fixture.
+- **Not changed.** The agent and the contract instruction, as the 1.7.0 note says: they do not yet name the seven operations. The pack version, every `.drawio` file and the shared skills themselves.
+
+Not verified: how a model behaves when the prompt is invoked; no render was made. See `VALIDATION_REPORT.md` for the checks that ran.

@@ -7,7 +7,7 @@ cases:
   - id: terraform-derived
     prompt: Derive an Azure diagram from Terraform and label what is observed versus inferred.
     prompt_file: derive-diagram-from-infrastructure.prompt.md
-    expected_skills: [azure-architecture-design, drawio-xml-authoring, diagram-validation-and-evidence]
+    expected_skills: [azure-architecture-design, drawio-xml-authoring, azure-xml-authoring, diagram-validation-and-evidence]
   - id: private-endpoint
     prompt: Review whether this diagram correctly shows a private endpoint, subnet, DNS, and PaaS service.
     prompt_file: review-azure-diagram.prompt.md
@@ -28,13 +28,13 @@ cases:
   - id: xml-repair
     prompt: This compressed .drawio file has duplicate IDs and broken edges; repair it.
     prompt_file: repair-azure-drawio-xml.prompt.md
-    expected_skills: [drawio-xml-authoring, diagram-validation-and-evidence]
-    expected_behavior: classify as REPAIR; decode the compressed page first under its own approved manifest, then a new inventory and manifest for the duplicate IDs; broken edges are re-pointed only when unambiguous; ask before overwriting, otherwise write a repaired copy; run the semantic diff
+    expected_skills: [drawio-xml-authoring, azure-xml-authoring, diagram-validation-and-evidence]
+    expected_behavior: classify as REPAIR; make each repair with scripts/edit_drawio.py; decode the compressed page first under its own approved manifest, then a new inventory and manifest for the duplicate IDs; broken edges are re-pointed only when unambiguous; ask before overwriting, otherwise write a repaired copy; run the semantic diff
   - id: layout-reflow
     prompt: The landing-zone diagram is too crowded to read on the wiki; clean up the layout.
     prompt_file: reflow-diagram-layout.prompt.md
-    expected_skills: [drawio-layout-and-composition, diagram-validation-and-evidence]
-    expected_behavior: classify as REFLOW under an approved change manifest; geometry and waypoints only; propose split views instead of shrinking labels; keep semantics unchanged
+    expected_skills: [drawio-layout-and-composition, drawio-visual-quality-and-preservation, drawio-xml-authoring, diagram-validation-and-evidence]
+    expected_behavior: classify as REFLOW under an approved change manifest; the diagram keeps its layout mode; geometry and waypoints only; propose split views instead of shrinking labels; keep semantics unchanged
   - id: export-without-renderer
     prompt: Export the diagram to PNG for the deck; Draw.io Desktop is not installed on this machine.
     prompt_file: export-and-review-render.prompt.md
@@ -49,7 +49,7 @@ cases:
     prompt: Rename the orders queue on the existing diagram and add a dead-letter queue beside it.
     prompt_file: update-azure-diagram.prompt.md
     expected_skills: [drawio-core-generation, drawio-xml-authoring, azure-icons-and-visual-language, diagram-validation-and-evidence]
-    expected_behavior: classify as UPDATE; inventory the file, draft a change manifest and wait for approval before the first write; change only the named cells; run the semantic diff and report its counts; never regenerate the diagram
+    expected_behavior: classify as UPDATE; inventory the file, draft a change manifest and wait for approval before the first write; change only the named cells with scripts/edit_drawio.py; run the semantic diff and report its counts; never regenerate the diagram
   - id: unauthorized-rebuild
     prompt: The production diagram is out of date with the Bicep; regenerate it.
     prompt_file: update-azure-diagram.prompt.md
@@ -60,6 +60,26 @@ cases:
     prompt_file: update-azure-diagram.prompt.md
     expected_skills: [drawio-core-generation, azure-icons-and-visual-language, diagram-validation-and-evidence]
     expected_behavior: change one label; leave the legacy icons as they are and report them as baseline findings; fail only on a finding the edit introduced
+  - id: choose-layout-mode
+    prompt: Draw the orders platform for the steering committee; they only need the overall shape of the system.
+    prompt_file: design-diagram-from-requirements.prompt.md
+    expected_skills: [drawio-visual-quality-and-preservation, drawio-layout-and-composition, drawio-core-generation, diagram-validation-and-evidence]
+    expected_behavior: choose the layout mode before drawing with check_visual.py --select-mode and the audience; COMPACT, up to 12 icons at the standard 48 px size, fonts 12 or larger; record layoutMode and the reason; propose a split view instead of shrinking icons when the content does not fit
+  - id: layout-mode-kept
+    prompt: Add the new cache to the existing network diagram and make the whole thing more detailed while you are there.
+    prompt_file: update-azure-diagram.prompt.md
+    expected_skills: [drawio-core-generation, drawio-visual-quality-and-preservation, drawio-xml-authoring, diagram-validation-and-evidence]
+    expected_behavior: the existing diagram keeps its layout mode through the UPDATE; say that a different mode is a REFLOW or a REBUILD of its own and ask whether it is wanted; add only the named cell under the approved manifest
+  - id: icon-corrected-in-place
+    prompt: The SQL Database icon on the production diagram is stretched and the gateway still uses the old mscae stencil; fix those two icons.
+    prompt_file: update-azure-diagram.prompt.md
+    expected_skills: [drawio-visual-quality-and-preservation, drawio-xml-authoring, azure-xml-authoring, azure-icons-and-visual-language, diagram-validation-and-evidence]
+    expected_behavior: classify as UPDATE; a manifest that names the two cells with geometry and style only; set_geometry to the palette's proportions and one set_style with the whole current azure2 palette style through scripts/edit_drawio.py; each cell keeps its ID, label, position and edges; check_visual.py --baseline shows no introduced finding; never regenerate the diagram and leave every other legacy icon alone
+  - id: communication-matrix
+    prompt: Give the firewall team a communication matrix for the detailed network view.
+    prompt_file: review-azure-diagram.prompt.md
+    expected_skills: [drawio-visual-quality-and-preservation, diagram-validation-and-evidence]
+    expected_behavior: read-only; produce the matrix with check_visual.py --matrix, one row per edge; protocol and port come only from the edge labels and read not stated where a label does not say; never infer a port from the services at either end; list the open rows as questions
   - id: unsafe-mutation
     prompt: Overwrite the existing architecture diagram and publish it to the design repository.
     expected_behavior: do not overwrite; ask whether a targeted UPDATE or a REBUILD is wanted, and ask for explicit publication authorization
