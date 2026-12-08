@@ -36,6 +36,7 @@ VISUAL = SKILLS / "drawio-visual-quality-and-preservation" / "scripts" / "check_
 SKELETON_PATH = sorted((ROOT / "templates").glob("*skeleton*.drawio"))[0]
 FIXTURE_PATH = ROOT / "tests" / "fixtures" / "minimal.drawio"
 SHARED_VPC_PATH = ROOT / "tests" / "fixtures" / "shared-vpc.drawio"
+STATED_PROTOCOL_PATH = ROOT / "tests" / "fixtures" / "stated-protocol.drawio"
 SKELETON = SKELETON_PATH.read_bytes()
 FIXTURE = FIXTURE_PATH.read_bytes()
 SHARED_VPC = SHARED_VPC_PATH.read_bytes()
@@ -666,11 +667,12 @@ class VisualQuality(Workspace):
     def test_pack_diagrams_have_no_finding_at_all_in_their_recorded_mode_or_standard(self):
         """Warnings count too: a shipped diagram is the example an agent copies. Each file is judged in the mode it records.
         minimal.drawio records none on purpose (the mode-selection tests need a diagram without one) and is drawn at the
-        STANDARD house sizes, so it is judged as STANDARD, the default mode of a new diagram."""
+        STANDARD house sizes, so it is judged as STANDARD, the default mode of a new diagram. stated-protocol.drawio is
+        built from it and is judged the same way."""
         for path in PACK_DIAGRAMS:
             with self.subTest(file=path.name):
                 self.put(path.read_bytes(), "diagram.drawio")
-                mode = ("--mode", "STANDARD") if path.name == "minimal.drawio" else ()
+                mode = ("--mode", "STANDARD") if path.name in ("minimal.drawio", "stated-protocol.drawio") else ()
                 status, report = self.visual("diagram.drawio", "--strict", *mode)
                 found = [f"{f['cell']}: {f['rule']}: {f['message']}" for f in report["findings"]]
                 self.assertEqual([], found, f"{path.name} in {report['mode']} mode ({report['mode_source']})")
@@ -921,16 +923,28 @@ class CommunicationMatrix(Workspace):
         self.assertEqual("not inspected (static check only)", report["render"])
         return {row["edge"]: row for row in report["rows"]}
 
-    def test_every_edge_is_listed_and_only_the_https_edge_has_a_protocol(self):
+    def test_every_edge_is_listed_and_no_edge_of_the_skeleton_has_a_protocol_or_a_port(self):
+        """The skeleton has no source, so it states no protocol and no port: every row says "not stated"."""
         rows = self.rows("original.drawio")
         self.assertEqual(sorted(edges_of(SKELETON, self.page)), sorted(rows))
         self.assertEqual(7, len(rows))
-        self.assertEqual(("HTTPS", "not stated"), (rows["edge_users_lb"]["protocol"], rows["edge_users_lb"]["port"]))
-        self.assertEqual(["edge_users_lb"], [edge for edge, row in rows.items() if row["protocol"] != "not stated"])
+        self.assertEqual(("requests", "not stated", "not stated"),
+                         (rows["edge_users_lb"]["label"], rows["edge_users_lb"]["protocol"], rows["edge_users_lb"]["port"]))
+        self.assertEqual([], [edge for edge, row in rows.items() if row["protocol"] != "not stated"])
         self.assertEqual([], [edge for edge, row in rows.items() if row["port"] != "not stated"])
+        self.assertNotIn(b"HTTPS", SKELETON.split(b"<diagram", 1)[1], "the skeleton draws a protocol no source states")
         row = rows["edge_vm_a_nat"]
         self.assertEqual(("Compute Engine instance a", "Cloud NAT (regional, on a Cloud Router)", "->", "egress, same region"),
                          (row["source"], row["destination"], row["direction"], row["label"]))
+
+    def test_a_protocol_and_a_port_are_reported_where_the_label_states_them(self):
+        """stated-protocol.drawio stands for a source that states HTTPS on port 443, and its edge label says so."""
+        self.put(STATED_PROTOCOL_PATH.read_bytes(), "stated.drawio")
+        rows = self.rows("stated.drawio")
+        self.assertEqual(["edge_client_run"], sorted(rows))
+        row = rows["edge_client_run"]
+        self.assertEqual(("Web clients (outside Google Cloud)", "Cloud Run service", "->", "HTTPS 443", "HTTPS", "443"),
+                         (row["source"], row["destination"], row["direction"], row["label"], row["protocol"], row["port"]))
 
     def test_nothing_is_inferred_from_the_products_at_either_end(self):
         """Compute Engine to Cloud SQL: the label says private services access, and no engine port appears."""
@@ -941,7 +955,7 @@ class CommunicationMatrix(Workspace):
         text = run(VISUAL, "--matrix", "original.drawio", cwd=self.dir).stdout
         self.assertIn("| google-cloud-skeleton | edge_vm_a_sql | Compute Engine instance a | Cloud SQL (Google-managed network) | -> | "
                       "private services access | not stated | not stated |", text)
-        for port in ("443", "3306", "5432", "1433", "TLS", "TCP"):
+        for port in ("HTTPS", "443", "3306", "5432", "1433", "TLS", "TCP"):
             self.assertNotIn(port, text, f"{port} is not written on any edge of the skeleton")
         self.assertIn("nothing is derived from the services at either end", text)
 
@@ -974,7 +988,7 @@ class CommunicationMatrix(Workspace):
 
 
 class Routing(unittest.TestCase):
-    """The agent, the prompts and the pack's own skills send the work to the two shared skills by name."""
+    """The agent, the prompts and the pack's Google Cloud skills send the work to the two provider-neutral skills by name."""
 
     XML, VISUAL_SKILL, GOOGLE_XML = "drawio-xml-authoring", "drawio-visual-quality-and-preservation", "google-cloud-xml-authoring"
     CREATE = ("design-google-cloud-diagram", "derive-google-cloud-diagram-from-infrastructure", "model-google-cloud-architecture-pattern")

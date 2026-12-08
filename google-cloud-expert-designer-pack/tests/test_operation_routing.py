@@ -43,9 +43,27 @@ READ_ONLY = ("REVIEW", "EXPORT")
 # The sentence in which each prompt names its own operation.
 DECLARES = {"CREATE": "is a CREATE", "UPDATE": "This is an UPDATE", "REPAIR": "This is a REPAIR", "REFLOW": "This is a REFLOW",
             "REVIEW": "This is a REVIEW", "EXPORT": "This is an EXPORT"}
+EDITOR = ROOT / ".apm" / "skills" / XML_SKILL / "scripts" / "edit_drawio.py"
+
+
+def editor_operations() -> tuple[str, ...]:
+    """The operation names the pack's own targeted editor accepts, read from its OPERATIONS registry without running it.
+
+    The list is taken from the editor so that an operation added to the editor is guarded here without a second edit.
+    """
+    for node in ast.parse(EDITOR.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "OPERATIONS" for target in node.targets):
+            return tuple(ast.literal_eval(node.value))
+    raise AssertionError(f"{EDITOR.name} no longer defines OPERATIONS; the read-only guard has no list to check")
+
+
 # Every edit of the targeted editor. A read-only prompt names none of them.
-EDIT_OPERATIONS = ("set_label", "set_style", "set_geometry", "set_waypoints", "set_parent", "set_id", "add_cell", "delete_cell",
-                   "set_endpoints", "move_cell", "decode_page", "add_root_cells")
+EDIT_OPERATIONS = editor_operations()
+
+
+def writes_named(text: str) -> list[str]:
+    """The editor and every one of its operations that a text names."""
+    return [write for write in ("edit_drawio.py", *EDIT_OPERATIONS) if write in text]
 EXPLICIT = re.compile(r"explicit(ly)? (rebuild )?authoriz")
 PERMITS_REGENERATION = re.compile(r"(?i)\b(may|can|should|must|free to) (regenerate|rebuild|redraw)\b")
 
@@ -189,10 +207,25 @@ class PromptRouting(unittest.TestCase):
             self.assertIn(needle, export)
         for name in prompts_of(*READ_ONLY):
             text = prompt(name)
-            for write in ("edit_drawio.py", *EDIT_OPERATIONS):
-                self.assertNotIn(write, text, f"{name} is read-only and must not name the write operation {write}")
+            self.assertEqual([], writes_named(text), f"{name} is read-only and must not name a write operation")
             self.assertNotRegex(text, r"(?i)\b(fix|correct|repair) (the|each|every|all|any) (finding|defect|error)s? (in|on) (the|that) ", name)
             self.assertRegex(text, r"separate (UPDATE|REFLOW)", f"{name} does not send a correction to its own operation")
+
+    def test_the_read_only_guard_knows_every_operation_the_editor_accepts(self):
+        """The guard list comes from the editor's own registry, so it cannot fall behind it. These six were once missing."""
+        for operation in ("delete_cell", "set_endpoints", "set_visibility", "rename_page", "add_page", "remove_page"):
+            self.assertIn(operation, EDIT_OPERATIONS)
+        self.assertEqual(len(EDIT_OPERATIONS), len(set(EDIT_OPERATIONS)))
+        self.assertGreaterEqual(len(EDIT_OPERATIONS), 16)
+        for operation in EDIT_OPERATIONS:
+            self.assertRegex(operation, r"^[a-z]+(_[a-z]+)+$")
+
+    def test_the_read_only_guard_fires_on_each_operation_when_a_read_only_prompt_names_it(self):
+        for name in prompts_of(*READ_ONLY):
+            text = prompt(name)
+            for write in ("edit_drawio.py", *EDIT_OPERATIONS):
+                with self.subTest(prompt=name, write=write):
+                    self.assertEqual([write], writes_named(f"{text}\nThen run `{write}` on the diagram.\n"))
 
     def test_rebuild_needs_explicit_authorization_wherever_it_is_mentioned(self):
         self.assertEqual([], sorted(path.name for path in PROMPTS.glob("*rebuild*")), "REBUILD has no prompt of its own")
@@ -366,9 +399,9 @@ class OnlyThisPacksNames(unittest.TestCase):
             if "/skills/" not in name:
                 continue
             if "/skills/drawio-" in name or "/skills/diagram-validation-and-evidence/" in name:
-                # The five shared skills are byte copies of shared-primitives and ship in six packs. Their text names the
-                # AWS and Azure provider skills as examples; that is prose, not a dependency, and it cannot change here
-                # without changing the other five packs. The pack-owned skills are held to the rule.
+                # The five provider-neutral Draw.io skills are owned by this pack and ship under the same names in five
+                # other packs. Their text names the AWS and Azure provider skills as examples beside this pack's own;
+                # that is prose, not a dependency. The Google Cloud skills are held to the rule.
                 continue
             with self.subTest(file=name):
                 lines =[f"line {n}: {m.group(0)}" for n, line in enumerate(text.splitlines(), start=1) for m in self.FOREIGN.finditer(line)]

@@ -181,7 +181,7 @@ result: PASS
 
 > python scripts/check_visual.py --matrix orders.updated.drawio
 | Page | Edge | Source | Destination | Direction | Label | Protocol | Port |
-| google-cloud-skeleton | edge_users_lb | Internet users | Cloud Load Balancing (global, external) | -> | HTTPS | HTTPS | not stated |
+| google-cloud-skeleton | edge_users_lb | Internet users | Cloud Load Balancing (global, external) | -> | requests | not stated | not stated |
 | google-cloud-skeleton | edge_vm_a_sql | Orders API instance a | Cloud SQL (Google-managed network) | -> | private services access | not stated | not stated |
 | google-cloud-skeleton | edge_vm_a_cache | Orders API instance a | Memorystore instance | -> | session cache | not stated | not stated |
 ```
@@ -230,7 +230,7 @@ Outcome: `orders.updated.drawio` written; `orders.drawio` unchanged.
 
 ### output_files
 
-- `orders.drawio`: the original, unchanged, the sha256 that `diff_drawio.py --inventory` prints it — observed.
+- `orders.drawio`: the original, unchanged. Its SHA-256 after the edit equals the one `diff_drawio.py --inventory` printed for it before the edit — observed.
 - `orders.updated.drawio`: the result — observed.
 - `orders.manifest.json`: the change manifest, approved by the user in the conversation on 2026-12-08 before the first write — observed.
 - `orders.edits.json`: the edits file — observed.

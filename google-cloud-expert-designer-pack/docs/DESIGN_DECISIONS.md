@@ -18,9 +18,11 @@ This pack and the Google Cloud Architect pack (`google-cloud-architect-pack`) ar
 
 The Agent contains only shared scope, evidence, safety, and routing. Generic Draw.io generation is separate from Google Cloud semantics so a diagram task does not load every Google Cloud pattern and icon rule. Each Google Cloud skill owns one thing: the model and its scope facts, patterns, icons and boundary styles, layout values, and the XML invariants.
 
-## The shared foundation ships as complete copies
+## The pack owns its provider-neutral Draw.io skills
 
-The pack consumes five shared, provider-neutral skills: `drawio-core-generation`, `drawio-xml-authoring`, `drawio-visual-quality-and-preservation`, `diagram-validation-and-evidence` and `drawio-render-export-and-review`. Each is a complete copy, synchronized from `shared-primitives/` at development time with `tooling/sync_shared.py` and recorded in `shared-primitives/consumers.json` and `shared-primitives/foundation.json` (foundation 1.3.0). Nothing is fetched or resolved at runtime: an installed pack has no dependency on the repository, on another pack or on the network. The copies are never edited in this pack; a change is made to the canonical copy and synchronized into every pack that ships it.
+The pack ships five provider-neutral skills beside its Google Cloud ones: `drawio-core-generation`, `drawio-xml-authoring`, `drawio-visual-quality-and-preservation`, `diagram-validation-and-evidence` and `drawio-render-export-and-review`. Each is a complete copy that this pack owns. Until 2026-12-08 the copies were synchronized from a central folder (the Draw.io foundation, last at 1.3.0); that folder's Draw.io content was retired on that date and the copies here, byte-identical to it at the time, became the source. A change to one of these skills is made in this pack, tested by this pack's tests and released with this pack's version. Nothing is fetched or resolved at runtime: an installed pack has no dependency on the repository, on another pack or on the network.
+
+The AWS and Azure designer packs and the three architect packs ship skills under the same five names. Every pack installs a skill into the same folder by name, so when two of these packs are installed together the later install replaces the earlier copy. That is harmless while the copies are identical, which `tooling/check_collisions.py --strict` checks in CI. A pack that changes its copy must either carry the same change in the others or rename its skill; the check fails until one of the two is done.
 
 The mechanics below come from those skills, and this pack states them without changing them:
 
@@ -92,7 +94,7 @@ XML parsing, the icon catalog check (`check_drawio.py`), edge-reference checks, 
 
 Prompts install as slash commands into one shared folder, so two packs that ship a prompt under the same name with different content silently replace one another's command. All eight of this pack's prompt names carry `google-cloud` inside the name, never as a prefix: `design-google-cloud-diagram`, `derive-google-cloud-diagram-from-infrastructure`, `model-google-cloud-architecture-pattern`, `update-google-cloud-diagram`, `review-google-cloud-diagram`, `repair-google-cloud-drawio-xml`, `reflow-google-cloud-diagram-layout` and `export-google-cloud-diagram`. None of them equals a prompt of the AWS or Azure designer packs or of the Google Cloud Architect pack, whose diagram prompt is `create-google-cloud-architecture-diagram`. The five Google Cloud skills are named `google-cloud-*` for the same reason; only the five shared skills use shared names, and those copies are identical.
 
-Evidence, 2026-12-08, local: `python tooling/check_collisions.py --strict` exited 0 and reported 0 collisions, and `python tooling/sync_shared.py --check` exited 0 with every shared copy identical, on the branch that holds this pack.
+Evidence, 2026-12-08, local: `python tooling/check_collisions.py --strict` exited 0 and reported 0 collisions, on the branch that holds this pack; it also reported the five provider-neutral skills as identical in the six packs that ship them.
 
 ## Workflows and prompts
 
@@ -123,5 +125,17 @@ Evidence, 2026-12-08, local: `python tooling/check_collisions.py --strict` exite
 
 - How a model behaves when the agent and the prompts are invoked. Tests cover helper code, the pack's `.drawio` files and the routing text only.
 - No render of the skeleton or the fixture is recorded in this log.
-- The external pages in `SOURCE_TRACEABILITY.md` were not fetched again while this log was written; the dates given are those the pack's shared references record.
+- The external pages in `SOURCE_TRACEABILITY.md` were not fetched again while this log was written; the dates given are those the pack's provider-neutral references record.
 - Release: the pack is released by a tag named `google-cloud-expert-designer-v1.0.0`, which only the repository owner creates.
+
+## Review closure corrections (2026-12-08)
+
+Changes made after the final independent review of this pack, before its first release:
+
+- **Read-only guard.** `tests/test_operation_routing.py` no longer keeps its own list of the editor's operations. It reads the `OPERATIONS` registry of this pack's `edit_drawio.py`, so the REVIEW and EXPORT prompts are checked against every operation the editor accepts, including `delete_cell`, `set_endpoints`, `set_visibility`, `rename_page`, `add_page` and `remove_page`. Two tests cover the registry and show the guard firing on each operation.
+- **No unsourced protocol.** The skeleton's first edge was labelled "HTTPS" with no source that states it. The label is now "requests", so every row of the skeleton's communication matrix reads `not stated` for protocol and port. The matrix test for a stated protocol moved to a new fixture, `tests/fixtures/stated-protocol.drawio`, whose comment says its source states HTTPS on port 443.
+- **Provider-neutral skills.** The sentence in the five provider-neutral skills that named only the AWS and Azure designer packs now names this pack too and says each pack owns its copy; `drawio-xml-authoring` names `google-cloud-xml-authoring` beside the AWS and Azure XML skills. The same sentence was corrected in the other five packs, so the copies stay identical.
+- **Examples.** The multi-region example states the location of a multi-region Spanner instance and of a dual-region or multi-region bucket as the architecture skill does. A broken sentence about the original's SHA-256 in the incremental-update example was rewritten, and its quoted matrix row follows the new skeleton label.
+- **Stated limit.** `README.md` says plainly that no script in this pack validates Google Cloud containment or Shared VPC ownership. No validation engine was added; `tests/test_google_cloud_scopes.py` is unchanged and still covers only the pack's own diagrams.
+
+Evidence, 2026-12-08, local, Python 3.14: the pack's tests ran 247 tests, all passing, and the skeleton and the new fixture were exported with Draw.io Desktop 32.8.0 and inspected. Not verified: the GitHub pipeline (it runs Python 3.12), and how a model behaves when the agent and prompts are invoked.

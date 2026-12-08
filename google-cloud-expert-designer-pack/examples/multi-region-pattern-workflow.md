@@ -76,7 +76,7 @@ Outcome: pattern diagram delivered as a designed reference.
 
 - Two regions, nearest-healthy routing over HTTPS, writes in either region, survival of a region outage, and reports kept in two regions (S1–S4) — observed.
 - The products and the single project named in the design note — observed.
-- Scope facts relied on, from this pack's skills: a global external Application Load Balancer is a global resource at project level; a Cloud Run service is regional; a multi-region Spanner instance or bucket belongs to the project and to no region — observed in the pack's skills, not re-checked against current documentation.
+- Scope facts relied on, from this pack's skills: a global external Application Load Balancer is a global resource at project level; a Cloud Run service is regional; a multi-region Spanner instance or a dual-region or multi-region bucket is a project resource whose location is its named multi-region configuration or location, which spans several regions, so it sits at project level and in no single region frame — observed in the pack's skills, not re-checked against current documentation.
 
 ### assumptions_and_design_decisions
 

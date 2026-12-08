@@ -34,7 +34,7 @@ Every task is one of seven operations: CREATE, UPDATE, REPAIR, REFLOW, REVIEW, E
 
 ## Skills
 
-Ten skills ship in `.apm/skills/`. Five are this pack's Google Cloud skills and five are the shared, provider-neutral Draw.io foundation that ships byte-identical in every diagram pack.
+Ten skills ship in `.apm/skills/`. Five are this pack's Google Cloud skills and five are provider-neutral Draw.io skills. The pack owns its copy of all ten: nothing is synchronized from a central folder, and a change to one is made here and released with this pack. Five other packs in this repository ship skills under the same five provider-neutral names; see `docs/DESIGN_DECISIONS.md` for what that means when two of them are installed together.
 
 | Skill | Kind | Owns |
 |---|---|---|
@@ -43,11 +43,11 @@ Ten skills ship in `.apm/skills/`. Five are this pack's Google Cloud skills and 
 | `google-cloud-icons-and-visual-language` | Google Cloud | the house style on top of draw.io's current Google Cloud icons, and the house boundary styles |
 | `google-cloud-layout-and-composition` | Google Cloud | spacing, hierarchy and routing, and the Google Cloud values of each layout mode |
 | `google-cloud-xml-authoring` | Google Cloud | the Google Cloud invariants of the cells written: containment, icon styles, edges |
-| `drawio-core-generation` | shared | the operation (CREATE, UPDATE, REPAIR, REFLOW, REVIEW, EXPORT, REBUILD) and the change manifest rule |
-| `drawio-xml-authoring` | shared | file structure, stable cell IDs and the targeted editor `scripts/edit_drawio.py`, which changes the named cells of an existing diagram and leaves every other byte alone |
-| `drawio-visual-quality-and-preservation` | shared | the COMPACT, STANDARD and DETAILED layout modes, the static visual check `scripts/check_visual.py`, targeted visual corrections and the communication matrix |
-| `diagram-validation-and-evidence` | shared | `check_drawio.py`, the icon catalog, and `diff_drawio.py` with the change manifest |
-| `drawio-render-export-and-review` | shared | export through Draw.io Desktop and review of the render |
+| `drawio-core-generation` | provider-neutral | the operation (CREATE, UPDATE, REPAIR, REFLOW, REVIEW, EXPORT, REBUILD) and the change manifest rule |
+| `drawio-xml-authoring` | provider-neutral | file structure, stable cell IDs and the targeted editor `scripts/edit_drawio.py`, which changes the named cells of an existing diagram and leaves every other byte alone |
+| `drawio-visual-quality-and-preservation` | provider-neutral | the COMPACT, STANDARD and DETAILED layout modes, the static visual check `scripts/check_visual.py`, targeted visual corrections and the communication matrix |
+| `diagram-validation-and-evidence` | provider-neutral | `check_drawio.py`, the icon catalog, and `diff_drawio.py` with the change manifest |
+| `drawio-render-export-and-review` | provider-neutral | export through Draw.io Desktop and review of the render |
 
 ## What the designer keeps true
 
@@ -89,13 +89,13 @@ python tooling/build_pack.py google-cloud-expert-designer-pack
 
 The validator writes `VALIDATION_REPORT.md` unless it is given `--no-report`. It also runs the pack's tests in `tests/`: `test_drawio_assets.py` for the skeleton and the test fixtures, `test_google_cloud_scopes.py` for the resource hierarchy, the global VPC network, regional subnets and Shared VPC ownership in the pack's own diagrams, `test_incremental_edit.py` and `test_targeted_edit.py` for this pack's own copies of `diff_drawio.py`, `edit_drawio.py` and `check_visual.py`, and `test_operation_routing.py` for the routing text. `--install-check` needs the APM command line.
 
-To check a single diagram, run the checker that ships with the shared `diagram-validation-and-evidence` skill:
+To check a single diagram, run the checker that ships with this pack's `diagram-validation-and-evidence` skill:
 
 ```text
 python google-cloud-expert-designer-pack/.apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py --strict <file.drawio>
 ```
 
-It checks the XML structure, IDs, parents and edges, and matches every AWS, Azure and Google Cloud icon against draw.io's catalog; `--strict` fails legacy and retired icons as well as unknown ones. `check_drawio.py --find "<product or category>"` prints the library style to copy. The checker does not judge Google Cloud scope: a VPC network drawn inside a region or a subnet inside a zone is caught by the skills' rules and checklist and by review, not by a script. For icon proportions, spacing, fonts, routes, the layout mode and the communication matrix, run `check_visual.py` from the `drawio-visual-quality-and-preservation` skill the same way; it reads the file and never writes it. The build is deterministic and does not call Google Cloud, Draw.io, or modify external systems. Static validation does not prove visual legibility in a renderer, the topology of a live organization or project, IAM effectiveness, cost behavior, or production safety.
+It checks the XML structure, IDs, parents and edges, and matches every AWS, Azure and Google Cloud icon against draw.io's catalog; `--strict` fails legacy and retired icons as well as unknown ones. `check_drawio.py --find "<product or category>"` prints the library style to copy. The checker does not judge Google Cloud scope, and neither does `check_visual.py` or `diff_drawio.py`. No script that ships in this pack validates Google Cloud containment: a VPC network drawn inside a region, a subnet inside a zone, a zone outside its region, a project nested in another project, or a Shared VPC diagram that draws a service project's resources inside the host project, or gives the VPC network to a service project, passes all three scripts. Shared VPC ownership in particular is carried only by frame parents, labels and labelled edges, which the scripts read as ordinary cells. These errors are caught by the skills' rules and checklist and by review. `tests/test_google_cloud_scopes.py` checks the rules, but only on the diagrams this pack ships; it is a development test, it is not installed, and it does not check a diagram you draw. For icon proportions, spacing, fonts, routes, the layout mode and the communication matrix, run `check_visual.py` from the `drawio-visual-quality-and-preservation` skill the same way; it reads the file and never writes it. The build is deterministic and does not call Google Cloud, Draw.io, or modify external systems. Static validation does not prove visual legibility in a renderer, the topology of a live organization or project, IAM effectiveness, cost behavior, or production safety.
 
 ## Rendering prerequisite
 

@@ -73,6 +73,7 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | minimal.drawio | Local test or recorded evidence | tests/fixtures/minimal.drawio |
 | resource-hierarchy.drawio | Local test or recorded evidence | tests/fixtures/resource-hierarchy.drawio |
 | shared-vpc.drawio | Local test or recorded evidence | tests/fixtures/shared-vpc.drawio |
+| stated-protocol.drawio | Local test or recorded evidence | tests/fixtures/stated-protocol.drawio |
 | report-contract.yml | Local test or recorded evidence | tests/report-contract.yml |
 | skill-coverage.yml | Local test or recorded evidence | tests/skill-coverage.yml |
 | test_drawio_assets.py | Local test or recorded evidence | tests/test_drawio_assets.py |

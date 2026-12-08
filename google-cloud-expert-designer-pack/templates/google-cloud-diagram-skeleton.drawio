@@ -5,8 +5,9 @@
     Balancer, a regional Cloud NAT gateway, Cloud SQL reached through private services access, an
     auxiliary-services frame, a step badge and a legend.
 
-    Every label here is a placeholder, edge labels included: replace HTTPS and the other edge labels with what
-    the requirement or the source states, and where it states no protocol or port, write none.
+    Every label here is a placeholder, edge labels included: replace each edge label with what the requirement
+    or the source states. No edge here names a protocol or a port, because the skeleton has no source that states
+    one; where your source states none either, write none, and the communication matrix reports "not stated".
 
     Conventions this skeleton encodes:
     * Every icon style is copied whole from draw.io's "Google Cloud Platform 2026" library (gcp3), as
@@ -115,7 +116,7 @@
         <mxCell id="badge_1" value="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#1A73E8;strokeColor=none;fontColor=#FFFFFF;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="120" y="460" width="28" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="edge_users_lb" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="actor_users" target="lb_external">
+        <mxCell id="edge_users_lb" value="requests" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="actor_users" target="lb_external">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="edge_lb_vm_a" value="to the backends" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="lb_external" target="vm_a">

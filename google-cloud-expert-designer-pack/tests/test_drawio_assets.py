@@ -168,7 +168,7 @@ def strict(path: Path) -> subprocess.CompletedProcess:
 
 class DrawioAssetTests(unittest.TestCase):
     def test_pack_ships_the_skeleton_and_the_fixtures(self):
-        self.assertEqual(["google-cloud-diagram-skeleton.drawio", "minimal.drawio", "resource-hierarchy.drawio", "shared-vpc.drawio"],
+        self.assertEqual(["google-cloud-diagram-skeleton.drawio", "minimal.drawio", "resource-hierarchy.drawio", "shared-vpc.drawio", "stated-protocol.drawio"],
                          sorted(path.name for path in DRAWIO))
         self.assertTrue(SKELETON.is_file())
 
@@ -312,7 +312,8 @@ class OfficialIcons(unittest.TestCase):
         counts: dict[str, int] = {}
         for path, _, _, _ in self.icons():
             counts[path.name] = counts.get(path.name, 0) + 1
-        self.assertEqual({"google-cloud-diagram-skeleton.drawio": 7, "minimal.drawio": 2, "resource-hierarchy.drawio": 5, "shared-vpc.drawio": 2},
+        self.assertEqual({"google-cloud-diagram-skeleton.drawio": 7, "minimal.drawio": 2, "resource-hierarchy.drawio": 5, "shared-vpc.drawio": 2,
+                          "stated-protocol.drawio": 1},
                          counts)
 
     def test_every_icon_is_a_current_gcp3_name_from_the_catalog(self):
