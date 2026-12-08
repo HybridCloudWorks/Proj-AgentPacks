@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import cast
 
 APM_FIELDS = {"$schema", "name", "version", "description", "author", "license", "homepage", "repository",
               "keywords", "target", "targets", "type", "scripts", "includes", "dependencies",
@@ -424,8 +425,7 @@ def executable(root: Path, rep: Report, info: dict[str, object], install_check: 
             if target in targets:
                 count = len([p for p in generated if folder in p.as_posix()])
                 rep.add("executable", f"{target}: {len(agent_names)} agents generated", count == len(agent_names), f"found {count}")
-        denied = info["denied"]
-        assert isinstance(denied, dict)
+        denied = cast("dict[str, str]", info["denied"])
         for name, want in denied.items() if "claude" in targets else []:
             installed = Path(tmp) / ".claude" / "agents" / f"{name}.md"
             kept = installed.is_file() and frontmatter(installed)[0].get("disallowedTools") == want
