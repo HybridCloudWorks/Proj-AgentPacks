@@ -1,0 +1,14 @@
+name: google-cloud-expert-designer
+version: 1.0.0
+description: Google Cloud architecture designer specializing in correct, reviewable Draw.io diagrams derived from requirements, Terraform, deployment configuration, and repository evidence.
+author: saulpatinojr
+license: MIT
+repository: https://github.com/saulpatinojr/Proj-Agent_Packs
+keywords: [google-cloud, gcp, designer, expert]
+targets:
+  - copilot
+  - claude
+  - codex
+  - kiro
+  - gemini
+  - agent-skills

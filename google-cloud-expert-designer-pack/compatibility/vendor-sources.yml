@@ -1,0 +1,33 @@
+upstream:
+  name: Agents365-ai/drawio-skill
+  url: https://github.com/Agents365-ai/drawio-skill
+  skill_path: skills/drawio-skill
+  role: generic Draw.io generation, import, layout, repair, validation, and export foundation
+official:
+  - name: Google Cloud icons
+    url: https://cloud.google.com/icons
+    role: authoritative source of the current core product and product category icons, the legacy icon download, and the product icon guide
+  - name: Google Cloud VPC documentation
+    url: https://cloud.google.com/vpc/docs/vpc
+    role: network scope facts (global VPC networks, regional subnets)
+  - name: Google Cloud Shared VPC documentation
+    url: https://cloud.google.com/vpc/docs/shared-vpc
+    role: host project and service project ownership
+  - name: Google Cloud resource hierarchy
+    url: https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy
+    role: organization, folder and project hierarchy
+icon_mapping:
+  mechanism: the icon catalog and preferences shipped in the diagram-validation-and-evidence skill, built from draw.io's own palettes
+  library: draw.io "Google Cloud Platform" current library (gcp3, shapes mxgraph.gcp3.*)
+  maintained_by: the draw.io project (jgraph/drawio); a copy of Google's icons, not a Google-maintained library
+community:
+  - name: VeslavG/google-cloud-new-icons-2025
+    url: https://github.com/VeslavG/google-cloud-new-icons-2025
+    role: community draw.io library of Google's 2025 icons; inspected as a cross-check of the 19 core and 26 category icon set
+    official: false
+    vendored: false
+    note: a personal community repository with no licence file when inspected on 2026-12-08; not maintained by Google; its images are not copied into this pack
+local_prerequisite:
+  name: Draw.io Desktop CLI
+  role: renderer-based export and visual validation
+  required_for: [rendered_visual_checks, png_export, svg_export, pdf_export]

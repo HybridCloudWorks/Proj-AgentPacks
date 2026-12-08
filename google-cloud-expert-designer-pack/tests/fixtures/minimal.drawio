@@ -1,0 +1,25 @@
+<mxfile host="drawio" compressed="false">
+  <diagram id="google-cloud-minimal" name="Page-1">
+    <mxGraphModel dx="827" dy="583" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="583" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="project" value="Project: example" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#1A73E8;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#1A73E8;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="480" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="region" value="Region: example (location only)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="project">
+          <mxGeometry x="20" y="40" width="440" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="bucket" value="Cloud Storage bucket" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.cloud_storage;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="region">
+          <mxGeometry x="80" y="80" width="47.91" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="run" value="Cloud Run service" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.cloudrun;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="region">
+          <mxGeometry x="310" y="80" width="48" height="47.75" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_bucket_run" value="Eventarc trigger on object finalize (async)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="bucket" target="run">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
