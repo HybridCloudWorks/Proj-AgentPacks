@@ -159,6 +159,22 @@
       "prompt": "create-google-cloud-architecture-diagram.prompt.md",
       "expected_output": "Checker results per provider with the catalog's draw.io version, boundary and semantic findings with evidence labels, and visual results taken only from a render.",
       "negative": "Static checks reported as visual validation, unknown icons ignored, or semantic checks passed without a source of truth."
+    },
+    {
+      "id": "drawio-xml-authoring",
+      "skill": "drawio-xml-authoring",
+      "agent": "google-cloud-architect",
+      "prompt": "create-google-cloud-architecture-diagram.prompt.md",
+      "expected_output": "An existing diagram changed by edit_drawio.py under the approved change manifest: only the named cells differ, every other byte is the original's, and the editor's semantic diff reports PASS.",
+      "negative": "An existing diagram regenerated or rewritten whole, a cell outside the manifest changed, an edit made before approval, or EDIT_NOT_APPLIED reported as a change."
+    },
+    {
+      "id": "drawio-visual-quality-and-preservation",
+      "skill": "drawio-visual-quality-and-preservation",
+      "agent": "google-cloud-architect",
+      "prompt": "create-google-cloud-architecture-diagram.prompt.md",
+      "expected_output": "The layout mode (COMPACT, STANDARD or DETAILED) with how it was chosen, static visual findings from check_visual.py, each correction as a targeted edit, and a communication matrix holding only sourced protocols and ports.",
+      "negative": "The mode of an existing diagram changed without a request, a protocol or port invented, a static pass reported as visual proof, or a finding fixed by redrawing the diagram."
     }
   ],
   "critical_guardrails": [

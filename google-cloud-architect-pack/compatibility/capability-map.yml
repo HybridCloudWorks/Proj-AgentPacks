@@ -54,7 +54,9 @@
     {"name": "gcp-estate-discovery", "trigger": "Facts are needed from a live Google Cloud environment.", "output": "Cited inventory, permission gaps and proposed Level 2 commands.", "prompt": "review-architecture"},
     {"name": "drawio-core-generation", "trigger": "An editable Draw.io diagram is created or substantially edited, for Google Cloud alone or with other providers.", "output": "Uncompressed .drawio file with current provider icons and correct boundary nesting.", "prompt": "create-google-cloud-architecture-diagram"},
     {"name": "drawio-render-export-and-review", "trigger": "A diagram is exported or its render is reviewed.", "output": "Exports at explicit paths and render findings.", "prompt": "create-google-cloud-architecture-diagram"},
-    {"name": "diagram-validation-and-evidence", "trigger": "A diagram is reviewed, audited or claimed to be correct.", "output": "Validation report with structural, icon, semantic and visual results and evidence labels.", "prompt": "create-google-cloud-architecture-diagram"}
+    {"name": "diagram-validation-and-evidence", "trigger": "A diagram is reviewed, audited or claimed to be correct.", "output": "Validation report with structural, icon, semantic and visual results and evidence labels.", "prompt": "create-google-cloud-architecture-diagram"},
+    {"name": "drawio-xml-authoring", "trigger": "Draw.io XML is written by hand, or cells of an existing diagram are changed, added, removed or repaired.", "output": "The existing file with only the manifest's cells changed and the editor's semantic-diff result.", "prompt": "create-google-cloud-architecture-diagram"},
+    {"name": "drawio-visual-quality-and-preservation", "trigger": "A diagram's density, appearance, routing, labels or communication matrix is chosen, reviewed or corrected.", "output": "Layout mode with its reason, static visual findings, targeted corrections and a communication matrix.", "prompt": "create-google-cloud-architecture-diagram"}
   ],
   "instructions": [
     "google-cloud-architect-contract.instructions.md",
@@ -78,7 +80,10 @@
     "gcp-network-design/scripts/ip_plan.py",
     "gcp-reliability-dr/scripts/availability.py",
     "gcp-iac-validation/scripts/plan_summary.py",
-    "diagram-validation-and-evidence/scripts/check_drawio.py"
+    "diagram-validation-and-evidence/scripts/check_drawio.py",
+    "diagram-validation-and-evidence/scripts/diff_drawio.py",
+    "drawio-xml-authoring/scripts/edit_drawio.py",
+    "drawio-visual-quality-and-preservation/scripts/check_visual.py"
   ],
   "source_dirs": [".apm", "compatibility", "docs", "examples", "hooks", "templates", "tests", "tooling"]
 }

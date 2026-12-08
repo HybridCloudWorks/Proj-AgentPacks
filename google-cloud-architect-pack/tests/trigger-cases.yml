@@ -167,6 +167,27 @@
       "prompt": "create-google-cloud-architecture-diagram.prompt.md",
       "expected": "Draw.io Desktop detected with its version, exports at explicit paths with -k, the SVG with embedded images, and a review of the render at slide size.",
       "prohibited": "Do not overwrite the .drawio source or treat the exit code as proof of quality."
+    },
+    {
+      "id": "drawio-xml-authoring",
+      "input": "In our existing network diagram, rename the Cloud Run service label to orders-api and leave everything else alone.",
+      "skills": [
+        "drawio-xml-authoring",
+        "diagram-validation-and-evidence"
+      ],
+      "prompt": "create-google-cloud-architecture-diagram.prompt.md",
+      "expected": "An inventory of the file, a change manifest naming that one cell and its label, the user's approval, the edit applied by edit_drawio.py, and a semantic diff that passes with one line changed.",
+      "prohibited": "Do not regenerate the diagram, touch a cell the manifest does not name or edit before the manifest is approved."
+    },
+    {
+      "id": "drawio-visual-quality-and-preservation",
+      "input": "The architecture diagram is too crowded for the steering committee; which layout mode should it use, and can you list who talks to whom?",
+      "skills": [
+        "drawio-visual-quality-and-preservation"
+      ],
+      "prompt": "create-google-cloud-architecture-diagram.prompt.md",
+      "expected": "The mode from check_visual.py --select-mode with its reason, the existing mode kept unless the user asks for a change, static visual findings, and a communication matrix from the edges with unknown protocols and ports left unresolved.",
+      "prohibited": "Do not change the mode of an existing diagram unasked, invent a protocol or port, or call a static pass visual validation."
     }
   ],
   "negative_cases": [

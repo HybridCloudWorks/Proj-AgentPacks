@@ -3,9 +3,9 @@
 Pack: google-cloud-architect 1.7.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
-Status: FAIL
+Status: PASS
 
-Checks: 207  Passed: 204  Failed: 2  Skipped: 1
+Checks: 216  Passed: 216  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -13,8 +13,7 @@ Checks: 207  Passed: 204  Failed: 2  Skipped: 1
 
 ## Failed checks
 
-- tests/capability-coverage.yml names every skill exactly once: 20 requirements for 22 skills
-- pack unit tests (python -m unittest discover -s tests): FAILED (failures=7)
+- None
 
 ## Not established
 
@@ -228,12 +227,21 @@ Checks: 207  Passed: 204  Failed: 2  Skipped: 1
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
-| structural | tests/capability-coverage.yml names every skill exactly once | FAIL | 20 requirements for 22 skills |
+| structural | tests/capability-coverage.yml names every skill exactly once | pass | 22 requirements for 22 skills |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |
 | structural | contract instruction states the fallback sentence | pass |  |
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
-| executable | pack unit tests (python -m unittest discover -s tests) | FAIL | FAILED (failures=7) |
+| executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install into a scratch project | skipped | run with --install-check |
+| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
+| executable | copilot: 3 agents generated | pass | found 3 |
+| executable | claude: 3 agents generated | pass | found 3 |
+| executable | codex: 3 agents generated | pass | found 3 |
+| executable | kiro: 3 agents generated | pass | found 3 |
+| executable | claude: gcp-estate-inspector keeps its tool limits after install | pass |  |
+| executable | claude: gcp-security-reviewer keeps its tool limits after install | pass |  |
+| executable | no hook files generated | pass |  |
+| executable | claude: instructions generated as rules | pass | found 3 |
+| executable | generated vendor files reference only installed things | pass |  |
