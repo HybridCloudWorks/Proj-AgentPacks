@@ -20,8 +20,9 @@ target_cell_ids:
   label_cell_follow      a label cell moves with its authorized edge, or is removed with an authorized deleted edge
   child_follow_parent    a re-parented cell's coordinates change so that its absolute position stays the same
 
-Text: a cell whose meaning did not change must keep its text and the whitespace in front of it, and the text around
-the cells must stay as it was unless a page changed. Anything else is listed as REWRITTEN and fails: the file was
+Text: a cell whose meaning did not change must keep its text and the whitespace in front of it. The text around the
+cells of a page and the text outside the pages must stay exactly as written; a page-level change excuses the opening
+tags of that page's diagram and mxGraphModel only. Anything else is listed as REWRITTEN and fails: the file was
 written again instead of edited. --meaning-only lists such cells and does not fail on them.
 
 Baseline: check_drawio.py (next to this script) runs on both files without --strict. A finding the original already
@@ -736,54 +737,92 @@ def _tag_end(data: bytes, start: int) -> int:
     return len(data)
 
 
-def cell_text(data: bytes) -> tuple[dict[int, dict[tuple[str, int], bytes]], bytes]:
-    """For each page, by position: the text of every cell as it stands in the file, with the whitespace in front of
-    it, by (cell id, occurrence). A page stored compressed has no cell text and is left out. With it, the rest of
-    the file (declaration, comments, the elements around the cells) with its whitespace taken out."""
+def _lead(data: bytes, begin: int) -> int:
+    """Where the whitespace in front of `begin` starts: an element and the whitespace in front of it are one text."""
+    while begin > 0 and data[begin - 1] in b" \t\r\n":
+        begin -= 1
+    return begin
+
+
+def _without(data: bytes, begin: int, finish: int, spans: list[tuple[int, int]]) -> bytes:
+    """data[begin:finish] with the spans inside it taken out."""
+    parts, at = [], begin
+    for start, stop in sorted(spans):
+        if start >= at and stop <= finish:
+            parts.append(data[at:start])
+            at = stop
+    parts.append(data[at:finish])
+    return b"".join(parts)
+
+
+def cell_text(data: bytes) -> tuple[dict[int, dict[tuple[str, int], bytes]], dict]:
+    """The file's text in the three parts the comparison needs, each exactly as written.
+
+    First, for each page by position: the text of every cell with the whitespace in front of it, by (cell id,
+    occurrence). A page stored compressed has no cell text. Second, as {"file": ..., "pages": {position: (around,
+    inner)}}: `file` is what stands outside the pages (declaration, comments, the mxfile element); `around` is what
+    stands in a page around its cells (the diagram and mxGraphModel elements, root, comments, or the compressed
+    text); `inner` is `around` without the opening tags of diagram and mxGraphModel, which is what a page-level
+    change may alter."""
     parser = expat.ParserCreate()
     pages: dict[int, dict[tuple[str, int], bytes]] = {}
     stack: list[str] = []
     open_cell: list[tuple[int, int, str | None]] = []
     position = [0]
-    spans: list[tuple[int, int]] = []
+    cells_of: dict[int, list[tuple[int, int]]] = {}
+    heads: dict[int, list[tuple[int, int]]] = {}
+    page_open: dict[int, tuple[int, int]] = {}
+    page_span: dict[int, tuple[int, int]] = {}
 
     def start(name: str, attrs: dict) -> None:
+        begin = parser.CurrentByteIndex
         if name == "diagram" or (name == "mxGraphModel" and not stack):
             position[0] += 1
+            page_open[position[0]] = (begin, _tag_end(data, begin))
+            heads[position[0]] = [(begin, _tag_end(data, begin))]
+        elif name == "mxGraphModel" and stack[-1:] == ["diagram"]:
+            heads[position[0]].append((begin, _tag_end(data, begin)))
         if stack[-2:] == ["mxGraphModel", "root"]:
-            begin = parser.CurrentByteIndex
             open_cell.append((begin, _tag_end(data, begin), attrs.get("id")))
         stack.append(name)
 
-    def end(_name: str) -> None:
+    def end(name: str) -> None:
         stack.pop()
+        if name == "diagram" or (name == "mxGraphModel" and not stack):
+            begin, open_end = page_open[position[0]]
+            finish = open_end if data[open_end - 2:open_end] == b"/>" else _tag_end(data, parser.CurrentByteIndex)
+            page_span[position[0]] = (_lead(data, begin), finish)
         if stack[-2:] == ["mxGraphModel", "root"] and open_cell:
             begin, open_end, cell_id = open_cell.pop()
             finish = open_end if data[open_end - 2:open_end] == b"/>" else _tag_end(data, parser.CurrentByteIndex)
-            while begin > 0 and data[begin - 1] in b" \t\r\n":
-                begin -= 1
+            begin = _lead(data, begin)
             cells = pages.setdefault(position[0], {})
             occurrence = sum(1 for found_id, _ in cells if found_id == cell_id)
             cells[(cell_id or "", occurrence)] = data[begin:finish]
-            spans.append((begin, finish))
+            cells_of.setdefault(position[0], []).append((begin, finish))
 
     parser.StartElementHandler = start
     parser.EndElementHandler = end
     try:
         parser.Parse(data, True)
     except expat.ExpatError:
-        return {}, b""
-    rest, at = [], 0
-    for begin, finish in sorted(spans):
-        rest.append(data[at:begin])
-        at = finish
-    rest.append(data[at:])
-    return pages, b"".join(b"".join(rest).split())
+        return {}, {"file": b"", "pages": {}}
+    around = {}
+    for number, (begin, finish) in page_span.items():
+        inside = cells_of.get(number, [])
+        around[number] = (_without(data, begin, finish, inside), _without(data, begin, finish, inside + heads[number]))
+    return pages, {"file": _without(data, 0, len(data), list(page_span.values())), "pages": around}
+
+
+OUTSIDE_PAGES = "(text outside the pages: the declaration, a comment or the mxfile element)"
+AROUND_CELLS = "(text around the cells: the page's wrapping elements, a comment or its compressed content)"
 
 
 def rewritten_cells(original_path: Path, updated_path: Path, original: dict, updated: dict, touched: set) -> list[dict]:
-    """Cells whose meaning did not change and whose text did: what a tool that writes the whole file again leaves
-    behind (attribute order, quoting, indentation, line endings), and what a targeted edit never does."""
+    """Text that changed where no meaning did: what a tool that writes the whole file again leaves behind (attribute
+    order, quoting, indentation, line endings), and what a targeted edit never does. Cells are compared one by one;
+    so is the text around the cells of every page, and the text outside the pages. A page-level change that the
+    comparison of meaning reported excuses the opening tags of that page's diagram and mxGraphModel, nothing else."""
     (before, rest_before), (after, rest_after) = cell_text(original_path.read_bytes()), cell_text(updated_path.read_bytes())
     was, now = {v: k for k, v in _page_keys(original).items()}, {v: k for k, v in _page_keys(updated).items()}
     found = []
@@ -792,9 +831,14 @@ def rewritten_cells(original_path: Path, updated_path: Path, original: dict, upd
         for (cell_id, occurrence), text in old.items():
             if (cell_id, occurrence) in new and new[(cell_id, occurrence)] != text and (key, cell_id) not in touched:
                 found.append({"page": key, "cell": cell_id})
-    if rest_before != rest_after and not any(cell is None for _, cell in touched):
-        # No page was added, removed, renamed or reconfigured, and yet the text around the cells is different.
-        found.append({"page": "-", "cell": "(text outside the cells: declaration, comments or wrapping elements)"})
+        if key in now and was.get(key) in rest_before["pages"] and now[key] in rest_after["pages"]:
+            if original["pages"][key]["compressed"] != updated["pages"][key]["compressed"]:
+                continue  # the page's encoding changed: the comparison of meaning reports that, authorized or not
+            part = 1 if (key, None) in touched else 0
+            if rest_before["pages"][was[key]][part] != rest_after["pages"][now[key]][part]:
+                found.append({"page": key, "cell": AROUND_CELLS})
+    if rest_before["file"] != rest_after["file"]:
+        found.append({"page": "-", "cell": OUTSIDE_PAGES})
     return found
 
 

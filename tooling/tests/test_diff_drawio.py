@@ -439,6 +439,47 @@ class UnexpectedChanges(Case):
         self.assertPass(lenient)
         self.assertEqual(report["rewritten"], lenient["rewritten"])
 
+    def test_text_around_the_cells_is_compared_whether_or_not_a_page_change_is_authorized(self):
+        rename = {"authorized_page_changes": [{"action": "rename", "id": "p1", "name": "Runtime v2"}]}
+        text = self.original.read_text(encoding="utf-8")
+        renamed = text.replace('<diagram id="p1" name="Runtime">', '<diagram id="p1" name="Runtime v2">')
+        self.assertNotEqual(text, renamed)
+        self.updated.write_text(renamed, encoding="utf-8")
+        report = self.diff(self.manifest(**rename))
+        self.assertPass(report)
+        self.assertEqual([], report["rewritten"])
+        cases = {
+            "an mxfile attribute": (renamed.replace('<mxfile host="drawio"', '<mxfile host="other"'), "-"),
+            "a comment outside the pages": (renamed.replace("<mxfile", "<!-- generated -->\n<mxfile", 1), "-"),
+            "a space at the end of the last page's line": (renamed.replace("</diagram>\n</mxfile>", "</diagram> \n</mxfile>"), "-"),
+            "the indentation of the page's root": (renamed.replace("\n      <root>", "\n  <root>", 1), "p1"),
+            "a comment inside the page": (renamed.replace("      </root>", "      <!-- note -->\n      </root>", 1), "p1"),
+            "another attribute order on the model": (renamed.replace('<mxGraphModel dx="800" dy="600"', '<mxGraphModel dy="600" dx="800"', 1), None),
+        }
+        for name, (changed, page) in cases.items():
+            with self.subTest(case=name):
+                self.assertNotEqual(renamed, changed)
+                self.updated.write_text(changed, encoding="utf-8")
+                report = self.diff(self.manifest(**rename))
+                if page is None:  # the opening tags of a page whose change is authorized are that change's to rewrite
+                    self.assertPass(report)
+                    continue
+                self.assertEqual("FAIL", report["result"])
+                self.assertEqual([page], [found["page"] for found in report["rewritten"]])
+        # Without the page change, the same opening tag is text like any other.
+        self.updated.write_text(text.replace('<mxGraphModel dx="800" dy="600"', '<mxGraphModel dy="600" dx="800"', 1), encoding="utf-8")
+        report = self.diff(self.manifest())
+        self.assertEqual("FAIL", report["result"])
+        self.assertEqual(["p1"], [found["page"] for found in report["rewritten"]])
+
+    def test_spacing_inside_a_comment_is_text(self):
+        text = self.original.read_text(encoding="utf-8").replace("<mxfile", "<!-- reviewed by the platform team -->\n<mxfile", 1)
+        self.original.write_text(text, encoding="utf-8")
+        self.updated.write_text(text.replace("reviewed by the platform team", "reviewedbytheplatformteam"), encoding="utf-8")
+        report = self.diff(self.manifest())
+        self.assertEqual("FAIL", report["result"])
+        self.assertEqual(["-"], [found["page"] for found in report["rewritten"]])
+
     def test_a_file_written_again_by_a_serializer_fails_under_any_manifest(self):
         tree = ET.ElementTree(ET.fromstring(self.original.read_bytes()))
         tree.write(self.updated, encoding="utf-8", xml_declaration=True)

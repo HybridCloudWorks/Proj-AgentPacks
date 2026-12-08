@@ -97,4 +97,4 @@ A file that does not parse (`unparseable_xml`) is outside the editor: it has no 
 - A target that is a symbolic link is followed: the file it names is the one written.
 - A cell and the whitespace in front of it are removed and inserted together. Deleting a cell removes the blank lines in front of it; a cell added `before` another takes a copy of the whitespace that cell has.
 - A target that is a byte-for-byte copy of the original counts as replaceable.
-- An edit in place needs a `kept_copy`. An original kept only as a git revision cannot be compared by the editor; write to a new file instead.
+- An edit in place needs a `kept_copy`. A kept copy that already exists must be the original the manifest names; one left from other work, or one that names the diagram itself, stops the run with exit 2 before anything is written. An original kept only as a git revision cannot be compared by the editor; write to a new file instead.

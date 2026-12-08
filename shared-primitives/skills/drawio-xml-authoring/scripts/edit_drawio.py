@@ -697,7 +697,16 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
                          "with that copy (write to a new file, or name a kept copy)")
     recorded = manifest["source_diagram"].get("sha256")
     original, restart = source, False
+    if in_place:
+        # A kept copy that is not the manifest's original is stale: found here, before anything is written.
+        if kept.resolve() == source.resolve():
+            raise NotApplied(f"the kept copy {kept} is the diagram itself; name another file for the copy")
+        if kept.exists() and not kept.is_file():
+            raise NotApplied(f"the kept copy {kept} exists and is not a file")
     try:
+        if in_place and kept.is_file() and validator.digest_of_file(kept) != recorded:
+            raise NotApplied(f"the kept copy {kept} is not the original this manifest names (its sha256 differs): it is "
+                             "left from other work; move it away, or name another kept copy in a new manifest")
         if in_place and kept.is_file() and validator.digest_of_file(kept) == recorded \
                 and validator.digest_of_file(source) != recorded:
             # The file was changed after its copy was kept. Only an earlier result of this same manifest may be
@@ -747,6 +756,11 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
         if made_copy:
             kept.unlink(missing_ok=True)
 
+    # Last look before writing: a file that changed while this run was working is not this run's to replace.
+    if (target.read_bytes() if target.is_file() else None) != previous:
+        raise NotApplied(f"the target {target} changed while the edits were being prepared; nothing was written")
+    if in_place and kept.exists() and (not kept.is_file() or validator.digest_of_file(kept) != recorded):
+        raise NotApplied(f"the kept copy {kept} changed while the edits were being prepared; nothing was written")
     try:
         if in_place and not kept.is_file():
             write_atomically(kept, before)

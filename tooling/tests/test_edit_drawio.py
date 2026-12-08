@@ -12,6 +12,7 @@ import base64
 import difflib
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -543,6 +544,64 @@ class Gate(Case):
         with self.assertRaises(edit_drawio.NotApplied) as caught:
             edit_drawio.run(self.manifest(**mods("p1", app=["label"])), path, self.tmp / "absent.py", False)
         self.assertIn("validator was not found", str(caught.exception))
+
+    def test_a_stale_kept_copy_stops_the_run_before_anything_is_written(self):
+        diagram = self.tmp / "diagram.drawio"
+        shutil.copy(self.original, diagram)
+        self.target = diagram
+
+        def in_place(kept: str) -> Path:
+            return self.manifest(target_diagram={"path": "diagram.drawio"}, source_diagram={
+                "path": "diagram.drawio", "sha256": diff_drawio.digest_of_file(diagram), "original": {"kept_copy": kept}},
+                **mods("p1", app=["label"]))
+
+        stale = self.tmp / "keep.drawio"
+        stale.write_bytes(b"<mxfile><!-- left from other work --></mxfile>")
+        writes = []
+        real = edit_drawio.write_atomically
+        self.addCleanup(setattr, edit_drawio, "write_atomically", real)
+        edit_drawio.write_atomically = lambda path, data: (writes.append(path), real(path, data))[1]
+        for kept, wording in (("keep.drawio", "not the original this manifest names"), ("diagram.drawio", "the diagram itself"),
+                              ("./DIAGRAM.drawio" if os.name == "nt" else "./diagram.drawio", "the diagram itself")):
+            with self.subTest(kept=kept):
+                with self.assertRaises(edit_drawio.NotApplied) as caught:
+                    self.run_edits(in_place(kept), self.LABEL)
+                self.assertIn(wording, str(caught.exception))
+                self.assertEqual([], writes, "a file was written before the stale copy was found")
+                self.assertEqual(self.text, diagram.read_text(encoding="utf-8"))
+                self.assertEqual(b"<mxfile><!-- left from other work --></mxfile>", stale.read_bytes())
+        (self.tmp / "folder.drawio").mkdir()
+        with self.assertRaises(edit_drawio.NotApplied) as caught:
+            self.run_edits(in_place("folder.drawio"), self.LABEL)
+        self.assertIn("not a file", str(caught.exception))
+        self.assertEqual([], writes)
+
+    def test_a_target_that_changes_while_the_edits_are_prepared_is_not_replaced(self):
+        manifest = self.manifest(**mods("p1", app=["label"]))
+        self.passed(manifest, self.LABEL)  # an earlier result of this manifest: replaceable, as far as the first look goes
+        loaded = edit_drawio.load_validator
+        self.addCleanup(setattr, edit_drawio, "load_validator", loaded)
+        target = self.target
+
+        class Interfering:
+            """The real validator; after its look at the earlier result, someone else writes the target."""
+
+            def __init__(self, module) -> None:
+                self.module = module
+
+            def __getattr__(self, name: str):
+                return getattr(self.module, name)
+
+            def run_diff(self, *args, **kwargs):
+                report = self.module.run_diff(*args, **kwargs)
+                target.write_bytes(b"written by someone else meanwhile")
+                return report
+
+        edit_drawio.load_validator = lambda path: Interfering(loaded(path))
+        with self.assertRaises(edit_drawio.NotApplied) as caught:
+            self.run_edits(manifest, {**self.LABEL, "value": "Amazon EC2 another label"})
+        self.assertIn("changed while the edits were being prepared", str(caught.exception))
+        self.assertEqual(b"written by someone else meanwhile", self.target.read_bytes())
 
     def test_an_edit_in_place_keeps_a_copy_of_the_original(self):
         diagram = self.tmp / "diagram.drawio"

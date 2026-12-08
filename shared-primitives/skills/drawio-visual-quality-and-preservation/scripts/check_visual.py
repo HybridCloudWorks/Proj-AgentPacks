@@ -105,7 +105,12 @@ _LIST = _PORT + r"(?:\s*,\s*:?\s*" + _PORT + r")*"
 # Nothing that makes the number something else may follow: a unit, a decimal, a time or ratio ("02:00", "1:1"),
 # a compound ("3-way"). Units are matched in their own case: "MS SQL" and "Kibana" are not units.
 _UNIT = r"(?-i:ms|s|sec|secs|min|mins|h|hr|hrs|hours?|days?|[kKMGT]i?[bB](?:ps|/s)?)"
-_END = r"(?![\w%]|\.\d|:\d|-[A-Za-z]|\s*(?:%|" + _UNIT + r"(?![\w])))"
+# A number that counts something is not a port: "Kafka 3 brokers", "TCP 80, 2 replicas", "UDP 1500 MTU". A plural
+# noun or one of the measures below after the number says so; a protocol name after it does not ("TCP 443 https").
+_COUNTED = (r"(?-i:[a-z]{2,}[a-rt-z]s|(?:broker|replica|node|hop|partition|instance|shard|retry|worker|pod|zone|region"
+            r"|subnet|cluster|connection|thread|queue|topic|consumer|producer|way|tier|copy|copies|retries)"
+            r"|MTU|MSS|AZs?|vCPUs?|IOPS|RPS|QPS|TPS)(?![\w])")
+_END = (r"(?![\w%]|\.\d|:\d|-[A-Za-z]|\s*(?:%|" + _UNIT + r"(?![\w]))|\s+(?!(?:" + _NAMES + r")(?![\w]))" + _COUNTED + ")")
 PORT_PATTERNS = (
     ("protocol", re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?:\s*[:(/]\s*|\s+)(" + _LIST + ")" + _END, re.IGNORECASE)),
     ("port", re.compile(r"(?<![A-Za-z0-9])()ports?\s*:?\s*(" + _LIST + ")" + _END, re.IGNORECASE)),
@@ -120,6 +125,7 @@ VERSIONED = ("http", "https", "quic", "tls", "mtls", "smb", "nfs", "snmp", "imap
              "kerberos", "ntp")  # "HTTP/2", "TLS 1", "SMB 3", "MQTT 5": a version, not a port
 PROTOCOL_VERSIONS = (1, 2, 3, 4, 5)
 PORTLESS = ("icmp", "bgp")  # a number after these is a type or an AS number
+SQL_YEARS = range(2000, 2040)  # "SQL 2019" is a product version
 HTTP_STATUS = (200, 201, 202, 204, 301, 302, 304, 307, 308, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504)
 NUMBER = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")  # what draw.io reads as a number, not what Python does
 
@@ -358,6 +364,9 @@ def flow_of(label: str) -> tuple[list[str], list[str]]:
             if kind == "protocol" and match.group(1).lower() in ("http", "https") and len(ports) == 1 \
                     and ports[0].isdigit() and int(ports[0]) in HTTP_STATUS:
                 continue  # "HTTP 404": a status code
+            if kind == "protocol" and match.group(1).lower() == "sql" and len(ports) == 1 and ports[0].isdigit() \
+                    and int(ports[0]) in SQL_YEARS:
+                continue
             found += [(match.start(2), place, port) for place, port in enumerate(ports)]
     ports = []
     for _, _, value in sorted(found):

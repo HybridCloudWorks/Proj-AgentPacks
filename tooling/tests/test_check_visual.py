@@ -866,6 +866,24 @@ class SecondReview(Case):
                 self.assertEqual(2, self.cli(*args).returncode)
 
 
+class UnrelatedNumbers(Case):
+    """A number that is not written as a port is never reported as one."""
+
+    def test_counts_measures_and_years_are_not_ports(self) -> None:
+        for label in ("Kafka 3 brokers", "Kafka 1 broker", "TCP 3 retries", "SQL 2019", "SQL 2022 Always On", "UDP 1500 MTU",
+                      "TCP 1460 MSS", "HTTPS 2 replicas", "AMQP 5 consumers", "gRPC 4 workers", "TCP 3 AZs", "HTTPS 200 RPS",
+                      "Redis 6 nodes", "3 subnets", "version 12", "200 OK", "2 x NAT", "Tier 1", "10 GbE"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+
+    def test_the_port_beside_a_count_is_still_read(self) -> None:
+        for label, ports in (("TCP 80, 2 replicas", ["80"]), ("HTTPS 443 (3 replicas)", ["443"]), ("Kafka 9092, 3 brokers", ["9092"]),
+                             ("TCP 443 https", ["443"]), ("SQL 1433", ["1433"]), ("TCP 5432 to 2 replicas", ["5432"]),
+                             ("HTTPS 443 and gRPC 50051", ["443", "50051"])):
+            with self.subTest(label=label):
+                self.assertEqual(ports, check_visual.flow_of(label)[1])
+
+
 class CommandLine(Case):
     def test_an_option_of_another_action_is_refused(self) -> None:
         clean = str(self.diagram(vertex("a", 0, 0, 80, 40, value="A"), name="clean.drawio"))
