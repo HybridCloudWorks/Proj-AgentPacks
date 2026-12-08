@@ -38,6 +38,15 @@ Languages differ in concepts, not just names: runtime typing, concurrency and ca
 
 CI runs `python tooling/sync_shared.py --check`, which fails when a copy differs from this folder, when a pack that is not listed ships a primitive with a shared name, when `checksums.json` is out of date, or when `foundation.json` is invalid.
 
+## Python version
+
+Python 3.14 is the minimum supported version for the Draw.io tooling: `check_drawio.py`, `tooling/build_icon_catalog.py`, `tooling/check_vendor_facts.py`, `tooling/sync_shared.py` and their tests. Develop, validate and run regression tests on Python 3.14 or later; compatibility with 3.9 or 3.12 is not a goal.
+
+Two places do not say this yet, and both are tracked in `docs/architecture/DRAWIO_WP0_DECISION_LOG.md`:
+
+- `skills/diagram-validation-and-evidence/SKILL.md` still states "Python 3.9 or later". It ships in five packs, so the wording changes with the next synchronized release of all five.
+- The `validate`, `release` and `generate pack` workflows serve every pack and run Python 3.12. Only `watch diagram sources`, which is Draw.io-only, runs 3.14.
+
 ## Synchronization safeguards
 
 `checksums.json` records the SHA-256 of every shared file as it was last synchronized. The checksum is taken over the file's bytes with CRLF line endings turned into LF, so it is the same on every operating system. `sync_shared.py` writes the file; do not edit it by hand.
