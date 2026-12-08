@@ -1,0 +1,102 @@
+# Draw.io foundation: Work Package 0 decision log
+
+Work Package 0 (WP0) records the architecture decisions and the foundation contract that later work packages implement. It changes documentation only.
+
+- Date: 2026-12-08
+- Decisions: [architecture decision records](DRAWIO_FOUNDATION_ADR.md)
+- Contract: [foundation contract](DRAWIO_FOUNDATION_CONTRACT.md)
+- Tracking issue: [issue 34](https://github.com/saulpatinojr/Proj-Agent_Packs/issues/34)
+
+## Sources
+
+- The WP0 brief from the repository owner, which states all fourteen decisions.
+- The Phase 1 audit of the AWS and Azure Expert Designer packs, completed 2026-12-08 at commit `bc62fd85fc69b53d6b35f33ab38870584c34e8de`. The audit was published as a private report and is not a file in this repository. Its findings are restated here and in the two companion documents wherever a decision rests on one.
+- The repository at the same commit.
+
+## Baseline verification
+
+Checked on 2026-12-08 before any file was written.
+
+| Item | Phase 1 baseline | At WP0 start |
+|---|---|---|
+| Repository root | `Proj-Agent_Packs` | Same |
+| Branch | `main` | Same |
+| Commit | `bc62fd8` | Same |
+| Working tree | Clean | Clean |
+| `shared-primitives/` | Present, canonical for three diagram skills | Same |
+| Consumers of each shared diagram skill | Five packs | Same five, read from `consumers.json` |
+| Foundation skills present | `drawio-core-generation`, `diagram-validation-and-evidence`, `drawio-render-export-and-review` | Same |
+| Designer pack versions | 1.5.0 | Same |
+
+No difference from the Phase 1 baseline.
+
+Documentation conventions found: each pack keeps a prose `docs/DESIGN_DECISIONS.md` for that pack; `cloud-documentation-archivist-pack/templates/adr.md` gives a record layout of status, date, deciders, context, options, decision, consequences and review. The repository had no root-level `docs/` folder and no cross-pack decision record. These decisions span five packs, so they are recorded once at the root under `docs/architecture/`, using that record layout. Tooling treats a folder as a pack only when it has an `apm.yml`, so this folder is outside pack validation, synchronization and the collision check.
+
+## How the Phase 1 open questions were answered
+
+| Phase 1 question | Answer | Record |
+|---|---|---|
+| One repository or two? | One. Keep the monorepo and `shared-primitives/` as the authoring source | ADR-001, ADR-003 |
+| Which packs carry the foundation? | All five consumers in `consumers.json` | ADR-004 |
+| What does "user-modified files" protect? | Both pack copies during synchronization and installed copies during installation | ADR-012, ADR-013 |
+| Where do provider XML invariants go? | Outside the shared XML skill, in provider skills. Which provider skill, and the fate of `aws-xml-authoring`, are still open | ADR-006; open question 1 |
+| Who writes the change manifest, and in what format? | JSON. The agent drafts it; the user approves before any edit | ADR-008; contract section 4 |
+| How are existing defects treated in UPDATE? | Baseline them; fail only on new or worse; unsafe structural defects are repaired first | ADR-009 |
+| Should house style be unified? | No. Provider identity stays; the foundation sets a minimum | ADR-010 |
+
+## Implementation sequence after WP0
+
+Each work package is a separate change with its own review. A package does not start until the packages it is blocked by are merged.
+
+| Package | Content | Blocked by | Blocks |
+|---|---|---|---|
+| WP1 | Icon catalog refresh: rebuild the catalog at the current draw.io release, re-verify the vendor facts and icon preferences, synchronize to all five consumers. Closes issue 34 | Nothing | WP4 fixtures; the first checksum record in WP2 is taken after it merges |
+| WP2 | Foundation version contract and safe synchronization: foundation and per-skill versions, shipped checksum record, dry run and conflict detection in synchronization, release check against released tags, installation-order, upgrade and removal tests | WP0 | WP4, WP5, WP6, and any change that adds, renames or removes a foundation skill |
+| WP3 | Operation lifecycle: the seven operations, the change-manifest requirement and rebuild authorization in `drawio-core-generation`, in all five consumers' agents, and in each pack's `*-contract` instruction file; fix handoffs; baseline-aware checking rule. WP3 does not name `drawio-xml-authoring` or `drawio-visual-quality-and-preservation` in the shared skill, because they do not exist in every consumer yet; until WP5, a targeted edit is made under the same preservation rules by the generation skill with the pack's existing XML guidance, which in the three architect packs is only the generation skill's own output contract | WP0 | WP4, WP5, WP6, WP7 |
+| WP4 | Semantic-diff implementation: lossless cell model, manifest schema and parser, read-only diff validator, fixture pairs for pages, layers, wrappers and waypoints | WP1, WP2, WP3 | WP7; enforcement of ADR-007 and ADR-009 |
+| WP5 | XML authoring consolidation: `drawio-xml-authoring` as a foundation skill in all five consumers, with provider invariants given a provider home; the generation skill then routes to it by name | WP2, WP3, open question 1 | WP6, WP7 |
+| WP6 | Shared visual-quality skill and layout modes: `drawio-visual-quality-and-preservation` in every consumer; provider layout skills state their values per mode | WP2, WP3, WP5 | WP7 |
+| WP7 | Prompt routing: an update prompt per pack that requires a manifest, bounded repair, local layout correction separate from reflow, page-change approval, export that never edits | WP3, WP4, WP5, WP6 | WP8 |
+| WP8 | Regression testing and release preparation: shared containment checks, negative tests in both designer packs, supported Python versions run, regenerated validation reports and pack documents, version bumps and root manifest | All | Release, which needs the owner's tags |
+
+Blocking dependencies in one line each:
+
+- Nothing that adds, renames or removes a same-named skill may merge before WP2, or version skew can be introduced silently.
+- No skill content moves before WP3, or the new foundation inherits generate-on-edit.
+- WP1 comes before fixtures and checksums are frozen, or they are frozen against an outdated catalog.
+- WP5 cannot finish until open question 1 is decided.
+
+WP1, WP2 and WP3 can be developed in parallel. WP2 takes its first checksum record after WP1 merges.
+
+WP1 and WP3 change foundation content before the WP2 safeguards exist. Until WP2 merges, the existing steps in `shared-primitives/README.md` apply without exception: synchronize to every listed consumer and bump every changed pack in one pull request. This log adds one rule that the README does not state: the five consumers are then released together, so no two released consumers carry different content under one skill name.
+
+## Open questions
+
+1. **Provider home for XML invariants, and `aws-xml-authoring`.** The target architecture has no provider XML skill. Either `aws-xml-authoring` stays as a thin AWS skill, or its AWS rules move into the AWS icon and layout skills and it is retired. The same choice applies to the Azure rules now inside the Azure pack's `drawio-xml-authoring`. Retirement removes an installed skill name. Needed before WP5.
+2. **`drawio-layout-and-composition` in the Azure designer pack.** Keep the name, or rename it to `azure-layout-and-composition` to match the AWS pack. A rename removes an installed skill name. Needed before WP6.
+3. **Lifecycle in the three architect packs.** ADR-004 gives them the foundation. Their agents and prompts were not audited in Phase 1. WP3 needs a short audit of those three packs before it changes them.
+4. **APM behaviour.** How APM orders installs, treats a modified installed file, and cleans up a removed skill was not verified. WP2 must establish it by test before ADR-013 can be called met.
+5. **Approval reference outside a pull request.** The contract accepts a dated statement when work happens only in a conversation. The owner may want a stricter form.
+6. **Where a manifest is kept.** Beside the diagram or in the pull request. A repository-level convention would help WP4 and WP7.
+7. **Supported Python versions.** The validation skill states Python 3.9 or later. CI runs Python 3.12 and local runs used 3.14; 3.9 has not been run. WP8 either tests the stated floor or raises it.
+
+## Design items carried to WP4
+
+- Which properties each operation may authorize. REFLOW never changes meaning (ADR-005), so the manifest schema should reject a REFLOW manifest that lists `label` or `style`. Schema 1.0 as written does not state this per operation.
+
+## WP0 validation
+
+Recorded after the documents were written. An independent read-only review then checked the three documents against the WP0 brief and the repository; its findings were applied before this log was finalized. The same reviewer then re-read the corrected documents, found the five High findings resolved, and raised eleven smaller points; ten were corrected in the text and one is carried to WP4 above.
+
+| Check | Result |
+|---|---|
+| Every decision ADR-001 to ADR-014 is recorded | Yes, in one file |
+| Every foundation skill has one owner area | Yes, contract section 1 and section 3 |
+| Provider responsibilities are preserved | Yes, contract sections 2 and 7.2; ADR-010 |
+| Only one skill can route a full-file regeneration, and not on its own authority | Yes, ADR-005, ADR-006, contract section 3 |
+| No operational file was modified | Confirmed from `git status`: only `docs/architecture/` is new |
+| No duplicate architecture document | Confirmed: no cross-pack decision record existed; pack `DESIGN_DECISIONS.md` files are unchanged |
+| Decisions align with the Phase 1 audit | Yes; each record's context cites the finding it answers |
+| Monorepo structure preserved | Yes; one new root folder that tooling ignores |
+| Five consumers accounted for | Yes, ADR-004 |
+| Later dependencies explicit | Yes, the sequence above |
