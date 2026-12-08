@@ -2,10 +2,10 @@
   "about": "Written by tooling/sync_shared.py; do not edit by hand. The SHA-256 of every shared primitive file as last synchronized, over the file's bytes with CRLF line endings turned into LF. 'digest' is the SHA-256 of the sorted '<file sha256>  <path>' lines of one primitive. 'foundation' is the foundation version and skill versions that were synchronized with these checksums.",
   "algorithm": "sha256-lf",
   "foundation": {
-    "version": "1.0.0",
+    "version": "1.1.1",
     "skills": {
-      "diagram-validation-and-evidence": "1.0.0",
-      "drawio-core-generation": "1.0.0",
+      "diagram-validation-and-evidence": "1.1.0",
+      "drawio-core-generation": "1.1.1",
       "drawio-render-export-and-review": "1.0.0"
     }
   },
@@ -27,20 +27,20 @@
       }
     },
     "diagram-validation-and-evidence": {
-      "digest": "6a81b104a07909b65de41c0ae700b3a9b218ca6ec077a063abcab2be4b1e4c5a",
+      "digest": "2d316481ce23079ab7092a38633dadb5abba6e6bc74a6a7ba45ac03c8a7afa47",
       "files": {
-        "SKILL.md": "1ba4061e2c97d259a77fe2ebd47527ba13bc69f7ed00b9537a6a8048ea68ac49",
+        "SKILL.md": "df1f3bc5ed6051785cfa29aced8d68b4a205e3e9f9c47285fdf5ce915332e8bc",
         "references/provider-checks.md": "2a4194c340e0e22a863aceae642884608cc558c040775dd73349e1294b734cc6",
         "scripts/check_drawio.py": "9b6e8d0544f192535b43eb9f4ab1d6b7047631b3e79a8bdb4a6d517be9046416",
-        "scripts/icon_catalog.json": "69da8be381c3454563611c53765ad4191c01fe1637c7caeb9d8a7c5fde2f1c40",
+        "scripts/icon_catalog.json": "e732ac4935bf23fbda5c95fd40e7a87d807c629c3bb41941a23da1c49e46bf1a",
         "scripts/icon_preferences.json": "11cb53d803272227800691886687f08bd582b0ceb743dc47902d97afe7983611"
       }
     },
     "drawio-core-generation": {
-      "digest": "d23b62f22078ddafe22d4d6d56b4cc8dc2422c0c83c78836526af6dc5f92db49",
+      "digest": "6c8e998898e65c3da882453c8820d9894e2028ff7a2d88b2e9a8824949cd4cb2",
       "files": {
-        "SKILL.md": "028e30639a26fb30d3261543a23ae566d29762a50086ce80adcea03f4a8d5281",
-        "references/providers.md": "b34cf856f3f1070fdf287ebaa1457df20bdcb4bc4d11a5af61aa706b1f4aa5fb",
+        "SKILL.md": "59f6a8a22d8f560f54b0a3f06d6984622cbcb2586e8455845213086fe1a6cf50",
+        "references/providers.md": "8ffcf32e0966bb84a2ccd130121c5bd793eb15fe89b429ec18aa209cd7382ea7",
         "references/upstream-routing.md": "e519c40a26d774957e7038946aa55b27e3c8adb5e2295eea3493c828fb641aa1"
       }
     },

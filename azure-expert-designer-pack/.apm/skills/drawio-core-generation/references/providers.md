@@ -1,6 +1,6 @@
 # Provider Icon Libraries and Scope Rules
 
-Facts below were verified on 2026-11-01 against draw.io 32.6.9 source, renders made with draw.io Desktop 32.6.1, and each provider's official icon page and download. The `diagram-validation-and-evidence` Skill carries a checker whose catalog records every palette entry these libraries offer, with its full style; prefer it over this summary when the two disagree, and recheck both when a provider publishes a new icon set.
+Icon lists, palette styles and each provider's official icon page and download were verified on 2026-12-08 against draw.io 32.8.2 source. The renders these facts cite were made on 2026-11-01 with draw.io Desktop 32.6.1 against draw.io 32.6.9 and were not repeated for 32.8.2. The `diagram-validation-and-evidence` Skill carries a checker whose catalog records every palette entry these libraries offer, with its full style; prefer it over this summary when the two disagree, and recheck both when a provider publishes a new icon set.
 
 In the draw.io editor the libraries are under More Shapes, in the Networking group. Each library has an ID, shown in brackets below, that also appears in shape searches and style names.
 
@@ -51,13 +51,14 @@ Scope: an account belongs to an organization. A VPC lives in one Region and span
 
 ## Azure
 
-Official set: Azure architecture icons, downloaded as `Azure_Public_Service_Icons_V24.zip`. Microsoft Foundry was added in November 2024. The newest update, July 2026, added Azure DocumentDB, Azure Resiliency, AI Gateway and Azure DDoS custom policies, and new or updated Microsoft Foundry icons such as Foundry Models, Foundry Projects and Foundry Agent Service. Microsoft's rules: include the product name close to the icon, use the icons as they appear in Azure, and don't crop, flip, rotate, distort or change their shape, or use Microsoft product icons for your own product or service.
+Official set: Azure architecture icons, downloaded as `Azure_Public_Service_Icons_V25.zip`. Microsoft Foundry was added in November 2024. The newest update, November 2026, added eight icons, including Azure Confidential Clean Rooms, Azure Container Apps Sandboxes, Azure Device Registry and Azure HorizonDB; a comparison of the V24 and V25 downloads on 2026-12-08 found eight files added, one removed (the earlier Microsoft Discovery icon) and no other file changed. The July 2026 update added Azure DocumentDB, Azure Resiliency, AI Gateway and Azure DDoS custom policies, and new or updated Microsoft Foundry icons such as Foundry Models, Foundry Projects and Foundry Agent Service. Microsoft's rules: include the product name close to the icon, use the icons as they appear in Azure, and don't crop, flip, rotate, distort or change their shape, or use Microsoft product icons for your own product or service.
 
 Current draw.io library: "Azure" [azure2]. Icons are images, not stencils, so colour keys do not change them:
 
-- Style: `image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/<category>/<File_Name>.svg`.
+- Style: `image;aspect=fixed;html=1;align=center;fontSize=12;image=img/lib/azure2/<category>/<File_Name>.svg`. From draw.io 32.8.2 the palette adds `perimeter=ellipsePerimeter;` to 35 round icons, such as Key Vaults, App Services, Monitor and DNS Zones, so that edges meet the circle. The key sets where an edge attaches, not the image, and the checker does not inspect it, so a style without it still passes.
 - Categories: ai_machine_learning, analytics, app_services, azure_ecosystem, azure_stack, azure_vmware_solution, blockchain, compute, containers, cxp, databases, devops, general, hybrid_multicloud, identity, integration, internet_of_things, intune, iot, management_governance, menu, migrate, mixed_reality, mobile, monitor, networking, other, power_platform, preview, security, storage, web.
-- draw.io 32.6.9 includes the July 2026 additions, for example `databases/Azure_DocumentDB.svg`, `other/Resiliency.svg`, `integration/AI_Gateway.svg`, `networking/DDoS_Custom_Policy.svg` and `ai_machine_learning/Foundry_Agent_Service.svg`. Microsoft Foundry itself is `ai_machine_learning/AI_Foundry.svg`.
+- draw.io 32.8.2 adds eight icons, the same number as Microsoft's November 2026 update; Microsoft's page names four of them, and the match of the other four is inferred from the file names: `ai_machine_learning/AI_Manager.svg`, `app_services/App_Service_Builder.svg`, `containers/ACA_Sandboxes.svg`, `databases/Azure_HorizonDB.svg`, `iot/Azure_Device_Registry.svg`, `networking/Azure_Encrypted_Transport.svg`, `security/Azure_Confidential_Clean_Rooms.svg` and `other/MS_Discovery.svg`. `other/MS_Discovery.svg` is a different drawing from `other/Microsoft_Discovery.svg`, which left the palette in the same release and is reported as legacy; use `other/MS_Discovery.svg`.
+- It also includes the July 2026 additions, for example `databases/Azure_DocumentDB.svg`, `other/Resiliency.svg`, `integration/AI_Gateway.svg`, `networking/DDoS_Custom_Policy.svg` and `ai_machine_learning/Foundry_Agent_Service.svg`. Microsoft Foundry itself is `ai_machine_learning/AI_Foundry.svg`.
 - Scope icons: `general/Management_Groups.svg`, `general/Subscriptions.svg`, `general/Resource_Groups.svg`, `networking/Virtual_Networks.svg`, `networking/Subnet.svg`. The library has no boundary shapes, so draw a scope as a plain labelled container and place its icon in the frame's corner.
 
 Which file to use. draw.io offers some Azure products under several paths, and Microsoft publishes some icons outside the Azure set: Microsoft Entra ID's icon is in its separate Microsoft Entra architecture icons set. Each choice was made by rendering every candidate with draw.io Desktop 32.6.1 next to Microsoft's official file, and the choices live in one place, the `diagram-validation-and-evidence` Skill's `scripts/icon_preferences.json`: for each product the preferred file, the label to give it where one is needed and, where the label fits only some uses of the file, when to give it, the paths that draw an older design (superseded) or the same icon, the reason, the render evidence, the sources and the date it was verified. Do not restate them elsewhere. The tools apply them:
@@ -79,11 +80,11 @@ Official set: Google's icon page says that "in early 2025, we updated our produc
 - 26 two-colour category icons, one per product category. Every product without a core icon uses its category's icon, so the label is the only thing that tells two products apart.
 - No Gemini icon in either set.
 
-Vertex AI: Google's product documentation now titles it "Gemini Enterprise Agent Platform". Label the icon with that name (optionally "(Vertex AI)"); the official file is still named `VertexAI` and the draw.io shape is `mxgraph.gcp3.vertexai`.
+Vertex AI: Google has renamed the product more than once in 2026. On 2026-12-08 its product documentation was titled "Gemini platform" and called the agent tooling "Agent Platform"; on 2026-11-01 the same address was titled "Gemini Enterprise Agent Platform". Label the icon with the name the user's own sources use, adding "(Vertex AI)" when readers may know only the older name, and check the documentation title before stating the current one; the official file is still named `VertexAI` and the draw.io shape is `mxgraph.gcp3.vertexai`.
 
 Gemini has no official icon. Draw it as a labelled neutral shape and record the choice. Never borrow the Vertex AI icon or a category icon for it.
 
-Current draw.io library: "Google Cloud Platform 2026" [gcp3], added in draw.io 30.0.4 (May 2026). Style: `shape=mxgraph.gcp3.<name>`, with `fillColor=#4285f4` for core products and `fillColor=#9aa0a6` for categories; without it the icon draws incompletely.
+Current draw.io library: "Google Cloud Platform 2026" [gcp3], added in draw.io 30.0.4 (May 2026). Style: `shape=mxgraph.gcp3.<name>`, with `fillColor=#4285f4` for core products and `fillColor=#9aa0a6` for categories; without it the icon draws incompletely. From draw.io 32.8.2 two category icons, `mediaservices` and `operations`, also carry `perimeter=ellipsePerimeter;`.
 
 - Core product names, one for one with Google's core download: aihypercomputer, alloydb, anthos, apigee, bigquery, cloudrun, cloudspanner, cloudsql, cloud_storage, computeengine, distributedcloud, gke, hyperdisk, looker, mandiant, secops, securitycommandcenter, threatintelligence, vertexai.
 - Category names, one for one with Google's category download: agents (AI Applications & Agents), aimachinelearning, businessintelligence, collaboration, compute, containers, dataanalytics, databases, developer_tools, devops, hybridmulticloud, integrationservices, managementtools, mapsgeospatial, marketplace, mediaservices, migration, mixedreality, networking, observability, operations, securityidentity, serverlesscomputing, storage, web3, webmobile.
@@ -110,10 +111,10 @@ Scope: an organization holds folders and projects; a project is the ownership, b
 
 ## Sources
 
-- draw.io source, palettes and Azure images: https://github.com/jgraph/drawio (src/main/webapp/js/diagramly/sidebar and img/lib/azure2), tag v32.6.9
+- draw.io source, palettes and Azure images: https://github.com/jgraph/drawio (src/main/webapp/js/diagramly/sidebar and img/lib/azure2), tag v32.8.2
 - AWS Architecture Icons: https://aws.amazon.com/architecture/icons/
 - Azure icons: https://learn.microsoft.com/azure/architecture/icons/
 - Microsoft Entra architecture icons: https://learn.microsoft.com/entra/architecture/architecture-icons
 - Google Cloud icons: https://cloud.google.com/icons and the product icon guide linked there
-- Gemini Enterprise Agent Platform documentation: https://docs.cloud.google.com/vertex-ai/docs
+- Gemini platform documentation, formerly Vertex AI: https://docs.cloud.google.com/vertex-ai/docs, which redirects to https://docs.cloud.google.com/gemini/platform
 - Network scope: https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html, https://learn.microsoft.com/azure/virtual-network/virtual-networks-faq, https://cloud.google.com/vpc/docs/vpc

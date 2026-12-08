@@ -79,7 +79,7 @@ WP1 and WP3 change foundation content before the WP2 safeguards exist. Until WP2
 5. **Approval reference outside a pull request.** The contract accepts a dated statement when work happens only in a conversation. The owner may want a stricter form.
 6. **Where a manifest is kept.** Beside the diagram or in the pull request. A repository-level convention would help WP4 and WP7.
 7. **Supported Python versions.** Decided by the repository owner on 2026-12-08: Python 3.14 is the minimum supported version for the Draw.io tooling, and compatibility with 3.9 or 3.12 is not required. What remains open is where it takes effect:
-   - The validation skill still states "Python 3.9 or later". The skill ships in all five consumers, so the wording changes in the next synchronized release of all five, which is WP1. It raises that skill's version and the foundation version.
+   - The validation skill stated "Python 3.9 or later". WP1 changed it to "Python 3.14 or later" in all five consumers together, with `diagram-validation-and-evidence` raised to 1.1.0 and the foundation to 1.1.1.
    - `watch-diagram-sources.yml`, the Draw.io-only workflow, runs Python 3.14. `validate.yml`, `release.yml` and `generate.yml` serve every pack and still run 3.12, so the Draw.io tests in CI run on 3.12 until the owner decides to move those shared workflows. Until then the Draw.io tooling must not use syntax or library features newer than 3.12, or CI fails.
 
 ## Design items carried to WP4

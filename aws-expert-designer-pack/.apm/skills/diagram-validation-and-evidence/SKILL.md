@@ -19,7 +19,7 @@ The `.drawio` file, the source of truth (requirements, infrastructure code, the 
 
 ## Dependencies and tools
 
-- `scripts/check_drawio.py`: Python 3.9 or later, standard library only. It reads `scripts/icon_catalog.json`, which records every palette entry of draw.io's AWS, Azure and Google Cloud libraries at draw.io 32.6.9 (title, form, default size and full style) and that version. `--find "<product>"` prints the matching entries with the style to copy. Do not read the catalog file itself; it is about 300 KB.
+- `scripts/check_drawio.py`: Python 3.14 or later, standard library only. It reads `scripts/icon_catalog.json`, which records every palette entry of draw.io's AWS, Azure and Google Cloud libraries at draw.io 32.8.2 (title, form, default size and full style) and that version. `--find "<product>"` prints the matching entries with the style to copy. Do not read the catalog file itself; it is about 300 KB.
 - `scripts/icon_preferences.json`: maintained by hand, not generated. Where draw.io offers one Azure product under several paths, or Microsoft publishes the icon outside the Azure set, it names the file to use, the paths that are superseded, and the reason, render evidence, sources and verification date for each choice. The checker and `--find` read it.
 - [references/provider-checks.md](references/provider-checks.md): icon status by style, the scope rules, and what the checker cannot decide.
 - Draw.io Desktop through drawio-render-export-and-review for renders. Provider CLIs (AWS CLI, Azure CLI, gcloud) only for read-only checks the user authorized.

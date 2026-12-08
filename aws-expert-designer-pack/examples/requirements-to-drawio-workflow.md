@@ -102,7 +102,7 @@ python <installed skills>/diagram-validation-and-evidence/scripts/check_drawio.p
 file: architecture/order-portal.drawio
 pages: 1 (Overview)
 cells: 35 vertices, 14 edges
-catalog: draw.io 32.6.9, built 2026-11-01
+catalog: draw.io 32.8.2, built 2026-12-08
 icons AWS: current 22
 errors: 0
 warnings: 0
@@ -159,7 +159,7 @@ Outcome: diagram delivered as a new file.
 
 ### structural_checks
 
-- `check_drawio.py --strict`: exit 0; 22 AWS icons and groups current, none legacy, retired or unknown; catalog draw.io 32.6.9 — structurally-validated.
+- `check_drawio.py --strict`: exit 0; 22 AWS icons and groups current, none legacy, retired or unknown; catalog draw.io 32.8.2 — structurally-validated.
 - Edges ending on icons, account > Region > VPC > Availability Zone > subnet nesting, no children under the decorative frame, and Helvetica, checked by reading the XML — structurally-validated.
 - Each icon is the right product for its component, compared by hand with the model — observed.
 - Icon styles come from the installed draw.io AWS library; they were not compared with the current AWS-approved icon package — not-verified.

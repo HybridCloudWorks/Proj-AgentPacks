@@ -1,17 +1,17 @@
 {
   "about": "Maintained by hand. The shared Draw.io foundation: the version of the set, the version of each foundation skill, and the foundation version each consuming pack's own skills, agent and prompts were validated against. A change to a foundation skill's content needs a higher version for that skill and for the set before tooling/sync_shared.py will synchronize it; a breaking change, including removing or renaming a skill, is a major version. shared-primitives/consumers.json remains the list of which packs ship which skill. Validated by tooling/sync_shared.py --check.",
   "name": "drawio-foundation",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "skills": {
-    "diagram-validation-and-evidence": "1.0.0",
-    "drawio-core-generation": "1.0.0",
+    "diagram-validation-and-evidence": "1.1.0",
+    "drawio-core-generation": "1.1.1",
     "drawio-render-export-and-review": "1.0.0"
   },
   "consumers": {
-    "aws-cloud-architect-pack": "1.0.0",
-    "aws-expert-designer-pack": "1.0.0",
-    "azure-cloud-architect-pack": "1.0.0",
-    "azure-expert-designer-pack": "1.0.0",
-    "google-cloud-architect-pack": "1.0.0"
+    "aws-cloud-architect-pack": "1.1.1",
+    "aws-expert-designer-pack": "1.1.1",
+    "azure-cloud-architect-pack": "1.1.1",
+    "azure-expert-designer-pack": "1.1.1",
+    "google-cloud-architect-pack": "1.1.1"
   }
 }

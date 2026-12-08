@@ -1,4 +1,4 @@
-# azure-expert-designer 1.5.0: artifact catalog
+# azure-expert-designer 1.6.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 

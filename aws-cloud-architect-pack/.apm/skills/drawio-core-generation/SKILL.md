@@ -19,7 +19,7 @@ The approved architecture or source evidence (requirements, infrastructure code,
 
 ## Dependencies and tools
 
-- [references/providers.md](references/providers.md): each provider's current and legacy draw.io libraries, style syntax, which file to use where draw.io offers several, official icon rules and scope rules, verified on 2026-11-01 against draw.io 32.6.9 and renders from draw.io Desktop 32.6.1.
+- [references/providers.md](references/providers.md): each provider's current and legacy draw.io libraries, style syntax, which file to use where draw.io offers several, official icon rules and scope rules, verified on 2026-12-08 against draw.io 32.8.2, with renders made on 2026-11-01 from draw.io Desktop 32.6.1.
 - `scripts/check_drawio.py --find "<product>"` in the diagram-validation-and-evidence Skill: prints each matching palette entry's full style, form and default size from its catalog, with no draw.io needed.
 - [references/upstream-routing.md](references/upstream-routing.md): Mermaid, importers, autolayout, shape search and CLI capabilities of the upstream draw.io skill, when it is installed.
 - File read and write. Draw.io Desktop is optional for authoring and needed for rendering.

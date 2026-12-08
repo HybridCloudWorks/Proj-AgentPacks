@@ -1,4 +1,4 @@
-# azure-cloud-architect 1.5.0: artifact catalog
+# azure-cloud-architect 1.6.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
