@@ -557,6 +557,30 @@ class Matrix(Case):
             with self.subTest(label=label):
                 self.assertEqual(expected, tuple(check_visual.flow_of(label)))
 
+    def test_a_number_that_is_not_a_port_is_never_reported_as_one(self) -> None:
+        for label in ("Timeout: 30s", "Latency: 200 ms", "RPO: 15 min", "Weight: 100%", "Step 2: 3 retries",
+                      "Sync at 12:30 daily", "Date: 2026", "IPv6 fe80::1", "subnet /24", "10.0.0.0 /16", "50% / 50%",
+                      "ExpressRoute 10 Gbps / 2 circuits", "Ratio 1:1", "Timeout:30", "v2: 8 nodes", "TCP 80 ms"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+        for label in ("HTTP / 2", "QUIC/1", "HTTP 2", "TLS 1", "SMB 3", "NFS 4"):  # versions
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+        rows = self.rows(*self.ends(), edge("slow", "web", "db", "Timeout: 30s"))
+        self.assertEqual(("not stated", "not stated"), (rows["slow"]["protocol"], rows["slow"]["port"]))
+
+    def test_a_port_the_label_states_is_read(self) -> None:
+        cases = {"HTTPS 443": (["HTTPS"], ["443"]), "SQL 1433": (["SQL"], ["1433"]), "RDP 3389": (["RDP"], ["3389"]),
+                 "Kafka (9092)": (["Kafka"], ["9092"]), "SMTP 25": (["SMTP"], ["25"]), "FTP 21": (["FTP"], ["21"]),
+                 "WSS 443": (["WSS"], ["443"]), "port 80-443": ([], ["80-443"]), "TCP 80, 443": (["TCP"], ["80", "443"]),
+                 "tcp/80,443": (["TCP"], ["80", "443"]), "ports 8000-8100, 9000": ([], ["8000-8100", "9000"]),
+                 "db.internal:5432": ([], ["5432"]), "https://api:8443/v1": (["HTTPS"], ["8443"]),
+                 "[fe80::1]:8080": ([], ["8080"]), "localhost:3000": ([], ["3000"]), "TCP 443-80": (["TCP"], []),
+                 "TCP 80, 70000": (["TCP"], [])}
+        for label, expected in cases.items():
+            with self.subTest(label=label):
+                self.assertEqual(expected, tuple(check_visual.flow_of(label)))
+
     def test_direction(self) -> None:
         plain = "rounded=0;html=1;"
         rows = self.rows(*self.ends(), edge("forward", "web", "db", style=plain + "endArrow=block;"),
@@ -631,6 +655,33 @@ class Baseline(Case):
         self.assertEqual("PASS", self.check(updated, baseline=original)["result"])
         self.assertEqual("FAIL", self.check(updated, baseline=original, strict=True)["result"])
         self.assertEqual("PASS", self.check(original, baseline=updated, strict=True)["result"])  # existing never fails
+
+    def test_an_edit_is_judged_by_the_mode_of_the_original(self) -> None:
+        original = self.diagram(*icons(10), name="original.drawio")
+        self.assertEqual("COMPACT", check_visual.select_mode(check_visual.read_document(original, CHECKER, INDEX))["mode"])
+        for count in (13, 26):
+            updated = self.diagram(*icons(count), name=f"updated-{count}.drawio")
+            report = self.check(updated, mode=None, baseline=original)
+            with self.subTest(icons=count):
+                self.assertEqual(("COMPACT", "baseline", True), (report["mode"], report["mode_source"], report["changes_mode"]))
+                self.assertIn("V-DENSITY", [f["rule"] for f in report["baseline"]["introduced"]])
+                self.assertEqual("FAIL", self.check(updated, mode=None, baseline=original, strict=True)["result"])
+        same = self.check(self.diagram(*icons(9), name="smaller.drawio"), mode=None, baseline=original)
+        self.assertEqual(("COMPACT", False), (same["mode"], same["changes_mode"]))
+        asked = self.check(self.diagram(*icons(13), name="asked.drawio"), mode="STANDARD", baseline=original)
+        self.assertEqual(("STANDARD", "requested"), (asked["mode"], asked["mode_source"]))
+        self.assertNotIn("V-DENSITY", [f["rule"] for f in asked["baseline"]["introduced"]])
+
+    def test_relabelling_a_neighbour_does_not_make_an_old_overlap_new(self) -> None:
+        def pair(name: str, file: str) -> Path:
+            return self.diagram(vertex("a", 0, 0, 100, 60, value=name), vertex("b", 50, 30, 100, 60, value="B"), name=file)
+
+        report = self.check(pair("New name", "updated.drawio"), baseline=pair("Old name", "original.drawio"))
+        self.assertEqual([], report["baseline"]["introduced"])
+        self.assertEqual([], report["baseline"]["resolved"])
+        self.assertEqual(["V-OVERLAP"], [f["rule"] for f in report["baseline"]["existing"]])
+        self.assertIn("New name", report["baseline"]["existing"][0]["message"])
+        self.assertEqual("PASS", report["result"])
 
     def test_strict_without_a_baseline_fails_on_any_finding(self) -> None:
         path = self.diagram(vertex("a", 5, 0, 80, 40, value="Off grid"))
@@ -786,7 +837,46 @@ class Skeletons(Case):
         self.assertEqual("not stated", rows["edge_s3_endpoint_s3"]["protocol"])
 
 
+class SecondReview(Case):
+    """Labels an independent review showed were misread."""
+
+    def test_a_time_a_ratio_a_status_code_and_a_version_are_not_ports(self) -> None:
+        for label in ("SFTP 02:00 nightly", "FTP 23:00 batch", "TCP 1:1 NAT", "Ratio 1.5:1", "sync at 12.30:15", "v1.2:3",
+                      "HTTP 200", "HTTP 404", "HTTPS 503", "BGP 65001", "ICMP 8", "TCP 3-way handshake", "SSH 2", "MQTT 5",
+                      "Kerberos 5", "LDAP 3", "NTP 4"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+
+    def test_a_word_that_only_looks_like_a_unit_does_not_hide_a_port(self) -> None:
+        for label, port in (("TCP 1433 MS SQL", "1433"), ("HTTPS 443 Kibana", "443"), ("TCP 443 tbl sync", "443"),
+                            ("TCP 3306 MB4", "3306"), ("HTTPS 443", "443"), ("MQTT 8883", "8883"), ("SSH 22", "22"),
+                            ("db.internal:5432", "5432"), ("10.0.0.5:443", "443"), ("api-1.prod:8080", "8080")):
+            with self.subTest(label=label):
+                self.assertEqual([port], check_visual.flow_of(label)[1])
+
+    def test_a_real_unit_still_hides_the_number(self) -> None:
+        for label in ("TCP 30 ms", "HTTPS 5 GB", "TCP 10 Mbps", "HTTPS 30s", "TCP 5 min"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+
+    def test_an_empty_value_for_an_option_of_another_action_is_refused(self) -> None:
+        clean = str(self.diagram(vertex("a", 0, 0, 80, 40, value="A"), name="clean.drawio"))
+        for args in ((clean, "--audience", ""), (clean, "--page", ""), ("--matrix", clean, "--mode", "")):
+            with self.subTest(args=args):
+                self.assertEqual(2, self.cli(*args).returncode)
+
+
 class CommandLine(Case):
+    def test_an_option_of_another_action_is_refused(self) -> None:
+        clean = str(self.diagram(vertex("a", 0, 0, 80, 40, value="A"), name="clean.drawio"))
+        for args in ((clean, "--requested", "COMPACT"), (clean, "--audience", "the board"), (clean, "--page", "p1"),
+                     ("--select-mode", clean, "--mode", "DETAILED"), ("--select-mode", clean, "--strict"),
+                     ("--matrix", clean, "--baseline", clean)):
+            with self.subTest(args=args[1:]):
+                done = self.cli(*args)
+                self.assertEqual(2, done.returncode)
+                self.assertIn("does not apply", done.stderr)
+
     def test_exit_codes(self) -> None:
         clean = self.diagram(vertex("a", 0, 0, 80, 40, value="A"), name="clean.drawio")
         warned = self.diagram(vertex("a", 5, 0, 80, 40, value="A"), name="warned.drawio")

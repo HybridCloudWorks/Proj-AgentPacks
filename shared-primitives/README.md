@@ -11,6 +11,8 @@ This folder holds the one canonical copy of each shared primitive, laid out like
 | skill `drawio-core-generation` | Creating and editing Draw.io diagrams for one provider or several together: generation path, each provider's current icon library, and boundary nesting rules | the AWS, Azure and Google Cloud architect packs, and the AWS and Azure designer packs |
 | skill `diagram-validation-and-evidence` | Structural, icon-currency, boundary and evidence checks, with `scripts/check_drawio.py` and its generated draw.io icon catalog, and `scripts/diff_drawio.py`, the semantic diff of an edited diagram against its original and an approved change manifest | same five packs |
 | skill `drawio-render-export-and-review` | Draw.io Desktop export options and rendered review, including how each provider's icons fail visibly | same five packs |
+| skill `drawio-xml-authoring` | Provider-neutral Draw.io XML: file structure, stable IDs, and `scripts/edit_drawio.py`, the targeted editor that changes one cell under an approved change manifest and leaves every other byte alone | same five packs |
+| skill `drawio-visual-quality-and-preservation` | The COMPACT, STANDARD and DETAILED layout modes, static visual checks and the communication matrix in `scripts/check_visual.py`, and how a visual finding is corrected without redrawing | same five packs |
 
 Cloud providers mostly share concepts, so these skills hold one workflow and a reference per provider.
 
@@ -40,7 +42,7 @@ CI runs `python tooling/sync_shared.py --check`, which fails when a copy differs
 
 ## Python version
 
-Python 3.14 is the minimum supported version for the Draw.io tooling: `check_drawio.py`, `diff_drawio.py`, `tooling/build_icon_catalog.py`, `tooling/check_vendor_facts.py`, `tooling/sync_shared.py` and their tests. Develop, validate and run regression tests on Python 3.14 or later; compatibility with 3.9 or 3.12 is not a goal.
+Python 3.14 is the minimum supported version for the Draw.io tooling: `check_drawio.py`, `diff_drawio.py`, `edit_drawio.py`, `check_visual.py`, `tooling/build_icon_catalog.py`, `tooling/check_vendor_facts.py`, `tooling/sync_shared.py` and their tests. Develop, validate and run regression tests on Python 3.14 or later; compatibility with 3.9 or 3.12 is not a goal.
 
 `skills/diagram-validation-and-evidence/SKILL.md` states the same minimum from foundation 1.1.1. One place does not match yet, and it is tracked in `docs/architecture/DRAWIO_WP0_DECISION_LOG.md`: the `validate`, `release` and `generate pack` workflows serve every pack and run Python 3.12. Only `watch diagram sources`, which is Draw.io-only, runs 3.14.
 
@@ -65,7 +67,7 @@ With no `checksums.json`, every copy that differs is a conflict. A listed pack t
 
 ## Draw.io foundation versions
 
-`foundation.json` is maintained by hand. It names the Draw.io foundation skills (`drawio-core-generation`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`), the version of the set, the version of each skill, and the foundation version each of the five consuming packs was validated against. `consumers.json` remains the list of which packs ship which skill.
+`foundation.json` is maintained by hand. It names the Draw.io foundation skills (`drawio-core-generation`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`, `drawio-xml-authoring`, `drawio-visual-quality-and-preservation`), the version of the set, the version of each skill, and the foundation version each of the five consuming packs was validated against. `consumers.json` remains the list of which packs ship which skill.
 
 `sync_shared.py` refuses to synchronize when:
 

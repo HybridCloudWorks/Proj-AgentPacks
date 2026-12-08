@@ -53,6 +53,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import zlib
@@ -68,6 +69,9 @@ NOT_APPLIED = "EDIT_NOT_APPLIED"
 OPENING = re.compile(r"<[^/!?][^<>]*(?<!/)>")  # a start tag that is not an empty-element tag
 MAX_EDITS_BYTES = 2 * 1024 * 1024
 MAX_DECODED_BYTES = 64 * 1024 * 1024
+MAX_FILE_BYTES = 64 * 1024 * 1024
+MAX_EDITS = 500  # every edit scans the file again, so the work is bounded by edits times file size
+CELL_CONTENT = ("mxGeometry", "mxPoint", "Array", "mxRectangle")  # what an added cell may contain
 WRAPPERS = ("object", "UserObject")
 GEOMETRY_KEYS = ("x", "y", "width", "height")
 ATTRIBUTE = re.compile(rb"""(\s+)([^\s=/>"']+)(\s*=\s*)("[^"]*"|'[^']*')""")
@@ -200,7 +204,10 @@ def number(value: object, what: str) -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value in (
             float("inf"), float("-inf")):
         raise NotApplied(f"{what} must be a number")
-    return str(int(value)) if float(value).is_integer() else repr(float(value))
+    try:
+        return str(int(value)) if float(value).is_integer() else repr(float(value))
+    except OverflowError as exc:
+        raise NotApplied(f"{what} is too large to be a coordinate") from exc
 
 
 class Document:
@@ -231,15 +238,16 @@ class Document:
     def unit(self, outer: bytes, inner: bytes) -> bytes:
         return inner[len(outer):] if inner.startswith(outer) and len(inner) > len(outer) else b"  "
 
+    def lead(self, position: int) -> int:
+        """Where the whitespace in front of `position` starts. An element and the whitespace in front of it are one
+        unit of text: the semantic diff compares them together, so an edit removes or inserts whole units."""
+        while position > 0 and self.data[position - 1] in (32, 9, 10, 13):
+            position -= 1
+        return position
+
     def cut(self, start: int, end: int) -> None:
-        """Remove [start, end) and, when it stood on lines of its own, those lines."""
-        begin = start - len(self.indent(start))
-        if begin > 0 and self.data[begin - 1] == 10:
-            begin -= 1
-            if begin > 0 and self.data[begin - 1] == 13:
-                begin -= 1
-            start = begin
-        self.replace(start, end, b"")
+        """Remove [start, end) with the whitespace in front of it, so that what follows keeps its own."""
+        self.replace(self.lead(start), end, b"")
 
     def block(self, xml: str, indent: bytes, unit: bytes) -> bytes:
         """A fragment laid out like its neighbours: one element per line as given, indented by its depth."""
@@ -357,6 +365,8 @@ class Document:
             _, cell = self.find(edit)
             if cell.attrs.get("edge") != "1":
                 raise NotApplied(f"cell '{edit['cell']}' is not an edge")
+            if edit[end] is not None and not isinstance(edit[end], str):
+                raise NotApplied(f"{end} must be a cell id or null")
             if edit[end] is not None and edit[end] not in known:
                 raise NotApplied(f"{end} '{edit[end]}' is not a cell on page '{page['key']}'")
             self.set_tag_attribute(cell, end, edit[end])
@@ -411,8 +421,8 @@ class Document:
         """Insert an element's text after or before the cell the edit names, or as the last cell of the page."""
         if isinstance(edit.get("before"), str):
             outer, _ = self.find(edit, "before")
-            indent = self.indent(outer.start)
-            self.replace(outer.start, outer.start, text + (self.newline + indent if self.multiline else b""))
+            begin = self.lead(outer.start)  # the new element takes a copy of the whitespace the named cell has
+            self.replace(begin, begin, self.data[begin:outer.start] + text)
             return
         if isinstance(edit.get("after"), str):
             outer, _ = self.find(edit, "after")
@@ -439,6 +449,18 @@ class Document:
             raise NotApplied("add_cell: 'xml' must be exactly one element")
         if top.name != "mxCell" and not (top.name in WRAPPERS and top.child("mxCell") is not None):
             raise NotApplied("add_cell: 'xml' must be an mxCell, or an object or UserObject that wraps one")
+        cell = top if top.name == "mxCell" else top.child("mxCell")
+        if top.name in WRAPPERS and len(top.children) != 1:
+            raise NotApplied("add_cell: an object or UserObject wraps exactly one mxCell and nothing else")
+        if top.name in WRAPPERS and "id" in cell.attrs:
+            raise NotApplied("add_cell: the id belongs on the object or UserObject, not on the mxCell inside it")
+        inside = list(cell.children)
+        while inside:  # one approved addition is one cell: nothing with an id of its own may ride along
+            node = inside.pop()
+            if node.name not in CELL_CONTENT:
+                raise NotApplied(f"add_cell: an added cell may contain only {', '.join(CELL_CONTENT)}, not <{node.name}>; "
+                                 "add another cell with its own edit")
+            inside += node.children
         new_id = top.attrs.get("id")
         if not new_id:
             raise NotApplied("add_cell: the new cell needs an id")
@@ -571,12 +593,14 @@ def read_edits(path: Path) -> list[dict]:
     if len(data) > MAX_EDITS_BYTES:
         raise NotApplied(f"the edits file is larger than {MAX_EDITS_BYTES // 1048576} MB")
     try:
-        loaded = json.loads(data.decode("utf-8"))
+        loaded = json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise NotApplied(f"the edits file is not valid JSON: {exc}") from exc
     edits = loaded.get("edits") if isinstance(loaded, dict) else loaded
     if not isinstance(edits, list) or not edits:
         raise NotApplied('the edits file needs a non-empty list of edits ({"edits": [...]})')
+    if len(edits) > MAX_EDITS:
+        raise NotApplied(f"the edits file has {len(edits)} edits; one run applies at most {MAX_EDITS}")
     for number_, edit in enumerate(edits, 1):
         if not isinstance(edit, dict) or edit.get("op") not in OPERATIONS:
             raise NotApplied(f"edit {number_}: 'op' must be one of {', '.join(OPERATIONS)}")
@@ -594,6 +618,9 @@ def apply_edits(data: bytes, edits: list[dict]) -> bytes:
             getattr(document, edit["op"])(edit)
         except NotApplied as exc:
             raise NotApplied(*[f"edit {number_} ({edit['op']}): {reason}" for reason in exc.reasons]) from exc
+        except (TypeError, ValueError, KeyError, AttributeError, OverflowError) as exc:  # a field of the wrong shape
+            raise NotApplied(f"edit {number_} ({edit['op']}): a field has the wrong type or shape "
+                             f"({type(exc).__name__}: {exc})") from exc
     return document.data
 
 
@@ -639,10 +666,14 @@ def changed_lines(before: bytes, after: bytes) -> list[str]:
 
 
 def write_atomically(path: Path, data: bytes) -> None:
+    """Replace the file's content in one step. A link is followed, so the file it names is the one written."""
+    path = path.resolve() if path.exists() else path
     handle, name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
     try:
         with os.fdopen(handle, "wb") as stream:
             stream.write(data)
+        if path.is_file():
+            shutil.copymode(path, name)
         os.replace(name, path)
     except BaseException:
         if os.path.exists(name):
@@ -667,7 +698,8 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
     recorded = manifest["source_diagram"].get("sha256")
     original, restart = source, False
     try:
-        if in_place and kept.is_file() and validator.digest_of_file(kept) == recorded                 and validator.digest_of_file(source) != recorded:
+        if in_place and kept.is_file() and validator.digest_of_file(kept) == recorded \
+                and validator.digest_of_file(source) != recorded:
             # The file was changed after its copy was kept. Only an earlier result of this same manifest may be
             # replaced; anything else is someone's work, and the edits would silently discard it.
             if validator.run_diff(kept, source, manifest_path)["result"] != "PASS":
@@ -680,6 +712,8 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
     approved = preflight["result"] == "PASS"
     if preflight["result"] == validator.NOT_RUN or (not approved and not dry_run):
         raise NotApplied(*[f"preflight: {reason}" for reason in preflight["reasons"]])
+    if original.stat().st_size > MAX_FILE_BYTES:
+        raise NotApplied(f"{original} is larger than {MAX_FILE_BYTES // 1048576} MB")
     before = original.read_bytes()
     after = apply_edits(before, edits)
     report = {"manifest": str(manifest_path), "edits": len(edits), "original": str(original), "target": str(target),
@@ -690,26 +724,49 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
         return report
     if after == before:
         raise NotApplied("the edits change nothing")
-    made_copy = False
-    if in_place and not kept.is_file():
-        write_atomically(kept, before)
-        made_copy = True
     previous = target.read_bytes() if target.is_file() else None
-    target.parent.mkdir(parents=True, exist_ok=True)
-    write_atomically(target, after)
-    try:
-        diff = validator.run_diff(kept if in_place else original, target, manifest_path)
-        failures, rendered = diff["failures"], validator.render_diff(diff)
-        passed = diff["result"] == "PASS"
-    except validator.NotRun as exc:
-        failures, rendered, passed = exc.reasons, "\n".join(f"not run: {r}" for r in exc.reasons), False
-    if not passed:  # withdraw the result: the target is put back exactly as it was
+    if target.exists() and not target.is_file():
+        raise NotApplied(f"the target {target} exists and is not a file")
+    if not in_place and previous is not None and previous != after:
+        # Something is already at the target. Only an earlier result of this same manifest may be replaced.
+        try:
+            earlier = validator.run_diff(original, target, manifest_path)["result"]
+        except validator.NotRun:
+            earlier = None
+        if earlier != "PASS":
+            raise NotApplied(f"the target {target} already exists and is not a result of this manifest; move it away, "
+                             "or name another target in a new manifest")
+    made_copy = False
+
+    def withdraw() -> None:
+        """Put the target back exactly as it was, and take away a kept copy this run made."""
         if previous is None:
-            target.unlink()
+            target.unlink(missing_ok=True)
         else:
             write_atomically(target, previous)
         if made_copy:
-            kept.unlink()
+            kept.unlink(missing_ok=True)
+
+    try:
+        if in_place and not kept.is_file():
+            write_atomically(kept, before)
+            made_copy = True
+        target.parent.mkdir(parents=True, exist_ok=True)
+        write_atomically(target, after)
+        try:
+            diff = validator.run_diff(kept if in_place else original, target, manifest_path)
+            failures, rendered = diff["failures"], validator.render_diff(diff)
+            passed = diff["result"] == "PASS"
+        except validator.NotRun as exc:
+            failures, rendered, passed = exc.reasons, "\n".join(f"not run: {r}" for r in exc.reasons), False
+    except BaseException as exc:  # an interrupt or an error of any kind: no unverified result is left behind
+        withdraw()
+        if isinstance(exc, Exception):
+            raise NotApplied(f"the edit could not be verified and was withdrawn ({type(exc).__name__}: {exc}); the target "
+                             "is as it was before this run") from exc
+        raise
+    if not passed:
+        withdraw()
     report.update({"result": "PASS" if passed else "FAIL", "written": passed, "failures": failures,
                    "semantic_diff": rendered, "kept_copy": str(kept) if in_place else None})
     return report
@@ -750,8 +807,12 @@ def main() -> int:
         else:
             print("\n".join([f"not applied: {reason}" for reason in exc.reasons] + [f"result: {NOT_APPLIED}"]))
         return 2
-    except (OSError, ValueError) as exc:
-        print(f"not applied: {exc}\nresult: {NOT_APPLIED}")
+    except Exception as exc:  # noqa: BLE001 - whatever a malformed input provokes, the answer is "not applied"
+        reasons = [f"{type(exc).__name__}: {exc}"]
+        if args.json:
+            print(json.dumps({"result": NOT_APPLIED, "reasons": reasons}, indent=2))
+        else:
+            print(f"not applied: {reasons[0]}\nresult: {NOT_APPLIED}")
         return 2
     print(json.dumps(report, indent=2) if args.json else render(report))
     return {"PASS": 0, "DRY_RUN": 0}.get(report["result"], 1)

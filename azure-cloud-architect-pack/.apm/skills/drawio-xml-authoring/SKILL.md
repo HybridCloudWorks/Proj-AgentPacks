@@ -1,6 +1,6 @@
 ---
 name: drawio-xml-authoring
-description: "Write and edit native Draw.io XML for any provider: the file structure, stable cell IDs, and targeted edits that change one cell and leave every other byte of an existing diagram alone, with connectors, waypoints, parents, pages and layers preserved. Use when writing Draw.io XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect."
+description: "Write and edit native Draw.io XML for any provider: the file structure, stable cell IDs, and targeted edits that change one cell and leave every other byte of an existing diagram alone, with connectors, waypoints, parents, pages and layers preserved. Use when writing diagram XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect."
 ---
 
 # Draw.io XML Authoring
@@ -47,7 +47,7 @@ Never write the file again from a model of it. Change the cells the manifest nam
 
 1. Describe the change as a list of edits, one per property of one cell, in a JSON file. The operations are `set_label`, `set_style`, `set_geometry`, `set_parent`, `set_endpoints`, `set_waypoints`, `set_visibility`, `move_cell`, `add_cell`, `delete_cell`, `rename_page`, `add_page`, `remove_page`, and for a REPAIR `set_id`, `add_root_cells` and `decode_page`.
 2. Show the user the exact text that will change: `python scripts/edit_drawio.py --manifest <manifest> --edits <edits> --dry-run`. It writes nothing and works before the manifest is approved.
-3. After approval, run it without `--dry-run`. The editor runs the validator's preflight, applies the edits to the original's bytes, writes the target, and runs the semantic diff. Exit 0 means written and verified. Exit 1 means the result failed the diff and was withdrawn: the target is as it was. Exit 2 means nothing was written.
+3. After approval, run it without `--dry-run`. A file already at the target is replaced only when it is an earlier result of the same manifest; anything else is left alone and the run stops. The editor runs the validator's preflight, applies the edits to the original's bytes, writes the target, and runs the semantic diff. Exit 0 means written and verified. Exit 1 means the result failed the diff and was withdrawn: the target is as it was. Exit 2 means nothing was written.
 4. On exit 1, read which change was UNEXPECTED or missing, correct the edits file and run it again. The editor always starts from the original, so a second run replaces the first attempt. After three failed rounds stop and report, as `drawio-core-generation` says.
 
 What the editor guarantees for everything the edits do not name: the bytes are the original's. Cell IDs, drawing order, labels, styles, geometry, parents, connector endpoints and waypoints, other pages, layers, comments, indentation and line endings stay as they were.
@@ -60,7 +60,7 @@ Rules that hold whether the editor or a careful hand makes the change:
 - **Parents.** A cell's parent is where it is contained. Change it with `set_parent` only when the manifest authorizes `parent`; coordinates are relative to the parent, so give the new `x` and `y` in the same edit list to keep the cell where it was on the page.
 - **Pages and layers.** An edit names its page; no other page is read for change. A layer is a cell whose parent is `0`: it is never merged, reordered or removed as a side effect, and a cell moves between layers only by an authorized `parent` change.
 - **Repair.** Fix the one defect the REPAIR manifest lists: a duplicate ID (`set_id`), missing root cells (`add_root_cells`), a dangling parent (`set_parent`), a compressed page (`decode_page`). A file that does not parse cannot be edited by a tool; repair it by hand into a new file, keep the original, and report that the repair was not diff-verified.
-- **Serialization.** Do not reformat, re-indent, reorder, re-encode or renumber. Do not open the file in a tool that saves the whole document, and do not run a formatter or an automatic layout over it.
+- **Serialization.** Do not reformat, re-indent, reorder, re-encode or renumber: the semantic diff fails a file whose untouched cells were written again, even when their meaning is the same. Do not open the file in a tool that saves the whole document, and do not run a formatter or an automatic layout over it.
 
 When a change has no operation in the editor, such as an attribute of the page's model, make it by hand as the smallest possible text change and run `diff_drawio.py` from `diagram-validation-and-evidence` yourself; the same rules and the same pass or fail apply.
 

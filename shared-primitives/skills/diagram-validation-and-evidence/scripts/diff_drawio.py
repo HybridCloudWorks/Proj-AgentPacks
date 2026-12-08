@@ -20,10 +20,14 @@ target_cell_ids:
   label_cell_follow      a label cell moves with its authorized edge, or is removed with an authorized deleted edge
   child_follow_parent    a re-parented cell's coordinates change so that its absolute position stays the same
 
+Text: a cell whose meaning did not change must keep its text and the whitespace in front of it, and the text around
+the cells must stay as it was unless a page changed. Anything else is listed as REWRITTEN and fails: the file was
+written again instead of edited. --meaning-only lists such cells and does not fail on them.
+
 Baseline: check_drawio.py (next to this script) runs on both files without --strict. A finding the original already
 had is reported and does not fail. A finding the update introduces, or one that rises from warning to error, fails.
 
-Usage: python diff_drawio.py ORIGINAL UPDATED --manifest MANIFEST.json [--json]
+Usage: python diff_drawio.py ORIGINAL UPDATED --manifest MANIFEST.json [--meaning-only] [--json]
        python diff_drawio.py ORIGINAL UPDATED [--json]            list the differences, unclassified (exit 2)
        python diff_drawio.py --preflight ORIGINAL --manifest MANIFEST.json [--json]   may the edit begin?
        python diff_drawio.py --inventory FILE [--json]            pages, cells, digest and baseline, to draft a manifest
@@ -44,6 +48,7 @@ import xml.etree.ElementTree as ET  # nosec B405 - parsing goes through check_dr
 from collections import Counter
 from difflib import SequenceMatcher
 from pathlib import Path
+from xml.parsers import expat
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -716,6 +721,83 @@ def compare(original: dict, updated: dict, manifest: dict | None) -> dict:
     return {"changes": changes, "counts": dict(counts), "not_applied": not_applied, "unused": unused}
 
 
+def _tag_end(data: bytes, start: int) -> int:
+    """The index after the '>' that closes the tag starting at `start`; a '>' inside a quoted value does not count."""
+    quote = 0
+    for index in range(start, len(data)):
+        byte = data[index]
+        if quote:
+            if byte == quote:
+                quote = 0
+        elif byte in (34, 39):
+            quote = byte
+        elif byte == 62:
+            return index + 1
+    return len(data)
+
+
+def cell_text(data: bytes) -> tuple[dict[int, dict[tuple[str, int], bytes]], bytes]:
+    """For each page, by position: the text of every cell as it stands in the file, with the whitespace in front of
+    it, by (cell id, occurrence). A page stored compressed has no cell text and is left out. With it, the rest of
+    the file (declaration, comments, the elements around the cells) with its whitespace taken out."""
+    parser = expat.ParserCreate()
+    pages: dict[int, dict[tuple[str, int], bytes]] = {}
+    stack: list[str] = []
+    open_cell: list[tuple[int, int, str | None]] = []
+    position = [0]
+    spans: list[tuple[int, int]] = []
+
+    def start(name: str, attrs: dict) -> None:
+        if name == "diagram" or (name == "mxGraphModel" and not stack):
+            position[0] += 1
+        if stack[-2:] == ["mxGraphModel", "root"]:
+            begin = parser.CurrentByteIndex
+            open_cell.append((begin, _tag_end(data, begin), attrs.get("id")))
+        stack.append(name)
+
+    def end(_name: str) -> None:
+        stack.pop()
+        if stack[-2:] == ["mxGraphModel", "root"] and open_cell:
+            begin, open_end, cell_id = open_cell.pop()
+            finish = open_end if data[open_end - 2:open_end] == b"/>" else _tag_end(data, parser.CurrentByteIndex)
+            while begin > 0 and data[begin - 1] in b" \t\r\n":
+                begin -= 1
+            cells = pages.setdefault(position[0], {})
+            occurrence = sum(1 for found_id, _ in cells if found_id == cell_id)
+            cells[(cell_id or "", occurrence)] = data[begin:finish]
+            spans.append((begin, finish))
+
+    parser.StartElementHandler = start
+    parser.EndElementHandler = end
+    try:
+        parser.Parse(data, True)
+    except expat.ExpatError:
+        return {}, b""
+    rest, at = [], 0
+    for begin, finish in sorted(spans):
+        rest.append(data[at:begin])
+        at = finish
+    rest.append(data[at:])
+    return pages, b"".join(b"".join(rest).split())
+
+
+def rewritten_cells(original_path: Path, updated_path: Path, original: dict, updated: dict, touched: set) -> list[dict]:
+    """Cells whose meaning did not change and whose text did: what a tool that writes the whole file again leaves
+    behind (attribute order, quoting, indentation, line endings), and what a targeted edit never does."""
+    (before, rest_before), (after, rest_after) = cell_text(original_path.read_bytes()), cell_text(updated_path.read_bytes())
+    was, now = {v: k for k, v in _page_keys(original).items()}, {v: k for k, v in _page_keys(updated).items()}
+    found = []
+    for key in original["pages"]:
+        old, new = before.get(was.get(key), {}), after.get(now.get(key), {})
+        for (cell_id, occurrence), text in old.items():
+            if (cell_id, occurrence) in new and new[(cell_id, occurrence)] != text and (key, cell_id) not in touched:
+                found.append({"page": key, "cell": cell_id})
+    if rest_before != rest_after and not any(cell is None for _, cell in touched):
+        # No page was added, removed, renamed or reconfigured, and yet the text around the cells is different.
+        found.append({"page": "-", "cell": "(text outside the cells: declaration, comments or wrapping elements)"})
+    return found
+
+
 def _page_keys(document: dict | None) -> dict:
     """Position of a page in its file to its page key; the checker reports that position with every finding."""
     return {page["position"]: key for key, page in document["pages"].items()} if document else {}
@@ -859,7 +941,9 @@ def _repair_keys(manifest: dict, problems: list[str]) -> dict:
     return {(i.get("page"), i["class"]): i for i in manifest["authorized_structural_repairs"]}
 
 
-def run_diff(original_path: Path, updated_path: Path, manifest_path: Path | None) -> dict:
+def run_diff(original_path: Path, updated_path: Path, manifest_path: Path | None, meaning_only: bool = False) -> dict:
+    """Compare UPDATED with ORIGINAL under the manifest. `meaning_only` lists cells whose text was rewritten without
+    a change of meaning as a note instead of failing on them: for a file that draw.io itself saved."""
     if original_path.resolve() == updated_path.resolve():
         raise NotRun("ORIGINAL and UPDATED are the same file; keep a copy of the original before an edit in place")
     manifest, problems = (None, []) if manifest_path is None else _manifest(manifest_path)
@@ -903,10 +987,17 @@ def run_diff(original_path: Path, updated_path: Path, manifest_path: Path | None
     report["baseline"]["authorized"] = [f for f in report["baseline"]["introduced"]
                                         if (f["page"], f["cell"]) in hidden and f["message"].startswith("hidden cell")]
     report["baseline"]["introduced"] = [f for f in report["baseline"]["introduced"] if f not in report["baseline"]["authorized"]]
+    touched = {(c["page"], c["cell"]) for c in report["changes"]}
+    report["rewritten"] = rewritten_cells(original_path, updated_path, original, updated, touched)
+    report["meaning_only"] = meaning_only
     failures = []
     unexpected = report["counts"].get("UNEXPECTED", 0)
     if unexpected:
         failures.append(f"{unexpected} unexpected change(s)")
+    if report["rewritten"] and not meaning_only:
+        failures.append(f"the text of {len(report['rewritten'])} cell(s) the manifest does not name was written again "
+                        "with no change of meaning (formatting, attribute order, quoting, indentation or line "
+                        "endings): the file was re-serialized, not edited; restore those cells from the original")
     if report["not_applied"]:
         failures.append(f"{len(report['not_applied'])} authorized change(s) are not in the updated file")
     if report["baseline"]["introduced"]:
@@ -1025,6 +1116,13 @@ def render_diff(report: dict) -> str:
         for name in ("introduced", "authorized", "existing"):
             lines += [f"  {name} {item['severity']} [{item['page']}] {item['cell'] or '-'}: {item['message']}"
                       for item in base.get(name, [])]
+    rewritten = report.get("rewritten") or []
+    if rewritten:
+        lines.append(f"rewritten text, meaning unchanged: {len(rewritten)} cell(s)"
+                     + (" (listed, not failed: --meaning-only)" if report.get("meaning_only") else ""))
+        lines += [f"  REWRITTEN   [{item['page']}] {item['cell'] or '-'}" for item in rewritten[:20]]
+        if len(rewritten) > 20:
+            lines.append(f"  and {len(rewritten) - 20} more")
     lines += [f"failure: {item}" for item in report["failures"]]
     lines.append(f"result: {report['result']}")
     return "\n".join(lines)
@@ -1065,6 +1163,8 @@ def main() -> int:
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--inventory", action="store_true")
     parser.add_argument("--digest", metavar="MANIFEST")
+    parser.add_argument("--meaning-only", action="store_true",
+                        help="list cells whose text was rewritten without a change of meaning; do not fail on them")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     modes = sum([args.preflight, args.inventory, bool(args.digest)])
@@ -1089,7 +1189,8 @@ def main() -> int:
             return {"PASS": 0, "FAIL": 1}.get(report["result"], 2)
         if len(args.files) != 2:
             parser.error("give ORIGINAL and UPDATED")
-        report = run_diff(Path(args.files[0]), Path(args.files[1]), Path(args.manifest) if args.manifest else None)
+        report = run_diff(Path(args.files[0]), Path(args.files[1]), Path(args.manifest) if args.manifest else None,
+                          args.meaning_only)
     except NotRun as exc:
         if args.json:
             print(json.dumps({"result": NOT_RUN, "reasons": exc.reasons}, indent=2))

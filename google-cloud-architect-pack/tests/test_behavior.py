@@ -347,8 +347,7 @@ class PackContentTests(unittest.TestCase):
             text = (skill / "SKILL.md").read_text(encoding="utf-8")
             with self.subTest(skill=skill.name):
                 self.assertRegex(text, rf"(?m)^name: {re.escape(skill.name)}$")
-                # One closing "Use when" sentence. A full stop inside a word, as in "Draw.io", does not end it.
-                self.assertRegex(text, r"(?m)^description: \".*Use when (?:[^.]|\.(?=\w))+\.\"$")
+                self.assertRegex(text, r"(?m)^description: \".*Use when [^.]+\.\"$")
                 for section in self.SECTIONS:
                     self.assertIn(f"## {section}", text)
 

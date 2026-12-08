@@ -180,7 +180,7 @@ The shared draw.io foundation moved to 1.3.0 and gained two provider-neutral ski
 
 Known limits, observed while writing the tests on 2026-12-08 with this pack's scripts:
 
-- The semantic diff compares meaning, not text, as its reference says. A file that is parsed and written out again with every ID, attribute and coordinate kept passes it. A regeneration fails because it changes IDs, geometry or styles, not because the bytes differ. The byte-level guarantee is the editor's, and the tests assert it line by line.
+- A limit found while writing these tests, and since closed in the shared validator (1.3.0): the semantic diff used to compare meaning only, so a file that was parsed and written out again with every ID, attribute and coordinate kept passed it. It now also compares the text of every cell whose meaning did not change, lists a rewritten cell as `REWRITTEN` and fails; `--meaning-only` is the stated exception for a file the user saved from draw.io. The editor's byte-level guarantee is still asserted line by line in the tests.
 - `edit_drawio.py --dry-run` works with a `PROPOSED` manifest only when the manifest already has `approval_reference`; without it the result is `EDIT_NOT_APPLIED`.
 - `check_visual.py` judges stored geometry and styles. It does not see label width, wrapped text or the path of an edge without waypoints.
 

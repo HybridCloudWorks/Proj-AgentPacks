@@ -104,11 +104,24 @@ class TargetedEditTests(unittest.TestCase):
         self.assertIn("UNEXPECTED", report["semantic_diff"])
         self.assertFalse(self.target.exists(), "a failed edit left a target behind")
         self.assertEqual(self.fixture_bytes, self.original.read_bytes())
-        self.target.write_bytes(b"an earlier result")
+        # An earlier, valid result of the same manifest is put back when a later run fails.
+        accepted = edit_drawio.run(manifest, self.edits(cloud_run="Cloud Run<br>orders-api"), VALIDATOR, False)
+        self.assertEqual("PASS", accepted["result"], edit_drawio.render(accepted))
+        earlier = self.target.read_bytes()
+        edits = self.edits(cloud_run="Cloud Run<br>orders-api", vm="Compute Engine VM<br>changed without approval")
         done = self.cli(manifest, edits)
         self.assertEqual(1, done.returncode, done.stdout + done.stderr)
         self.assertIn("result: FAIL", done.stdout)
-        self.assertEqual(b"an earlier result", self.target.read_bytes(), "a failed edit did not put the target back")
+        self.assertEqual(earlier, self.target.read_bytes(), "a failed edit did not put the target back")
+
+    def test_a_file_at_the_target_that_this_manifest_did_not_produce_is_left_alone(self):
+        manifest = self.manifest("cloud_run")
+        self.target.write_bytes(b"somebody else's work")
+        done = self.cli(manifest, self.edits(cloud_run="Cloud Run<br>orders-api"))
+        self.assertEqual(2, done.returncode, done.stdout + done.stderr)
+        self.assertIn("EDIT_NOT_APPLIED", done.stdout + done.stderr)
+        self.assertEqual(b"somebody else's work", self.target.read_bytes())
+        self.assertEqual(self.fixture_bytes, self.original.read_bytes())
 
     def test_an_unapproved_manifest_applies_nothing(self):
         manifest = self.manifest("cloud_run")

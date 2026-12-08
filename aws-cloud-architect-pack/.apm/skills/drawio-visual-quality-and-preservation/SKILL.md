@@ -76,7 +76,7 @@ A visual correction is an UPDATE or a REFLOW of the cells the findings name. It 
 1. List the findings to correct and the cells they name. Leave the rest of the diagram out of the plan.
 2. Draft the change manifest with only those cells and properties, as `drawio-core-generation` describes, and get it approved.
 3. Make each correction with one operation of `drawio-xml-authoring`: `set_geometry` for size, position and spacing, `set_style` for an icon or a font size, `set_waypoints` for a route, `set_label` for a label, `add_cell` for a legend. [references/visual-corrections.md](references/visual-corrections.md) gives the operation for every rule.
-4. Check again against the original: `python scripts/check_visual.py UPDATED --baseline ORIGINAL`. Findings the original already had are listed as existing and do not fail; a finding the edit introduced does.
+4. Check again against the original: `python scripts/check_visual.py UPDATED --baseline ORIGINAL`. The edit is judged in the original's mode, so a page the edit pushed over that mode's budget is reported. Findings the original already had are listed as existing and do not fail; a finding the edit introduced does.
 
 Rules that hold for every correction:
 
@@ -92,7 +92,7 @@ Rules that hold for every correction:
 python scripts/check_visual.py --matrix FILE [--page KEY]
 ```
 
-It prints one row per edge: source, destination, direction, label, protocol and port, read only from the diagram. Deliver it beside the diagram, and name it in the diagram with a note whose text contains "communication matrix". See [references/communication-matrix.md](references/communication-matrix.md).
+It prints one row per edge: source, destination, direction, label, protocol and port, read only from the diagram. A number is reported as a port only where the label states one: after a protocol name, after the word port, before `/tcp` or `/udp`, or attached to a host. Deliver it beside the diagram, and name it in the diagram with a note whose text contains "communication matrix". See [references/communication-matrix.md](references/communication-matrix.md).
 
 ## Output
 

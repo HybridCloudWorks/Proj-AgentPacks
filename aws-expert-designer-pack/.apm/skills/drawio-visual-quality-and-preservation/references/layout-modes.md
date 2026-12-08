@@ -12,10 +12,12 @@ A layout mode says how much one page shows and how it is annotated. It does not 
 | Icon size | The provider's standard size, one size on the page | The same | The same |
 | Smallest font | 12 | 10 | 10 |
 | Edge labels | Only where the meaning is not obvious | Main flows; a protocol where the source states one | Every flow; protocol and port where the source states them |
-| Legend | When two or more line styles are used | The same | Always |
+| Legend | When two or more line styles are used | The same | Always. The static check reports only the two-style case |
 | Communication matrix | No | On request | Required from eight flows |
 
 Icons are the same size in every mode. A page that does not fit its mode is split into views or moved to the next mode with the user's agreement; it is not scaled down.
+
+A provider skill may ask for more than a mode does. Where it requires a label on every edge, that holds in every mode, and COMPACT only keeps those labels short.
 
 The pack's layout skill gives the spacing between slots, the padding inside boundaries and the page size for each mode. Whatever those values are, two icons are never closer than 20 px and no font is below 10.
 
@@ -26,10 +28,10 @@ The pack's layout skill gives the spacing between slots, the padding inside boun
 1. **requested**: the user named a mode. For an existing diagram of another mode the output says `changes_mode: true`: that is a re-layout the user must have asked for.
 2. **recorded**: the file carries a `layoutMode` attribute.
 3. **inferred**: from the densest page of the file. More than 25 icons, containers nested six deep, or four or more edges of which half carry a protocol or port give DETAILED. Ten icons or fewer, nesting of two or less and no protocol on any edge give COMPACT. Anything else is STANDARD.
-4. **audience**: for a new diagram, words such as "executive", "overview" or "summary" give COMPACT; "network", "security engineer", "implementation" or "operations" give DETAILED.
+4. **audience**: for a new diagram, words such as "executive", "overview" or "summary" give COMPACT; "network", "security engineer", "implementation" or "operations" give DETAILED. A description that names both gives STANDARD: ask which reader matters more.
 5. **default**: STANDARD.
 
-An existing diagram keeps its mode through every UPDATE, REPAIR and REFLOW.
+An existing diagram keeps its mode through every UPDATE, REPAIR and REFLOW. A check with `--baseline ORIGINAL` uses the original's mode, recorded or inferred, and says so when the edited file would be another mode on its own.
 
 ## Recording the mode
 

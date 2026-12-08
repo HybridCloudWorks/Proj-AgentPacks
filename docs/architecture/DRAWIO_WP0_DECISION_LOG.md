@@ -72,7 +72,7 @@ WP1 and WP3 change foundation content before the WP2 safeguards exist. Until WP2
 
 ## Open questions
 
-1. **Provider home for XML invariants, and `aws-xml-authoring`.** The target architecture has no provider XML skill. Either `aws-xml-authoring` stays as a thin AWS skill, or its AWS rules move into the AWS icon and layout skills and it is retired. The same choice applies to the Azure rules now inside the Azure pack's `drawio-xml-authoring`. Retirement removes an installed skill name. Needed before WP5.
+1. **Provider home for XML invariants, and `aws-xml-authoring`.** Decided on 2026-12-08, see "Status after WP5 and WP6". The target architecture has no provider XML skill. Either `aws-xml-authoring` stays as a thin AWS skill, or its AWS rules move into the AWS icon and layout skills and it is retired. The same choice applies to the Azure rules now inside the Azure pack's `drawio-xml-authoring`. Retirement removes an installed skill name. Needed before WP5.
 2. **`drawio-layout-and-composition` in the Azure designer pack.** Keep the name, or rename it to `azure-layout-and-composition` to match the AWS pack. A rename removes an installed skill name. Needed before WP6.
 3. **Lifecycle in the three architect packs.** ADR-004 gives them the foundation. Their agents and prompts were not audited in Phase 1. WP3 needs a short audit of those three packs before it changes them.
 4. **APM behaviour.** How APM orders installs, treats a modified installed file, and cleans up a removed skill was not verified. WP2 must establish it by test before ADR-013 can be called met.
@@ -123,3 +123,32 @@ Done differently from the sequence above:
 - **Not done, as planned:** XML authoring consolidation (WP5), the shared visual-quality skill and layout modes (WP6). Until WP5, a targeted edit follows the pack's own XML skill where one exists.
 
 Open question 6 (where a manifest is kept) is still open; the skills say "beside the diagram or in the pull request". Open question 5 (approval outside a pull request) is still open; the validator checks that the approval fields are present and that the digest matches, and it cannot check who approved.
+
+## Status after WP5 and WP6 (2026-12-08)
+
+Carried out on the same local branch, after WP3 and WP4 were committed. Nothing was pushed, merged, tagged or released by this work.
+
+Delivered, as foundation 1.3.0 (`drawio-core-generation` 1.3.0, `diagram-validation-and-evidence` 1.3.0, `drawio-xml-authoring` 1.0.0, `drawio-visual-quality-and-preservation` 1.0.0; `drawio-render-export-and-review` unchanged at 1.0.0), synchronized to all five consumers:
+
+- **WP5.** `drawio-xml-authoring` is a foundation skill. It ships `scripts/edit_drawio.py`, which changes an existing diagram one property of one cell at a time on the original's bytes, so that everything an edit does not name is byte-identical. It refuses to write without an approved manifest, runs the semantic diff after writing, withdraws a result that fails, and refuses to replace a file that was changed outside the manifest. Its operations cover labels, styles, geometry, parents, edge ends, waypoints, visibility, drawing order, added and deleted cells, pages, and the four structural repairs. Tests are in `tooling/tests/test_edit_drawio.py`.
+- **WP6.** `drawio-visual-quality-and-preservation` is a foundation skill. It defines COMPACT, STANDARD and DETAILED, how a mode is chosen and that an existing diagram keeps its mode, the static visual rules, how each finding is corrected as a targeted edit, and the communication matrix. Tests are in `tooling/tests/test_check_visual.py`.
+- **Routing.** `drawio-core-generation` names both skills. The AWS and Azure layout skills state their values per mode.
+
+Decisions taken, each of which the owner can reverse before merge:
+
+- **Open question 1 is decided as the contract's section 7.3 required.** The Azure designer pack's `drawio-xml-authoring` became the shared skill. Its Azure rules moved, unchanged, to a new skill `azure-xml-authoring` in that pack, with the checklist as `references/azure-xml-checklist.md`. `aws-xml-authoring` stays as the AWS provider XML skill and routes the neutral part to the shared skill. No installed skill was renamed or deleted, so no major version was needed.
+- **The visual-quality skill ships a checker.** The contract described it as criteria only. Layout-mode selection and the communication matrix had to be testable and repeatable, so the skill carries `scripts/check_visual.py`. It is read-only, it reports that no render was inspected, and it does not take over structural validation or the semantic diff. Contract section 1.3 now says so.
+- **Protocols and ports.** The matrix reads them only from edge labels. Where a label does not state one, the value is `not stated`. Nothing is derived from the services at either end.
+- **Open question 2 is unchanged.** `drawio-layout-and-composition` in the Azure designer pack keeps its name.
+
+- **The semantic diff also guards the text.** Tests written for the designer packs showed that a file parsed and written out again, with every cell and property kept, passed the diff. From `diagram-validation-and-evidence` 1.3.0 a cell whose meaning did not change must keep its text, and so must the text around the cells unless a page changed; anything else is listed as `REWRITTEN` and fails. `--meaning-only` is the stated exception for a file the user saved from draw.io.
+- **Independent review.** A read-only review of the editor and the visual checker, made on 2026-12-08 without sight of the author's conclusions, returned thirteen findings and asked for changes. Those acted on, each with a test: an existing target or an in-place file that is not a result of the same manifest is never replaced; a failure after writing withdraws the result; a wrongly shaped edit is refused, not a crash; an added cell cannot carry a second cell; numbers that are not ports (durations, ratios, CIDR prefixes, protocol versions) are no longer reported as ports; a check against a baseline uses the original's mode; an option of another action is refused. A run is capped at 500 edits and a 64 MB file; the editor's repeated scans were not optimised. Protocol recognition was widened but is still a fixed list: an unrecognised wording reads `not stated`, with the label shown beside it.
+
+Not done:
+
+- WP7 beyond the update prompts already added, and WP8.
+- A second independent read-only review, of those fixes, found that an approved delete, add-before or move-before was withdrawn as rewritten when a blank line or unusual whitespace stood in front of the neighbouring cell, and that times, ratios, HTTP status codes and some protocol versions were read as ports. Both were corrected with tests: the editor now removes and inserts a cell together with the whitespace in front of it. The corrections to that second review were tested and not reviewed a third time.
+- Left as stated limits from the second review: a count or year written straight after a protocol name is read as a port; text outside the cells is compared with its whitespace removed, and not at all when a page-level change was made; a target that is a byte copy of the original counts as replaceable; a stale `kept_copy` is found only after the write, where the result is withdrawn.
+- Open question 3: the three architect packs list and route the new skills, but their agents and prompts were not audited beyond that.
+- Open question 4: APM install order and cleanup of a removed skill were not tested. An install of each designer pack into an empty project was tested; see the report of this work.
+- No render was made of any diagram, and the pipeline on GitHub was not run.

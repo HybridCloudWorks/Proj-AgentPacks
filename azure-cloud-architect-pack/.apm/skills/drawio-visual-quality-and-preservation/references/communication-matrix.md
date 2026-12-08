@@ -10,15 +10,15 @@ python scripts/check_visual.py --matrix FILE [--page KEY] [--json]
 
 | Column | Taken from |
 |---|---|
-| Page | The page's `diagram` id |
+| Page | The page's `diagram` id, or `#N` by position when the page has no usable id |
 | Edge | The edge's cell ID |
-| Source, Destination | The labels of the cells the edge is attached to; `(unattached)` for a free end |
+| Source, Destination | The labels of the cells the edge is attached to, or the cell ID when a cell has no label; `(unattached)` for a free end |
 | Direction | The edge's arrowheads: `->`, `<-`, `<->` or `--` |
 | Label | The edge's own label and its label cells |
 | Protocol | A protocol name found in the label |
-| Port | A port number found in the label |
+| Port | A port the label states: a number after a protocol name (`HTTPS 443`, `TCP/5432`), after the word port, before `/tcp` or `/udp`, or attached to a host (`db.internal:5432`). Lists and ranges are kept (`80, 443`, `8000-8100`). A duration, a time, a ratio, a percentage, a CIDR prefix, a protocol version (`TLS 1.3`, `MQTT 5`), an HTTP status code (`HTTP 404`) or a number after ICMP or BGP is not a port |
 
-Protocol and port are read from the edge's label and from nowhere else. Where the label does not say, the cell reads `not stated`.
+Protocol and port are read from the edge's label and from nowhere else. Where none is recognised in the label, the cell reads `not stated`; the Label column always shows what was written, so a wording the script does not recognise is still in front of the reader. The reading is of text, not of meaning: a count or a year written straight after a protocol name (`Kafka 3 brokers`, `SQL 2019`, `UDP 1500 MTU`) is reported as a port, and a port followed by a word that is also a unit (`HTTPS 443 min TLS 1.2`) is not. Read the Port column against the Label column before the matrix is delivered.
 
 ## The rule for protocols and ports
 

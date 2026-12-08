@@ -3,7 +3,7 @@
   "name": "drawio-foundation",
   "version": "1.3.0",
   "skills": {
-    "diagram-validation-and-evidence": "1.2.0",
+    "diagram-validation-and-evidence": "1.3.0",
     "drawio-core-generation": "1.3.0",
     "drawio-render-export-and-review": "1.0.0",
     "drawio-visual-quality-and-preservation": "1.0.0",

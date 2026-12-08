@@ -127,10 +127,10 @@ Here `subnet_app_a` is in `target_cell_ids` only so that it may grow to hold the
 
 ## Limits
 
-- Attributes and children of the `mxfile` element itself (host, agent, modified date) are not compared: draw.io rewrites them on every save. Pages and everything inside them are.
+- Attributes and children of the `mxfile` element itself (host, agent, modified date) are not compared for meaning: draw.io rewrites them on every save. Pages and everything inside them are. Their text is covered by the rewritten-text rule below.
 - The script and the checker it loads leave no file behind, a bytecode cache included.
 - The script checks that the result stays inside the approved manifest. It cannot prove that the approval happened, by whom or when: whoever writes the manifest can also mark it approved. The approval fields are a record for people to check, not an access control.
 - The baseline is the checker's findings without `--strict`. A cell added with a legacy icon is an introduced finding and fails, even when the user asked for it to match its neighbours; report that result as it is and let the user decide.
 - For an edit in place whose original is kept as a commit, write that revision of the file to a scratch path first: the comparison needs two files.
-- The comparison is of meaning, not of text. A result that keeps every cell and property but rewrites the file's formatting passes; keep formatting changes to the cells that changed anyway, so the text diff stays reviewable.
+- Meaning is compared first, then text. A cell whose meaning did not change must also keep its text, with the whitespace in front of it: attribute order, quoting, indentation and line endings. So must the text around the cells (the declaration, comments, the wrapping elements) unless a page change was made. A result that breaks this is listed as `REWRITTEN` and fails: the file was written again, not edited, which is what a regeneration, a formatter or a save from a diagram tool does. For a file that draw.io itself saved, at the user's request, `--meaning-only` lists the rewritten cells and does not fail on them; say in the report that it was used.
 - A dependent change is recognized only in the forms above. A consequence that does not fit one, such as an edge to a child of a moved container, is listed in the manifest as an authorized modification.

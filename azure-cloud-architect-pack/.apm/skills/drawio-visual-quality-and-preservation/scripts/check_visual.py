@@ -31,6 +31,7 @@ Usage: python check_visual.py FILE [--mode COMPACT|STANDARD|DETAILED] [--baselin
        python check_visual.py --select-mode [FILE] [--requested MODE] [--audience TEXT] [--json]
        python check_visual.py --matrix FILE [--page KEY] [--json]
   --baseline     a finding ORIGINAL also has is "existing" and never fails; only "introduced" findings count
+                 the edit is judged in ORIGINAL's mode unless --mode is given
   --strict       any finding fails, not only errors
   --select-mode  print the layout mode and why: requested, recorded, inferred, from the audience, or the default
   --matrix       print the communication matrix; protocol and port are read only from edge labels
@@ -74,7 +75,7 @@ COMPACT_MAX_ICONS = 10
 COMPACT_MAX_DEPTH = 2
 AUDIENCE_KEYWORDS = {
     "COMPACT": ("executive", "board", "stakeholder", "overview", "summary"),
-    "DETAILED": ("network", "security engineer", "implementation", "l3", "l4", "runbook", "operations", "detailed"),
+    "DETAILED": ("network", "networking", "security engineer", "implementation", "l3", "l4", "runbook", "operations", "detailed"),
 }
 
 GRID = 10
@@ -89,19 +90,38 @@ SEVERITY_ORDER = {"error": 0, "warning": 1}
 NOT_STATED = "not stated"
 UNATTACHED = "(unattached)"
 PROTOCOLS = ("HTTPS", "HTTP", "mTLS", "TLS", "TCP", "UDP", "gRPC", "SSH", "RDP", "SQL", "AMQPS", "AMQP", "MQTT", "DNS",
-             "NFS", "SMB", "LDAPS", "LDAP", "ICMP", "BGP", "IPsec", "QUIC", "Kafka")
+             "NFS", "SMB", "LDAPS", "LDAP", "ICMP", "BGP", "IPsec", "QUIC", "Kafka", "SMTPS", "SMTP", "SFTP", "FTPS",
+             "FTP", "WSS", "WS", "NTP", "SNMP", "IMAPS", "IMAP", "Syslog", "RADIUS", "Kerberos")
 _SPELLING = {name.lower(): name for name in PROTOCOLS}
-PROTOCOL = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(sorted(_SPELLING, key=len, reverse=True)) + r")(?![A-Za-z0-9])",
-                      re.IGNORECASE)
-# A port is a number of 1 to 5 digits after ":" or "/", or beside tcp, udp or port. A "/" after a digit is a CIDR
-# prefix or a fraction (10.0.0.0/16), and a number that continues as a decimal or an address is not a port.
-_PORT_END = r"(?!\d|\.\d)"
-PORT_PATTERNS = (re.compile(r":\s*(\d{1,5})" + _PORT_END),
-                 re.compile(r"(?<!\d)/\s*(\d{1,5})" + _PORT_END),
-                 re.compile(r"(?<![A-Za-z0-9])(?:tcp|udp|port)\s*[:/]?\s*(\d{1,5})" + _PORT_END, re.IGNORECASE),
-                 re.compile(r"(?<![\d./])(\d{1,5})\s*/?\s*(?:tcp|udp)(?![A-Za-z0-9])", re.IGNORECASE))
+_NAMES = "|".join(sorted(_SPELLING, key=len, reverse=True))
+PROTOCOL = re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?![A-Za-z0-9])", re.IGNORECASE)
+# A port is read only where the label states one: a number after a protocol name ("HTTPS 443", "TCP/5432",
+# "Kafka (9092)"), after the word port, before /tcp or /udp, or attached to a host ("db.internal:5432",
+# "https://api:8443"). A list or a range is kept whole ("80, 443", "8000-8100"). A number that is followed by a unit,
+# a letter, "%" or a decimal, a time ("12:30"), a ratio ("1:1"), a CIDR prefix ("/24") and a duration ("Timeout: 30s")
+# are not ports.
+_PORT = r"\d{1,5}(?:\s*-\s*\d{1,5})?"
+_LIST = _PORT + r"(?:\s*,\s*:?\s*" + _PORT + r")*"
+# Nothing that makes the number something else may follow: a unit, a decimal, a time or ratio ("02:00", "1:1"),
+# a compound ("3-way"). Units are matched in their own case: "MS SQL" and "Kibana" are not units.
+_UNIT = r"(?-i:ms|s|sec|secs|min|mins|h|hr|hrs|hours?|days?|[kKMGT]i?[bB](?:ps|/s)?)"
+_END = r"(?![\w%]|\.\d|:\d|-[A-Za-z]|\s*(?:%|" + _UNIT + r"(?![\w])))"
+PORT_PATTERNS = (
+    ("protocol", re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?:\s*[:(/]\s*|\s+)(" + _LIST + ")" + _END, re.IGNORECASE)),
+    ("port", re.compile(r"(?<![A-Za-z0-9])()ports?\s*:?\s*(" + _LIST + ")" + _END, re.IGNORECASE)),
+    ("transport", re.compile(r"(?<![\w./:])()(\d{1,5})\s*/\s*(?:tcp|udp)(?![A-Za-z0-9])", re.IGNORECASE)),
+    # A host is a dotted name whose last part starts with a letter, an IPv4 address, localhost or a bracketed IPv6.
+    ("host", re.compile(r"()(?:(?<![\w.\-])(?:(?:[A-Za-z0-9\-]+\.)+[A-Za-z][A-Za-z0-9\-]*|\d{1,3}(?:\.\d{1,3}){3}|localhost)|\])"
+                        r"\:(\d{1,5})" + _END)),
+    ("url", re.compile(r"://()[^\s/:]+:(\d{1,5})" + _END)),
+)
 MAX_PORT = 65535
-HTTP_VERSIONS = (1, 2, 3)  # HTTP/2 and HTTP/3 are protocol versions, not ports
+VERSIONED = ("http", "https", "quic", "tls", "mtls", "smb", "nfs", "snmp", "imap", "ssh", "mqtt", "ldap", "ldaps",
+             "kerberos", "ntp")  # "HTTP/2", "TLS 1", "SMB 3", "MQTT 5": a version, not a port
+PROTOCOL_VERSIONS = (1, 2, 3, 4, 5)
+PORTLESS = ("icmp", "bgp")  # a number after these is a type or an AS number
+HTTP_STATUS = (200, 201, 202, 204, 301, 302, 304, 307, 308, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504)
+NUMBER = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")  # what draw.io reads as a number, not what Python does
 
 
 class NotRun(Exception):
@@ -149,10 +169,9 @@ def _number(text: object, default: float | None = None) -> float | None:
     """A finite number, the default when the attribute is absent, None when it is not a number."""
     if text is None:
         return default
-    try:
-        value = float(str(text))
-    except ValueError:
+    if not NUMBER.fullmatch(str(text).strip()):
         return None
+    value = float(str(text))
     return value if math.isfinite(value) else None
 
 
@@ -309,6 +328,17 @@ def read_document(path: Path, checker, index) -> dict:
     return {"path": str(path), "pages": pages, "recorded": recorded, "invalid_recorded": invalid, "notes": notes}
 
 
+def _ports(text: str) -> list[str]:
+    """The ports of a written list, each a number or a range; an item that is not a valid port drops the whole list."""
+    out = []
+    for item in text.split(","):
+        ends = [int(n) for n in item.replace(":", " ").split("-")]
+        if any(not 1 <= n <= MAX_PORT for n in ends) or (len(ends) == 2 and ends[0] >= ends[1]):
+            return []
+        out.append("-".join(str(n) for n in ends))
+    return out
+
+
 def flow_of(label: str) -> tuple[list[str], list[str]]:
     """(protocols, ports) written in a label, in the order written. Nothing is derived from anything else."""
     protocols: list[str] = []
@@ -316,18 +346,21 @@ def flow_of(label: str) -> tuple[list[str], list[str]]:
         name = _SPELLING[match.group(1).lower()]
         if name not in protocols:
             protocols.append(name)
-    found: list[tuple[int, str]] = []
-    for pattern in PORT_PATTERNS:
+    found: list[tuple[int, int, str]] = []
+    for kind, pattern in PORT_PATTERNS:
         for match in pattern.finditer(label):
-            value = int(match.group(1))
-            if not 1 <= value <= MAX_PORT:
+            ports = _ports(match.group(2))
+            if kind == "protocol" and match.group(1).lower() in VERSIONED and len(ports) == 1 \
+                    and ports[0].isdigit() and int(ports[0]) in PROTOCOL_VERSIONS:
+                continue  # a protocol version, not a port
+            if kind == "protocol" and match.group(1).lower() in PORTLESS:
                 continue
-            if match.group(0).lstrip().startswith("/") and value in HTTP_VERSIONS \
-                    and label[max(0, match.start() - 4):match.start()].lower() == "http":
-                continue
-            found.append((match.start(1), str(value)))
-    ports: list[str] = []
-    for _, value in sorted(found):
+            if kind == "protocol" and match.group(1).lower() in ("http", "https") and len(ports) == 1 \
+                    and ports[0].isdigit() and int(ports[0]) in HTTP_STATUS:
+                continue  # "HTTP 404": a status code
+            found += [(match.start(2), place, port) for place, port in enumerate(ports)]
+    ports = []
+    for _, _, value in sorted(found):
         if value not in ports:
             ports.append(value)
     return protocols, ports
@@ -362,11 +395,16 @@ def infer_mode(document: dict) -> dict | None:
 
 
 def mode_from_audience(audience: str) -> tuple[str, str]:
-    """(mode, keyword) for an audience description; STANDARD and no keyword when none is recognised."""
-    for mode in ("COMPACT", "DETAILED"):
-        for keyword in AUDIENCE_KEYWORDS[mode]:
-            if re.search(r"(?<![a-z0-9])" + re.escape(keyword) + r"(?![a-z0-9])", audience.lower()):
-                return mode, keyword
+    """(mode, keyword) for an audience description; STANDARD when no keyword is recognised, or when the description
+    names keywords of both COMPACT and DETAILED."""
+    hits = {mode: next((k for k in AUDIENCE_KEYWORDS[mode]
+                        if re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", audience.lower())), "")
+            for mode in ("COMPACT", "DETAILED")}
+    if hits["COMPACT"] and hits["DETAILED"]:
+        return "STANDARD", f"{hits['COMPACT']}' and '{hits['DETAILED']}"
+    for mode, keyword in hits.items():
+        if keyword:
+            return mode, keyword
     return "STANDARD", ""
 
 
@@ -406,7 +444,8 @@ def select_mode(document: dict | None, requested: str | None = None, audience: s
     elif audience is not None and audience.strip():
         mode, keyword = mode_from_audience(audience)
         out.update(mode=mode, source="audience",
-                   reason=f"the audience description contains '{keyword}'" if keyword
+                   reason=(f"the audience description contains '{keyword}'" + (
+                       ", which point to different modes" if mode == "STANDARD" else "")) if keyword
                    else "the audience description names no keyword for COMPACT or DETAILED")
     else:
         out.update(mode=DEFAULT_MODE, source="default", reason=f"{DEFAULT_MODE} is the default for a new diagram")
@@ -465,8 +504,9 @@ def check_page(page: dict, mode: str) -> list[dict]:
     findings: list[dict] = []
     by_id, boxes, containers, icons = page["by_id"], page["boxes"], page["containers"], page["icons"]
 
-    def add(severity: str, cell: str | None, rule: str, message: str) -> None:
-        findings.append({"severity": severity, "page": page["key"], "cell": cell, "rule": rule, "message": message})
+    def add(severity: str, cell: str | None, rule: str, message: str, other: str | None = None) -> None:
+        findings.append({"severity": severity, "page": page["key"], "cell": cell, "rule": rule, "message": message,
+                         "other": other})
 
     # V-ICON-ASPECT and V-ICON-SIZE
     sizes: dict[str, int] = {}
@@ -512,7 +552,7 @@ def check_page(page: dict, mode: str) -> list[dict]:
                     if a_holds_b or b_holds_a:
                         continue
                     add("error", second["id"], "V-OVERLAP",
-                        f"overlaps {_name(first)} by {_fmt(-gap_x)}x{_fmt(-gap_y)} px; move one of them")
+                        f"overlaps {_name(first)} by {_fmt(-gap_x)}x{_fmt(-gap_y)} px; move one of them", first["id"])
                 elif both_icons and (gap_x < 0 or gap_y < 0):
                     # Side by side when the projections on the y axis overlap, one above the other when those on
                     # the x axis do; the gap is measured on the other axis.
@@ -521,7 +561,7 @@ def check_page(page: dict, mode: str) -> list[dict]:
                         add("warning", second["id"], "V-GAP",
                             f"is {_fmt(max(gap, 0))} px from icon {_name(first)} "
                             f"({'side by side' if gap_y < 0 else 'one above the other'}); leave at least "
-                            f"{MIN_ICON_GAP} px between icons")
+                            f"{MIN_ICON_GAP} px between icons", first["id"])
 
     for cell in page["shapes"]:
         cid, geo = cell["id"], cell["geo"]
@@ -658,18 +698,23 @@ def align_pages(original: dict, updated: dict) -> None:
 
 
 def _identity(finding: dict) -> tuple:
-    return finding["page"], finding["cell"], finding["rule"], finding["message"]
+    """What makes two findings the same one. A finding about a pair of cells is identified by the pair, so that a
+    change to the other cell's label does not turn an existing finding into a new one."""
+    other = finding.get("other")
+    return finding["page"], finding["cell"], finding["rule"], ("cell", other) if other else ("text", finding["message"])
 
 
 def split_by_baseline(before: list[dict], after: list[dict]) -> dict:
     """Findings as existing (the original has them too), introduced or resolved, compared as multisets."""
     old, new = Counter(_identity(f) for f in before), Counter(_identity(f) for f in after)
-    severity = {_identity(f): f["severity"] for f in before + after}
+    shown = {_identity(f): f for f in before}
+    shown.update({_identity(f): f for f in after})  # an existing finding is shown as the updated file words it
 
     def rows(counter: Counter) -> list[dict]:
-        ordered = sorted(counter.items(), key=lambda kv: (SEVERITY_ORDER[severity[kv[0]]],) + tuple(str(x) for x in kv[0]))
-        return [{"severity": severity[k], "page": k[0], "cell": k[1], "rule": k[2], "message": k[3], "count": n}
-                for k, n in ordered]
+        ordered = sorted(counter.items(), key=lambda kv: (SEVERITY_ORDER[shown[kv[0]]["severity"]],) + tuple(
+            str(x) for x in kv[0]))
+        return [{"severity": shown[k]["severity"], "page": k[0], "cell": k[1], "rule": k[2],
+                 "message": shown[k]["message"], "count": n} for k, n in ordered]
 
     return {"existing": rows(old & new), "introduced": rows(new - old), "resolved": rows(old - new)}
 
@@ -678,16 +723,28 @@ def run_check(path: Path, checker, index, requested: str | None = None, baseline
               strict: bool = False, note: str = "") -> dict:
     document = read_document(path, checker, index)
     chosen = select_mode(document, requested)
+    original = None
+    if baseline is not None:
+        if baseline.resolve() == path.resolve():
+            raise NotRun("--baseline names the file being checked; give the original it was edited from")
+        original = read_document(baseline, checker, index)
+        kept = select_mode(original, requested)
+        if kept["source"] in ("recorded", "inferred") and not _requested(requested):
+            # An existing diagram keeps its mode: the edit is judged by the original's mode, not by what the
+            # edited file has grown or shrunk into.
+            drift = "" if chosen["mode"] == kept["mode"] else (
+                f"; the edited file would be {chosen['mode']} ({chosen['source']}) on its own, which is a change of "
+                "mode nobody requested")
+            chosen = dict(chosen, mode=kept["mode"], source="baseline", changes_mode=bool(drift),
+                          reason=f"the original is {kept['mode']} ({kept['source']}), and an existing diagram keeps "
+                                 f"its mode unless another is requested{drift}")
     mode = chosen["mode"]
     report: dict = {"file": document["path"], "mode": mode, "mode_source": chosen["source"],
                     "mode_reason": chosen["reason"], "recorded_mode": chosen["recorded_mode"],
                     "inferred_mode": chosen["inferred_mode"], "changes_mode": chosen["changes_mode"], "strict": strict,
                     "notes": [n for n in [note] + document["notes"] + document["invalid_recorded"] if n]}
     findings = None
-    if baseline is not None:
-        if baseline.resolve() == path.resolve():
-            raise NotRun("--baseline names the file being checked; give the original it was edited from")
-        original = read_document(baseline, checker, index)
+    if original is not None:
         align_pages(original, document)
         findings = check_document(document, mode)
         report["baseline"] = dict(split_by_baseline(check_document(original, mode), findings), file=original["path"])
@@ -780,7 +837,8 @@ def render_matrix(report: dict) -> str:
     lines.append("|" + " --- |" * len(columns))
     lines += ["| " + " | ".join(_md(row[c]) for c in columns) + " |" for row in report["rows"]]
     lines += ["", f"{len(report['rows'])} edge(s). {report['basis'][0].upper()}{report['basis'][1:]}; "
-                  f"'{NOT_STATED}' means the label does not say."]
+                  f"'{NOT_STATED}' means no protocol or port was recognised in the label; the Label column shows what was "
+                  "written."]
     lines += [f"note: {note}" for note in report["notes"]]
     lines.append(f"render: {report['render']}")
     return "\n".join(lines)
@@ -807,6 +865,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("use one of --select-mode and --matrix")
     if not args.select_mode and not args.file:
         parser.error("give a .drawio file")
+    action = "--select-mode" if args.select_mode else "--matrix" if args.matrix else "a check"
+    allowed = {"--select-mode": ("requested", "audience"), "--matrix": ("page",), "a check": ("mode", "baseline", "strict")}
+    for option in ("mode", "baseline", "strict", "requested", "audience", "page"):
+        if getattr(args, option) not in (None, False) and option not in allowed[action]:
+            parser.error(f"--{option} does not apply to {action}")
     try:
         if args.select_mode and not args.file:
             report = select_mode(None, args.requested, args.audience)

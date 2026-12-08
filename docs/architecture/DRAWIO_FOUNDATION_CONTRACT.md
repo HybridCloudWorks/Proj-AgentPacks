@@ -2,15 +2,15 @@
 
 This contract says what each foundation skill is responsible for, what provider skills keep, how a change to an existing diagram is authorized, how foundation versions stay compatible across packs, and what the three layout modes mean. It implements the decisions in the [architecture decision records](DRAWIO_FOUNDATION_ADR.md).
 
-It is a target. Today three of the five foundation skills exist as shared skills, one exists under two names with provider content, and one does not exist. The [decision log](DRAWIO_WP0_DECISION_LOG.md) lists the work packages that close the gap. Until a work package lands, the installed skills behave as they do today.
+From foundation 1.3.0 all five foundation skills exist as shared skills in the five consumers. Prompt routing (WP7) and the migration checks (WP8) are still to come. The [decision log](DRAWIO_WP0_DECISION_LOG.md) lists the work packages that close the gap. Until a work package lands, the installed skills behave as they do today.
 
 ## 1. Foundation skills
 
 | Foundation skill | State on 2026-12-08 | Owns |
 |---|---|---|
 | `drawio-core-generation` | Shared, identical in five packs | Lifecycle and write orchestration |
-| `drawio-xml-authoring` | Not shared. Azure designer pack has a skill of this name with Azure content; AWS designer pack has `aws-xml-authoring` | Low-level XML construction and targeted modification |
-| `drawio-visual-quality-and-preservation` | Does not exist | Minimum visual quality, preservation rules, layout-mode definitions, acceptance criteria |
+| `drawio-xml-authoring` | Shared, identical in five packs, from foundation 1.3.0. Provider XML rules live in `aws-xml-authoring` and `azure-xml-authoring` | Low-level XML construction and targeted modification |
+| `drawio-visual-quality-and-preservation` | Shared, identical in five packs, from foundation 1.3.0 | Minimum visual quality, preservation rules, layout-mode definitions, acceptance criteria |
 | `diagram-validation-and-evidence` | Shared, identical in five packs | Structural validation, icon currency, semantic-diff validation, evidence labels |
 | `drawio-render-export-and-review` | Shared, identical in five packs | Export through Draw.io Desktop and review of the render |
 
@@ -32,7 +32,7 @@ Each skill has exactly one area of authority. Where two skills touch the same fi
 - **Purpose.** Construct valid draw.io XML and change existing XML at cell level.
 - **Authority.** The file structure contract (pages, root cells, IDs, parents, edges, geometry), identifiers for new cells, targeted cell modification, coordinate handling when a cell changes parent, and minimal serialization change. It acts when `drawio-core-generation` routes work to it.
 - **Inputs.** The cell-level instruction from the routed operation; for an existing diagram, the file and the approved manifest; styles chosen by provider skills.
-- **Outputs.** New or modified cell XML in the target file, and a change list by cell ID.
+- **Outputs.** New or modified cell XML in the target file, and a change list by cell ID. From foundation 1.3.0 `scripts/edit_drawio.py` makes the change: one edit per property of one cell, applied to the original's bytes, refused without an approved manifest, followed by the semantic diff, and withdrawn when the diff fails.
 - **Dependencies.** `drawio-core-generation` for routing; `diagram-validation-and-evidence` for the post-write check.
 - **Prohibited operations.** Deciding the operation. Regenerating an existing diagram; it constructs a complete file only for a CREATE or an authorized REBUILD that `drawio-core-generation` routed. Touching a cell the manifest does not cover. Renaming an existing ID that is unique and legal. Reformatting, reordering or recompressing untouched content. Carrying provider rules such as icon libraries, nesting order or boundary styles. Choosing icons.
 - **Validation responsibilities.** Leaves the file structurally valid after every write and reports which cell IDs it changed.
@@ -43,10 +43,10 @@ Each skill has exactly one area of authority. Where two skills touch the same fi
 - **Purpose.** State what a professionally acceptable diagram is, what an edit must leave alone, and what each layout mode contains.
 - **Authority.** Minimum visual quality requirements; preservation rules (ADR-007); semantic-diff acceptance criteria, stated as what an edit must leave unchanged; the requirement to use official provider icons; definitions of COMPACT, STANDARD and DETAILED; what a visual validation must look at. It is a reference standard that other skills apply.
 - **Inputs.** None of its own. It is read by the skills that write, validate and review.
-- **Outputs.** Criteria. It produces no file.
-- **Dependencies.** None at run time.
-- **Prohibited operations.** Generating XML. Modifying a diagram. Selecting provider icon mappings. Authorizing a rebuild. Rendering. Replacing a provider layout skill or stating spacing, icon size or type values that override one.
-- **Validation responsibilities.** Defines acceptance; performs no check.
+- **Outputs.** Criteria. It produces no file. As built in foundation 1.3.0 it also ships `scripts/check_visual.py`, which is read-only: it selects the layout mode, reports static visual findings and prints the communication matrix from edge labels.
+- **Dependencies.** None for the criteria. The checker loads `check_drawio.py` and its catalog from `diagram-validation-and-evidence`.
+- **Prohibited operations.** Generating XML. Modifying a diagram. Inventing a protocol, a port or a direction. Selecting provider icon mappings. Authorizing a rebuild. Rendering. Replacing a provider layout skill or stating spacing, icon size or type values that override one.
+- **Validation responsibilities.** Defines acceptance. Its static checker reports what stored geometry and styles prove and says that no render was inspected; structural validation and the semantic diff stay with `diagram-validation-and-evidence`.
 - **Compatibility requirements.** A `SKILL.md` inside each consumer, not a global instruction file. Identical in every consumer. Its minimums must hold for AWS, Azure and Google Cloud diagrams alike.
 
 ### 1.4 `diagram-validation-and-evidence`
@@ -306,8 +306,8 @@ Where the two packs give different values today, each keeps its own. The foundat
 
 | Existing skill | Pack | Consideration |
 |---|---|---|
-| `drawio-xml-authoring` | Azure designer | The name is the foundation name, but the content is Azure-specific ("Azure2 image paths", "Azure-specific XML invariants"). When the foundation skill is added to `shared-primitives/` and `consumers.json`, the Azure copy must become the shared content in the same change, or the collision and drift checks fail. Its Azure rules need a provider home first |
-| `aws-xml-authoring` | AWS designer | Carries the same neutral core plus AWS invariants. It keeps its name. Whether it remains as a thin AWS skill or is retired is undecided; retiring it removes an installed skill name and is a major version |
+| `drawio-xml-authoring` | Azure designer | The name is the foundation name, but the content is Azure-specific ("Azure2 image paths", "Azure-specific XML invariants"). Done in foundation 1.3.0: the Azure copy became the shared content, and its Azure rules moved, unchanged, to a new skill `azure-xml-authoring` in the same pack. No installed skill name was removed |
+| `aws-xml-authoring` | AWS designer | Carries the same neutral core plus AWS invariants. It keeps its name and, from foundation 1.3.0, routes the neutral part to `drawio-xml-authoring` and holds the AWS invariants. Retiring it would remove an installed skill name and is a major version |
 | `drawio-layout-and-composition` | Azure designer | Generic name, Azure content. It is not a foundation skill and must not be added to `consumers.json`. Renaming it to match `aws-layout-and-composition` is undecided; a rename removes an installed skill name and is a major version |
 | `aws-layout-and-composition` | AWS designer | Already follows the provider naming pattern |
 | `drawio-core-generation`, `diagram-validation-and-evidence`, `drawio-render-export-and-review` | All five consumers | Names are stable. Content changes are foundation version changes |

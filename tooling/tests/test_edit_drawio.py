@@ -205,10 +205,80 @@ class TargetedCellEdits(Case):
         self.assertFalse(self.target.exists())
 
     def test_a_withdrawn_edit_puts_an_existing_target_back(self):
-        self.target.write_text("an earlier result", encoding="utf-8")
-        report = self.run_edits(self.manifest(), {"op": "set_label", "page": "p1", "cell": "app", "value": "Web"})
+        manifest = self.manifest(**mods("p1", app=["label"]))
+        earlier = self.passed(manifest, {"op": "set_label", "page": "p1", "cell": "app", "value": "Web"})
+        report = self.run_edits(manifest, {"op": "set_label", "page": "p1", "cell": "old", "value": "Stray"})
         self.assertEqual("FAIL", report["result"])
-        self.assertEqual("an earlier result", self.target.read_text(encoding="utf-8"))
+        self.assertEqual(earlier, self.target.read_bytes().decode("utf-8"))
+
+    def test_a_target_that_is_not_a_result_of_this_manifest_is_never_replaced(self):
+        manifest = self.manifest(**mods("p1", app=["label"]))
+        edit = {"op": "set_label", "page": "p1", "cell": "app", "value": "Web"}
+        for theirs in (b"my notes", self.text.replace('value="Subnet"', 'value="Hand edited"').encode("utf-8")):
+            self.target.write_bytes(theirs)
+            with self.assertRaises(edit_drawio.NotApplied) as caught:
+                self.run_edits(manifest, edit)
+            self.assertIn("already exists and is not a result of this manifest", str(caught.exception))
+            self.assertEqual(theirs, self.target.read_bytes())
+        self.target.unlink()
+        self.target.mkdir()
+        with self.assertRaises(edit_drawio.NotApplied):
+            self.run_edits(manifest, edit)
+
+    def test_any_failure_after_the_write_withdraws_the_result(self):
+        stub = self.tmp / "stub_validator.py"
+        stub.write_text("\n".join((
+            "import importlib.util",
+            f"_spec = importlib.util.spec_from_file_location('real_diff', {str(VALIDATOR)!r})",
+            "_real = importlib.util.module_from_spec(_spec)",
+            "_spec.loader.exec_module(_real)",
+            "globals().update({k: v for k, v in vars(_real).items() if not k.startswith('__')})",
+            "def run_diff(*args, **kwargs):",
+            "    raise RuntimeError('the validator broke')", "")), encoding="utf-8")
+        edits = self.tmp / "edits.json"
+        edits.write_text(json.dumps({"edits": [{"op": "set_label", "page": "p1", "cell": "app", "value": "Web"}]}), encoding="utf-8")
+        with self.assertRaises(edit_drawio.NotApplied) as caught:
+            edit_drawio.run(self.manifest(**mods("p1", app=["label"])), edits, stub, False)
+        self.assertIn("withdrawn", str(caught.exception))
+        self.assertFalse(self.target.exists())
+        diagram = self.tmp / "diagram.drawio"
+        shutil.copy(self.original, diagram)
+        in_place = self.manifest(target_diagram={"path": "diagram.drawio"}, source_diagram={
+            "path": "diagram.drawio", "sha256": diff_drawio.digest_of_file(diagram), "original": {"kept_copy": "keep.drawio"}},
+            **mods("p1", app=["label"]))
+        with self.assertRaises(edit_drawio.NotApplied):
+            edit_drawio.run(in_place, edits, stub, False)
+        self.assertEqual(self.text, diagram.read_bytes().decode("utf-8"))
+        self.assertFalse((self.tmp / "keep.drawio").exists())
+
+    def test_fields_of_the_wrong_shape_are_refused_without_a_traceback(self):
+        manifest = self.manifest(**mods("p1", app=["label", "geometry"]))
+        bad = ({"op": "set_endpoints", "page": "p1", "cell": "e1", "source": ["app"]},
+               {"op": "set_geometry", "page": "p1", "cell": "app", "x": int("9" * 401)},
+               {"op": "set_label", "page": ["p1"], "cell": "app", "value": "Web"},
+               {"op": "set_style", "page": "p1", "cell": "app", "set": ["fontSize"]},
+               {"op": "set_waypoints", "page": "p1", "cell": "e1", "points": [[1, "two"]]})
+        for edit in bad:
+            with self.subTest(edit=edit["op"]), self.assertRaises(edit_drawio.NotApplied):
+                self.run_edits(manifest, edit)
+        self.assertFalse(self.target.exists())
+        many = [{"op": "set_label", "page": "p1", "cell": "app", "value": str(n)} for n in range(edit_drawio.MAX_EDITS + 1)]
+        with self.assertRaises(edit_drawio.NotApplied) as caught:
+            self.run_edits(manifest, *many)
+        self.assertIn("at most", str(caught.exception))
+
+    def test_an_added_cell_cannot_carry_a_second_cell(self):
+        manifest = self.manifest(authorized_additions=[{"page": "p1", "id": "n", "kind": "vertex", "parent": "1"}])
+        geometry = '<mxGeometry x="900" y="900" width="80" height="40" as="geometry" />'
+        smuggled = (f'<mxCell id="n" value="New" style="rounded=1;" vertex="1" parent="1">{geometry}'
+                    '<mxCell id="hidden" value="smuggled" vertex="1" parent="1" /></mxCell>',
+                    f'<object id="n" label="New"><mxCell style="rounded=1;" vertex="1" parent="1">{geometry}</mxCell>'
+                    f'<mxCell style="rounded=1;" vertex="1" parent="1">{geometry}</mxCell></object>',
+                    f'<mxCell id="n" value="New" vertex="1" parent="1">{geometry}<script>x</script></mxCell>')
+        for xml in smuggled:
+            with self.subTest(xml=xml[:40]), self.assertRaises(edit_drawio.NotApplied):
+                self.run_edits(manifest, {"op": "add_cell", "page": "p1", "xml": xml})
+        self.assertFalse(self.target.exists())
 
     def test_a_corrected_edit_starts_from_the_original_again(self):
         manifest = self.manifest(**mods("p1", app=["label"]))
@@ -308,6 +378,7 @@ class StructureAndOrder(Case):
         first_page = self.text[:self.text.index('<diagram id="p2"')]
         self.assertTrue(result.startswith(first_page))
         self.assertIn("<!-- reviewed by the platform team -->", result)
+        self.target.unlink()  # another manifest's result is never replaced: each change gets its own target
         layer = self.passed(self.manifest(**mods("p1", notes=["visibility"])),
                             {"op": "set_visibility", "page": "p1", "cell": "notes", "visible": False})
         self.assertEqual(self.text.replace('<mxCell id="notes" value="Notes" parent="0" />',
@@ -331,6 +402,66 @@ class StructureAndOrder(Case):
   </diagram>
 </mxfile>''', result)
         self.assertNotIn('id="p1"', result)
+
+
+class WhitespaceAroundCells(Case):
+    """An approved edit passes its own semantic diff whatever whitespace stands in front of the cells it works beside."""
+
+    NOTE = '<mxCell id="extra" value="Extra" style="text;html=1;" vertex="1" parent="1"><mxGeometry x="700" y="40" ' \
+           'width="80" height="20" as="geometry" /></mxCell>'
+    ADD = {"authorized_additions": [{"id": "extra", "page": "p1", "parent": "1", "kind": "vertex", "purpose": "a note"}]}
+
+    def spaced(self, cell: str, gap: str = "\n") -> None:
+        marker = f'        <mxCell id="{cell}"'
+        self.assertEqual(1, SAMPLE.count(marker))
+        self.text = SAMPLE.replace(marker, gap + marker)
+        self.write(self.text)
+
+    def test_deleting_a_cell_that_has_a_blank_line_in_front_of_it(self):
+        self.spaced("note1")
+        fields = {"target_cell_ids": refs("p1", "note1"), "authorized_deletions": refs("p1", "note1")}
+        result = self.passed(self.manifest(**fields), {"op": "delete_cell", "page": "p1", "cell": "note1"})
+        self.assertNotIn('id="note1"', result)
+        block = '\n\n        <mxCell id="note1" value="Reviewed" style="text;html=1;" vertex="1" parent="notes">\n' \
+                '          <mxGeometry x="100" y="320" width="120" height="20" as="geometry" />\n        </mxCell>'
+        self.assertEqual(1, self.text.count(block))
+        self.assertEqual(self.text.replace(block, ""), result, "only the cell and the whitespace in front of it may go")
+
+    def test_adding_a_cell_before_one_that_has_a_blank_line_in_front_of_it(self):
+        for gap in ("\n", "\r\n", "\n\n   \n"):
+            with self.subTest(gap=gap):
+                self.spaced("box", gap)
+                if self.target.exists():
+                    self.target.unlink()
+                result = self.passed(self.manifest(**self.ADD), {"op": "add_cell", "page": "p1", "before": "box", "xml": self.NOTE})
+                self.assertLess(result.index('id="extra"'), result.index('id="box"'))
+                self.assertOnlyLinesChanged(result)
+
+    def test_moving_a_cell_before_one_that_has_a_blank_line_in_front_of_it(self):
+        self.spaced("box")
+        result = self.passed(self.manifest(**mods("p1", note1=["order"])),
+                             {"op": "move_cell", "page": "p1", "cell": "note1", "before": "box"})
+        self.assertLess(result.index('id="note1"'), result.index('id="box"'))
+
+    def test_adding_before_a_cell_that_shares_its_line_with_the_root(self):
+        self.text = SAMPLE.replace('<root>\n        <mxCell id="0" />', '<root><mxCell id="0" />')
+        self.assertNotEqual(SAMPLE, self.text)
+        self.write(self.text)
+        result = self.passed(self.manifest(**self.ADD), {"op": "add_cell", "page": "p1", "before": "1", "xml": self.NOTE})
+        self.assertIn('id="extra"', result)
+
+    def test_a_wrapped_cell_carries_its_id_on_the_wrapper_only(self):
+        xml = '<object id="extra" label="Extra"><mxCell id="app" style="text;html=1;" vertex="1" parent="1">' \
+              '<mxGeometry x="700" y="40" width="80" height="20" as="geometry" /></mxCell></object>'
+        self.assertIn("not on the mxCell inside", self.refused(self.manifest(**self.ADD), {"op": "add_cell", "page": "p1", "xml": xml}))
+
+    def test_an_edits_file_with_a_byte_order_mark_is_read(self):
+        manifest = self.manifest(**mods("p1", app=["label"]))
+        edits = self.tmp / "edits.json"
+        edits.write_bytes(b"\xef\xbb\xbf" + json.dumps({"edits": [
+            {"op": "set_label", "page": "p1", "cell": "app", "value": "Amazon EC2 api"}]}).encode("utf-8"))
+        report = edit_drawio.run(manifest, edits, VALIDATOR, False)
+        self.assertEqual("PASS", report["result"], edit_drawio.render(report))
 
 
 class Serialization(Case):

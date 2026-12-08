@@ -4,7 +4,7 @@
   "foundation": {
     "version": "1.3.0",
     "skills": {
-      "diagram-validation-and-evidence": "1.2.0",
+      "diagram-validation-and-evidence": "1.3.0",
       "drawio-core-generation": "1.3.0",
       "drawio-render-export-and-review": "1.0.0",
       "drawio-visual-quality-and-preservation": "1.0.0",
@@ -29,13 +29,13 @@
       }
     },
     "diagram-validation-and-evidence": {
-      "digest": "7a1d9a2d86256cbccc8c304687ae065cee256241b307af27f82d49f8f597f6e2",
+      "digest": "431aadbbfcad73465bf899cbc2c568bdfefae451ec338748fb1eb215175e123f",
       "files": {
         "SKILL.md": "0f16990556ec06a0b238273f70b201b2d1cf3365ec9bc0346a9f0797d30806bf",
-        "references/change-manifest.md": "eb32b372b6cc0d3ecbabd2f1368e377ab014aa16c2bde9c449483f2597667d61",
+        "references/change-manifest.md": "8542ebc8f7fe0e3ea0681d609fbf4c7fef93b0814ad20fa45a2bf834bcedc221",
         "references/provider-checks.md": "2a4194c340e0e22a863aceae642884608cc558c040775dd73349e1294b734cc6",
         "scripts/check_drawio.py": "56955e28bdcad1eccb6afaed3ccdc1d0d00b29b6270a862605fe3e3e78917860",
-        "scripts/diff_drawio.py": "cfb87daf5202967d8b2f09a6f4768842dfd11ac6c3efb829126175709d2f6aa7",
+        "scripts/diff_drawio.py": "4f7efc38dbf57775ca68eda7a5e55998a55de9b20892a0be4a037a9f33ca6940",
         "scripts/icon_catalog.json": "e732ac4935bf23fbda5c95fd40e7a87d807c629c3bb41941a23da1c49e46bf1a",
         "scripts/icon_preferences.json": "11cb53d803272227800691886687f08bd582b0ceb743dc47902d97afe7983611"
       }
@@ -56,22 +56,22 @@
       }
     },
     "drawio-visual-quality-and-preservation": {
-      "digest": "1e6716359f830331ab9920478808baccf7186aab655e5cffca0854a4ca6201e6",
+      "digest": "61b2389ee2e2b13b5e927a36799505a9aca04a496792f9d18ce3f5762b222e3f",
       "files": {
-        "SKILL.md": "4f9c1b194fd9a2c4dc774b2fda0ff1542f3c8773ecc87b28d9bf601de3a4b0fd",
-        "references/communication-matrix.md": "d686da0290dc8ccbffbfa6873a529e13e4fab9c2f58b50976ddba91fc23a59e0",
-        "references/layout-modes.md": "64342346f0cc07efcd2ad3d169c91c2a80fc8afd9d8fa2f36a27c058de991956",
+        "SKILL.md": "16e7781b70449663950cd0d71a4e588c6a382612e65d5eb8cb010b2d3c76d30f",
+        "references/communication-matrix.md": "1394af1d9daea65fa34407a9d499038e8644892e98ea9fa51fa5d7d6b6aca3f9",
+        "references/layout-modes.md": "ebbfc2638983eaeaa5bfb3608d64ff4b6d9a7242308702f5f4d7bf583946977d",
         "references/visual-corrections.md": "8570dcf2d0a1bee975d68bc92821c2bd41c86483e3287d061b35017e521fedac",
-        "scripts/check_visual.py": "7a91d7bd53ee597ca9c6050078e11c940b731f4295587d9afeeb1cba8a09da3b"
+        "scripts/check_visual.py": "7dff07f87413a9b30a14afafde351a0cf56ea15e87df2d03517121c09950845b"
       }
     },
     "drawio-xml-authoring": {
-      "digest": "5d6d79a18d48e9442ee1d96ff97b8e8ccb4ee8b428cb5bc24cd1751594cda01b",
+      "digest": "24f7ade0ab3340902da5e7703b7f3c4f14907086b8238dfdfa961aa781aec761",
       "files": {
-        "SKILL.md": "46d77274fcf86ec67993fb6efde1f896f86758c5b44d497dd4aef574ae6be039",
-        "references/edit-operations.md": "f6f1fabf37a5bf32fb97f8c3006fd7a0ce34a76a37c4aa8b197ded5cae0c820a",
+        "SKILL.md": "7eabfaefa5789d4d8a27ee68e3b31738bb8235c2a483e27dc2bb4c357e681bce",
+        "references/edit-operations.md": "056fad05851f6a7b497dcc99ff0e5cb484fd932eaf763a9a918cddf611c9bca6",
         "references/xml-structure.md": "d5fbe8d2a8d930930b266f8c823410115bab7cefd83143a5e5f11e29c5e3e63d",
-        "scripts/edit_drawio.py": "3d0c253bee773d724f61f596ffc46a535d5d14c75b5f2c7477d7c28f82c3ba4d"
+        "scripts/edit_drawio.py": "2d0901372e38b509b46c5906e54d6e65a8abd9a468d9dc48630e7fa3cfab9a45"
       }
     },
     "playwright-validation": {

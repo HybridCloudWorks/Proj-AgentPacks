@@ -41,7 +41,7 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | edit-operations.md | Canonical skill | .apm/skills/drawio-xml-authoring/references/edit-operations.md |
 | xml-structure.md | Canonical skill | .apm/skills/drawio-xml-authoring/references/xml-structure.md |
 | edit_drawio.py | Canonical skill | .apm/skills/drawio-xml-authoring/scripts/edit_drawio.py |
-| SKILL.md | Canonical skill: Write and edit native Draw.io XML for any provider: the file structure, stable cell IDs, and targeted edits that change one cell and leave every other byte of an existing diagram alone, with connectors, waypoints, parents, pages and layers preserved. Use when writing Draw.io XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect. | .apm/skills/drawio-xml-authoring/SKILL.md |
+| SKILL.md | Canonical skill: Write and edit native Draw.io XML for any provider: the file structure, stable cell IDs, and targeted edits that change one cell and leave every other byte of an existing diagram alone, with connectors, waypoints, parents, pages and layers preserved. Use when writing diagram XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect. | .apm/skills/drawio-xml-authoring/SKILL.md |
 | apm.yml | APM manifest: name, version, targets. | apm.yml |
 | capability-map.yml | Vendor compatibility metadata | compatibility/capability-map.yml |
 | compatibility-matrix.yml | Vendor compatibility metadata | compatibility/compatibility-matrix.yml |

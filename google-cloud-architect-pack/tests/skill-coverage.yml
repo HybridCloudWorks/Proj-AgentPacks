@@ -23,8 +23,8 @@
       "source": ".apm/skills/drawio-visual-quality-and-preservation/SKILL.md"
     },
     "drawio-xml-authoring": {
-      "description": "Write and edit native Draw.io XML for any provider: the file structure, stable cell IDs, and targeted edits that change one cell and leave every other byte of an existing diagram alone, with connectors, waypoints, parents, pages and layers preserved. Use when writing Draw.io XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect.",
-      "activation": "Use when writing Draw.",
+      "description": "Write and edit native Draw.io XML for any provider: the file structure, stable cell IDs, and targeted edits that change one cell and leave every other byte of an existing diagram alone, with connectors, waypoints, parents, pages and layers preserved. Use when writing diagram XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect.",
+      "activation": "Use when writing diagram XML by hand, changing, adding or removing cells in an existing diagram, or repairing a structural defect.",
       "source": ".apm/skills/drawio-xml-authoring/SKILL.md"
     },
     "gcp-ai-agent-architecture": {

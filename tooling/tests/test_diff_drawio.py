@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -422,15 +423,35 @@ class UnexpectedChanges(Case):
         self.assertEqual("FAIL", report["result"])
         self.assertTrue(any("model.pageWidth" in c["change"] for c in report["changes"]))
 
-    def test_formatting_alone_is_not_a_change(self):
+    def test_formatting_alone_is_no_change_of_meaning_and_still_not_an_edit(self):
         text = self.original.read_text(encoding="utf-8")
         text = text.replace('<mxGeometry x="100" y="100" width="300" height="200" as="geometry" />',
                             '<mxGeometry as="geometry" height="200.0" width="300" y="100" x="100"/>')
         text = text.replace("rounded=0;container=1;collapsible=0;html=1;", "html=1;collapsible=0;container=1;rounded=0")
         self.updated.write_text(text.replace("\n", "\r\n"), encoding="utf-8", newline="")
         report = self.diff(self.manifest())
-        self.assertPass(report)
         self.assertEqual([], report["changes"])
+        self.assertEqual("FAIL", report["result"])  # the file was written again, which no manifest authorizes
+        self.assertIn("re-serialized", " ".join(report["failures"]))
+        self.assertIn({"page": "p1", "cell": "box"}, report["rewritten"])
+        self.assertIn("REWRITTEN", diff_drawio.render_diff(report))
+        lenient = diff_drawio.run_diff(self.original, self.updated, self.manifest(), meaning_only=True)
+        self.assertPass(lenient)
+        self.assertEqual(report["rewritten"], lenient["rewritten"])
+
+    def test_a_file_written_again_by_a_serializer_fails_under_any_manifest(self):
+        tree = ET.ElementTree(ET.fromstring(self.original.read_bytes()))
+        tree.write(self.updated, encoding="utf-8", xml_declaration=True)
+        self.assertEqual("FAIL", self.diff(self.manifest())["result"])
+        self.edit(('value="Amazon EC2 app"', 'value="Amazon EC2 web"'))
+        one_label = self.manifest(target_cell_ids=refs("p1", "app"), authorized_modifications=[
+            {"page": "p1", "cell": "app", "properties": ["label"]}])
+        report = self.diff(one_label)
+        self.assertPass(report)
+        self.assertEqual([], report["rewritten"])  # a targeted edit rewrites nothing else
+        indented = self.updated.read_text(encoding="utf-8").replace('        <mxCell id="notes"', '    <mxCell id="notes"')
+        self.updated.write_text(indented, encoding="utf-8")
+        self.assertEqual([{"page": "p1", "cell": "notes"}], self.diff(one_label)["rewritten"])
 
 
 class ManifestGate(Case):
