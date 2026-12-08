@@ -1,0 +1,85 @@
+<mxfile host="drawio" compressed="false">
+  <!--
+    Resource hierarchy fixture for the pack's tests: organization > folder > project as real containers, two
+    sibling projects, one global VPC network frame in its project holding a region frame for each of two regions,
+    one regional subnet in each region frame, a zone frame in each subnet for a zonal instance, a regional Cloud
+    NAT gateway in each region frame outside the subnet, and a location-only region frame in the second project.
+    No protocol or port is written: none is stated.
+  -->
+  <diagram id="google-cloud-hierarchy" name="Resource hierarchy">
+    <mxGraphModel dx="1260" dy="780" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1260" pageHeight="780" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <object id="title" label="Resource hierarchy: organization, folder and two projects" layoutMode="STANDARD">
+          <mxCell style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontSize=30;fontStyle=1;fontColor=#202124;" vertex="1" parent="1">
+            <mxGeometry x="40" y="20" width="1000" height="44" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="org_example" value="Organization: example (resource hierarchy root)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#5F6368;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#202124;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="1180" height="640" as="geometry" />
+        </mxCell>
+        <mxCell id="folder_workloads" value="Folder: workloads" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#202124;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="org_example">
+          <mxGeometry x="20" y="40" width="1140" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="project_app" value="Project: app (ownership, billing and IAM scope)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#1A73E8;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#1A73E8;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="folder_workloads">
+          <mxGeometry x="20" y="40" width="720" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="vpc_app" value="VPC network: app (global)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#188038;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#188038;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="project_app">
+          <mxGeometry x="20" y="40" width="680" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="region_eu" value="Region: example-eu" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="vpc_app">
+          <mxGeometry x="20" y="40" width="310" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="subnet_eu" value="Subnet: app-eu (regional)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#E6F4EA;strokeColor=#188038;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#137333;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="region_eu">
+          <mxGeometry x="20" y="40" width="270" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_eu_b" value="Zone: example-eu-b" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#9AA0A6;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#5F6368;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="subnet_eu">
+          <mxGeometry x="20" y="40" width="230" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="vm_eu" value="Compute Engine instance eu" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.computeengine;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="zone_eu_b">
+          <mxGeometry x="90" y="50" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="nat_eu" value="Cloud NAT eu&lt;br&gt;(regional, on a Cloud Router)" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.networking;fillColor=#9aa0a6;fontFamily=Helvetica;" vertex="1" parent="region_eu">
+          <mxGeometry x="130" y="290" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="region_us" value="Region: example-us" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="vpc_app">
+          <mxGeometry x="350" y="40" width="310" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="subnet_us" value="Subnet: app-us (regional)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#E6F4EA;strokeColor=#188038;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#137333;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="region_us">
+          <mxGeometry x="20" y="40" width="270" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="zone_us_a" value="Zone: example-us-a" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#9AA0A6;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#5F6368;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="subnet_us">
+          <mxGeometry x="20" y="40" width="230" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="vm_us" value="Compute Engine instance us" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.computeengine;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="zone_us_a">
+          <mxGeometry x="90" y="50" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="nat_us" value="Cloud NAT us&lt;br&gt;(regional, on a Cloud Router)" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.networking;fillColor=#9aa0a6;fontFamily=Helvetica;" vertex="1" parent="region_us">
+          <mxGeometry x="130" y="290" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="project_data" value="Project: data (ownership, billing and IAM scope)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#1A73E8;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#1A73E8;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="folder_workloads">
+          <mxGeometry x="780" y="40" width="340" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="region_data" value="Region: example-eu (location only; outside the VPC network)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="project_data">
+          <mxGeometry x="20" y="40" width="300" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="bucket_data" value="Cloud Storage bucket" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.cloud_storage;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="region_data">
+          <mxGeometry x="130" y="90" width="47.91" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_vm_eu_nat" value="egress, same region" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="vm_eu" target="nat_eu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_vm_us_nat" value="egress, same region" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="vm_us" target="nat_us">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_vm_eu_bucket" value="reads objects (cross-project)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="vm_eu" target="bucket_data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_vm_us_bucket" value="reads objects (cross-project, cross-region)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="vm_us" target="bucket_data">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,10 +1,11 @@
 # Supplied Source SHA-256 Manifest
 
-Computed from `C:\Users\saulp\OneDrive\Desktop` on 2026-08-24.
+No user-supplied source files were used to write this pack, so there is nothing to hash and this manifest has no entries.
+
+The pack was adapted from the structure of this repository's AWS and Azure Expert Designer packs and from the external sources listed in [SOURCE_TRACEABILITY.md](SOURCE_TRACEABILITY.md). Those sources are public pages and repositories read at the dates recorded there; they were not downloaded into the pack, and no hash of them is claimed.
+
+If a source file is supplied later and used to change the pack, record it here with its file name and SHA-256, without a local path or a personal name.
 
 | File | SHA-256 |
 |---|---|
-| `SKILL.md` | `71E11DDF17EF3C32D3BE808AF59C3B0E2FA80D02EC7AF797ABD5B12682C9260C` |
-| `SKILL (2).md` | `C9F560489A9FFDD899F25A68A9BD912446C1EC56C7FF1C8864AE65786E7408CD` |
-| `aws-diagram-architect.md` | `4E2565A7394289E1B8920A77C94221F4287F42419ED03BDF7FED14F41631995E` |
-| `aws-diagram-architect (2).md` | `C06A3C46AFC0FEC12F3686DA2030220D5DC2681C89E8747C66C668F4F8391ADD` |
+| none | not applicable |

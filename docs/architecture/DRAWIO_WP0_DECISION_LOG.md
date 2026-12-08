@@ -177,3 +177,14 @@ Stated limits:
 - The rendered diagrams were the packs' skeleton templates with small edits. No diagram of a real workload at DETAILED, with ports stated on every flow, was rendered.
 - The pipeline on GitHub was not run. The tools were run on Python 3.14 only; the shared pipeline uses 3.12.
 - Open questions 3, 4, 5 and 6 are unchanged.
+
+## Google Cloud Expert Designer pack (2026-12-08)
+
+Added after the WP7 and WP8 work was merged, on its own branch, `pack/google-cloud-expert-designer`.
+
+- **A sixth consumer.** `google-cloud-expert-designer-pack` (1.0.0) is the Google Cloud counterpart of the AWS and Azure Expert Designer packs. It is listed in `shared-primitives/consumers.json` and `foundation.json` and receives complete copies of the five diagram skills through `tooling/sync_shared.py`, like the other five consumers. No shared skill changed, so the foundation stays at 1.3.0. The test that pins the consumer list in `tooling/tests/test_tooling.py` names six packs.
+- **Separate from the architect pack.** `google-cloud-architect-pack` was not changed. The designer does not use its skills or agents, and its skill and prompt names (`google-cloud-*`) do not collide with the architect's (`gcp-*`, `create-google-cloud-architecture-diagram`).
+- **Icons.** The approved mapping mechanism is the existing catalog: draw.io's current Google Cloud library, gcp3, 19 core product and 26 category icons. Google's icon page is the authority. A community draw.io library of the same icons was inspected as a cross-check and is recorded in the pack's `compatibility/vendor-sources.yml` as not official and not vendored.
+- **Proportions.** The gcp3 palette icons are not all square, and the visual check reports a non-square icon forced to 48 by 48 as stretched. The pack's house size is the palette size scaled to 48 px on the longer side.
+- **Boundaries.** gcp3 has no boundary shapes. The pack defines house styles for organization, folder, project, VPC network, region, subnet and zone, and nests the VPC network in its project, never in a region, and a subnet in a region, never in a zone.
+- **Not done.** No diagram of a real workload at DETAILED was rendered for this pack either; that acceptance test stays deferred.

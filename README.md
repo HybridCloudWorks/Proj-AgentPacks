@@ -35,6 +35,7 @@ Status is the shared validator's result with an APM install check for every targ
 | finops-professional-practitioner-pack | 1.1.0 | 3 | 8 | PASS | Generated from the FinOps skill collection. |
 | github-expert-engineer-pack | 1.2.0 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
 | google-cloud-architect-pack | 1.4.0 | 3 | 20 | PASS | Generated from the Google Cloud skill collection. Ships the shared draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| google-cloud-expert-designer-pack | 1.0.0 | 1 | 10 | PASS | Google Cloud counterpart of the AWS and Azure designer packs; separate from google-cloud-architect-pack. Ships the shared draw.io skills (AWS, Azure and Google Cloud diagrams). |
 | hypervelocity-engineer-pack | 1.2.0 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
 | infrastructure-pr-reviewer-pack | 2.0.0 | 1 | 8 | PASS | Examples, templates and prompts gap-filled. |
 | microsoft-certified-trainer-pack | 1.1.0 | 5 | 18 | PASS | |

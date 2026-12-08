@@ -4,7 +4,9 @@ An existing diagram is changed under an approved change manifest and compared wi
 semantic diff this pack ships (diagram-validation-and-evidence/scripts/diff_drawio.py). These tests run that
 script, as installed in this pack, on copies of the pack's own skeleton: a targeted edit passes, a change the
 manifest does not name fails, and a rebuild or an unapproved manifest is refused. They also check that the
-agent and the prompts route an existing diagram to that workflow. The pack's diagrams are never modified.
+agent and the prompts route an existing diagram to that workflow, and that the Google Cloud skills leave what the
+manifest does not name alone: a legacy icon, a boundary style, a VPC network that is already drawn inside a region.
+The pack's diagrams are never modified. The editor that makes such a change is covered in test_targeted_edit.py.
 """
 from __future__ import annotations
 
@@ -42,7 +44,11 @@ class Workspace(unittest.TestCase):
         labelled = [c for c in page.iter("mxCell") if c.get("vertex") == "1" and c.get("value") and c.get("id")
                     and self.text.count(f'id="{c.get("id")}" value="') == 1]
         self.assertGreaterEqual(len(labelled), 2, "the skeleton needs two labelled vertices")
-        self.first, self.second = labelled[0].get("id"), labelled[1].get("id")
+        self.assertEqual("google-cloud-skeleton", self.page)
+        ids = [c.get("id") for c in labelled]
+        # The Cloud SQL instance and the Cloud NAT gateway: two Google Cloud cells in different frames.
+        self.assertLessEqual({"sql_main", "nat_region"}, set(ids), "the skeleton no longer has the two cells these tests relabel")
+        self.first, self.second = "sql_main", "nat_region"
         inventory = diff("--inventory", "original.drawio", cwd=self.dir)
         self.assertEqual(inventory.returncode, 0, inventory.stdout + inventory.stderr)
         self.sha = re.search(r"^sha256: ([0-9a-f]{64})$", inventory.stdout, re.M).group(1)
@@ -125,6 +131,42 @@ class IncrementalEdit(Workspace):
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("SEMANTIC_DIFF_NOT_RUN", result.stdout + result.stderr)
 
+    def test_a_frame_moved_into_another_scope_fails_even_with_its_label_authorized(self):
+        """The manifest lets the Cloud SQL label change. Moving the VPC network frame into a region frame is not in it."""
+        self.manifest()
+        moved = re.sub(r'(<mxCell id="vpc_main"[^>]*? parent=")project_workload(")', r"\1region_managed\2", self.relabel(self.text, self.first))
+        self.assertIn('parent="region_managed"', re.search(r'<mxCell id="vpc_main"[^>]*>', moved).group(0))
+        self.write("updated.drawio", moved)
+        result = self.compare()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertRegex(result.stdout, rf"UNEXPECTED\s+\[{re.escape(self.page)}\] vpc_main: parent changed")
+        self.assertNotRegex(result.stdout, rf"UNEXPECTED\s+\[{re.escape(self.page)}\] {self.first}\b")
+
+    def test_a_legacy_icon_swapped_in_outside_the_manifest_fails(self):
+        self.manifest()
+        swapped = self.relabel(self.text, self.first).replace("shape=mxgraph.gcp3.networking;fillColor=#9aa0a6", "shape=mxgraph.gcp2.cloud_nat", 1)
+        self.write("updated.drawio", swapped)
+        result = self.compare()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertRegex(result.stdout, rf"UNEXPECTED\s+\[{re.escape(self.page)}\] lb_external: style changed")
+
+    def test_an_added_page_outside_the_manifest_fails(self):
+        self.manifest()
+        page = ('  <diagram id="detail" name="Detail">\n    <mxGraphModel><root><mxCell id="0" /><mxCell id="1" parent="0" /></root>'
+                "</mxGraphModel>\n  </diagram>\n")
+        updated = self.relabel(self.text, self.first).replace("</mxfile>", page + "</mxfile>")
+        self.write("updated.drawio", updated)
+        result = self.compare()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("UNEXPECTED", result.stdout)
+        self.assertIn("detail", result.stdout)
+
+    def test_inventory_lists_the_page_the_cells_and_a_digest(self):
+        inventory = diff("--inventory", "original.drawio", cwd=self.dir)
+        self.assertEqual(inventory.returncode, 0, inventory.stdout + inventory.stderr)
+        for needle in ("google-cloud-skeleton", "sql_main", "vpc_main", "edge_vm_a_sql", f"sha256: {self.sha}"):
+            self.assertIn(needle, inventory.stdout)
+
     def test_skeleton_is_untouched(self):
         self.manifest()
         self.write("updated.drawio", self.relabel(self.text, self.first))
@@ -173,9 +215,32 @@ class Routing(unittest.TestCase):
     def test_provider_skills_bound_edits_by_the_manifest(self):
         bounded = [p for p in sorted((ROOT / ".apm" / "skills").glob("*/SKILL.md"))
                    if "## Editing an existing diagram" in p.read_text(encoding="utf-8")]
-        self.assertEqual(len(bounded), 3, [p.parent.name for p in bounded])
+        self.assertEqual(["google-cloud-icons-and-visual-language", "google-cloud-layout-and-composition", "google-cloud-xml-authoring"],
+                         [p.parent.name for p in bounded])
         for path in bounded:
             self.assertIn("approved change manifest", path.read_text(encoding="utf-8"), path.parent.name)
+            self.assertIn("diff_drawio.py", path.read_text(encoding="utf-8"), path.parent.name)
+
+    def test_google_cloud_skills_leave_what_the_manifest_does_not_name(self):
+        icons = self.read(".apm", "skills", "google-cloud-icons-and-visual-language", "SKILL.md")
+        self.assertIn("A cell the manifest does not name keeps its style exactly, including a legacy `gcp2` icon", icons)
+        self.assertIn("do not modernize it", icons)
+        self.assertIn("Replacing legacy icons across a diagram is its own request, with every affected cell named in the manifest.", icons)
+        xml = self.read(".apm", "skills", "google-cloud-xml-authoring", "SKILL.md")
+        self.assertIn("such as a VPC network frame inside a region frame, is reported, not fixed", xml)
+        self.assertIn("Move a resource to another zone, subnet, region or project with `set_parent`", xml)
+        layout = self.read(".apm", "skills", "google-cloud-layout-and-composition", "SKILL.md")
+        self.assertIn("Do not move, resize or reroute anything else. Existing waypoints are kept unless the manifest names that edge.", layout)
+        for path in sorted((ROOT / ".apm" / "agents").glob("*.agent.md")):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("cell IDs, labels, styles, geometry, parents, connector endpoints and waypoints, pages and layers", text)
+            self.assertIn("Do not modernize legacy icons, restyle boundaries or tidy layout that the request did not name.", text)
+
+    def test_update_prompt_places_a_new_resource_in_its_google_cloud_scope(self):
+        text = self.read(".apm", "prompts", "update-google-cloud-diagram.prompt.md")
+        self.assertIn("Decide which project, VPC network, region, subnet and zone a new or moved resource belongs to", text)
+        self.assertIn("whether it is zonal, regional or global, and with Shared VPC which project owns it", text)
+        self.assertIn("its ID, label, style, geometry, parent, connector endpoints and waypoints, and every page and layer", text)
 
 
 if __name__ == "__main__":

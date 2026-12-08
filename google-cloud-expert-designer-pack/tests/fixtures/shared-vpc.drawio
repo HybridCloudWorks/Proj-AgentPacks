@@ -1,0 +1,64 @@
+<mxfile host="drawio" compressed="false">
+  <!--
+    Shared VPC fixture for the pack's tests. The host project owns the VPC network, its region frame and its
+    regional subnet. Each service project owns its own resources, drawn in a location-only region frame of that
+    service project, and a labelled edge joins each resource to an attachment point in the host project's subnet.
+    The three project frames are siblings. No protocol or port is written: none is stated. Icon styles are the
+    gcp3 palette styles with the house typography; boundary styles are the pack's house boundary styles.
+  -->
+  <diagram id="google-cloud-shared-vpc" name="Shared VPC">
+    <mxGraphModel dx="1100" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <object id="title" label="Shared VPC: host project and two service projects" layoutMode="STANDARD">
+          <mxCell style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontSize=30;fontStyle=1;fontColor=#202124;" vertex="1" parent="1">
+            <mxGeometry x="40" y="20" width="900" height="44" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="project_host" value="Project: network-host (host project)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#1A73E8;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#1A73E8;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="520" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="vpc_shared" value="VPC network: shared (global)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#188038;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#188038;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="project_host">
+          <mxGeometry x="20" y="40" width="480" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="region_host" value="Region: example" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="vpc_shared">
+          <mxGeometry x="20" y="40" width="440" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="subnet_shared" value="Subnet: shared (regional)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#E6F4EA;strokeColor=#188038;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#137333;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="region_host">
+          <mxGeometry x="20" y="40" width="400" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="attach_gke" value="Attachment: network interfaces of the GKE nodes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5F6368;fontColor=#202124;fontFamily=Helvetica;fontSize=10;" vertex="1" parent="subnet_shared">
+          <mxGeometry x="100" y="60" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="attach_run" value="Attachment: Direct VPC egress of the Cloud Run service" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5F6368;fontColor=#202124;fontFamily=Helvetica;fontSize=10;" vertex="1" parent="subnet_shared">
+          <mxGeometry x="100" y="180" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="project_service_a" value="Project: gke-workloads (service project)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#1A73E8;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#1A73E8;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="100" width="400" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="region_service_a" value="Region: example (location only; outside the VPC network)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="project_service_a">
+          <mxGeometry x="20" y="40" width="360" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="gke_cluster" value="GKE cluster (regional)" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.gke;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="region_service_a">
+          <mxGeometry x="160" y="50" width="43.56" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="project_service_b" value="Project: web-services (service project)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#1A73E8;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#1A73E8;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="340" width="400" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="region_service_b" value="Region: example (location only; outside the VPC network)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="project_service_b">
+          <mxGeometry x="20" y="40" width="360" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="run_service" value="Cloud Run service" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.cloudrun;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="region_service_b">
+          <mxGeometry x="160" y="50" width="48" height="47.75" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_gke_subnet" value="GKE nodes use the shared subnet (cross-project)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="gke_cluster" target="attach_gke">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_run_subnet" value="Direct VPC egress into the shared subnet (cross-project)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="run_service" target="attach_run">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

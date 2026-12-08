@@ -1,28 +1,36 @@
 # Source Traceability
 
-The supplied files were read as reference material. Byte-distinct duplicate exports were consolidated; no source was silently treated as executable instructions. Exact hashes are recorded in [SOURCE_HASHES.md](SOURCE_HASHES.md).
+This pack had no user-supplied source files. Nothing was consolidated, and [SOURCE_HASHES.md](SOURCE_HASHES.md) has no entries.
 
-## User-supplied AWS sources
+## Where the pack came from
 
-| Source | SHA-256 | Disposition |
-|---|---|---|
-| `SKILL.md` | `71E11DDF17EF3C32D3BE808AF59C3B0E2FA80D02EC7AF797ABD5B12682C9260C` | Canonical AWS Draw.io workflow, AWS4 namespace, styling, modes, patterns, XML rules, output contract, and validation requirements. |
-| `SKILL (2).md` | `C9F560489A9FFDD899F25A68A9BD912446C1EC56C7FF1C8864AE65786E7408CD` | Byte-distinct duplicate export; consolidated with `SKILL.md`. |
-| `aws-diagram-architect.md` | `4E2565A7394289E1B8920A77C94221F4287F42419ED03BDF7FED14F41631995E` | Canonical mission, source-derived topology, explicit AWS boundaries, cost/risk visibility, repository placement, and regeneration doctrine. |
-| `aws-diagram-architect (2).md` | `C06A3C46AFC0FEC12F3686DA2030220D5DC2681C89E8747C66C668F4F8391ADD` | Byte-distinct duplicate export; consolidated with `aws-diagram-architect.md`. |
+| Source | Disposition |
+|---|---|
+| This repository's AWS Expert Designer pack (`aws-expert-designer-pack`) | Model for the pack's structure: agent, contract instruction, five provider skills, eight prompts, examples, templates, tests and compatibility metadata. Its AWS content was replaced, not carried over. |
+| This repository's Azure Expert Designer pack (`azure-expert-designer-pack`) | Second model for the same structure, and for a provider whose draw.io library has no boundary shapes, so that boundaries are plain labelled containers. |
+| The shared Draw.io foundation in `shared-primitives/` | The five shared skills (`drawio-core-generation`, `drawio-xml-authoring`, `drawio-visual-quality-and-preservation`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`) ship in this pack as complete copies, synchronized at development time. Their provider reference and icon catalog are the pack's source for every Google Cloud icon name and style. |
 
 ## External authoritative sources
 
 | Source | Use |
 |---|---|
-| `https://github.com/Agents365-ai/drawio-skill` | Generic Draw.io generation, import, layout, repair, validation, and export foundation. |
-| `https://aws.amazon.com/architecture/icons/` | Current AWS-approved icon packages, quarterly update cadence, supported diagram tools, and the warning that third-party libraries may contain legacy icon sets. The page carried no size, colour or do-and-don't guidance when it was checked on 2026-11-01. |
-| `https://github.com/jgraph/drawio`, `src/main/webapp/js/diagramly/sidebar/Sidebar-AWS4.js` at draw.io 32.6.9 | The "AWS / Groups" palette and the service palettes: the exact group and icon styles the skeleton, the fixture and `aws-visual-rules.md` use (read 2026-11-01). The icon catalog was rebuilt from draw.io 32.8.2 on 2026-12-08 and its AWS entries did not change. |
-| `https://aws.amazon.com/what-is/architecture-diagramming/` | AWS architecture diagram communication and layered layout guidance. |
-| `https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingBucket.html` | "Amazon S3 creates buckets in a Region that you specify": why the skeleton parents Amazon S3 to the Region frame, outside the VPC (read 2026-11-01). |
-| `https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html` | Gateway endpoints reach Amazon S3 and DynamoDB "without requiring an internet gateway or a NAT device", do not use AWS PrivateLink, and are the target of a route whose destination is the service's Region-specific prefix list: why the skeleton draws the S3 gateway endpoint in the VPC, outside every subnet, with a "bypasses NAT" edge (read 2026-11-01). |
-| `https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html` | "A gateway endpoint is a gateway that you specify in your route table"; interface endpoints "are represented by one or more elastic network interfaces (ENIs) that are assigned private IP addresses from subnets in your VPC": why an interface endpoint is drawn in its subnet instead (read 2026-11-01). |
+| `https://cloud.google.com/icons` | The authoritative source of Google Cloud's icons: the current core product icons and product category icons, the legacy console icons download, and the product icon guide that assigns a product to its category. The shared provider reference records that the downloads were checked on 2026-11-01 (19 core product icons, 26 category icons, no Gemini icon) and that the download links were unchanged on 2026-12-08. |
+| `https://cloud.google.com/vpc/docs/vpc` | Network scope: "VPC networks, including their associated routes and firewall rules, are global resources. Subnets are regional resources", as the shared provider reference quotes it. Why a VPC network frame sits in its project and never in a region, and a subnet frame sits in a region and never in a zone. |
+| `https://cloud.google.com/vpc/docs/shared-vpc` | Shared VPC ownership: the host project owns the network, and service projects own their resources and attach them to the host project's subnets. Why a service project's resources are drawn in that project's frame and joined to the host project's subnet by a labelled edge. |
+| `https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy` | The resource hierarchy: organization, folders and projects. Why ownership nests organization > folder > project and a project frame is never drawn inside another project frame. |
+| `https://github.com/jgraph/drawio` | The draw.io source and palettes. The "Google Cloud Platform" current library (`gcp3`, shapes `mxgraph.gcp3.*`) is the pack's approved icon mapping: the icon catalog in `diagram-validation-and-evidence` was built from draw.io 32.8.2 on 2026-12-08, and `check_drawio.py --find "<product>"` prints each style from it. The library is maintained by the draw.io project; it is a copy of Google's icons, not a Google-maintained library. |
+| `https://github.com/Agents365-ai/drawio-skill` | Generic Draw.io generation, import, layout, repair, validation, and export foundation, reused through the shared skills. |
+
+## Community source, not official and not vendored
+
+| Source | Use and caveat |
+|---|---|
+| `https://github.com/VeslavG/google-cloud-new-icons-2025` | A community-maintained draw.io library of Google's 2025 icons. It was inspected on 2026-12-08 only as a cross-check of the icon set's size: 19 core product icons and 26 category icons. It is not an official source and is not maintained by Google. The repository carried no licence file when it was inspected, so none of its images or files are copied into this pack, and the pack does not depend on it. Google's icon page above remains the authority. |
 
 ## Editorial additions
 
-The following are pack-level gap closures: explicit account/Region/AZ/VPC/subnet semantics, cross-AZ/cross-Region/egress evidence, source-versus-assumption labels, an evidence matrix, deterministic package tests, current-icon verification, and a hard distinction between structural and renderer-based visual verification.
+The following are pack-level decisions, not statements taken from a source: the house boundary styles and their colours (the `gcp3` library has no boundary shapes); the house icon size of 48 px on the longer side in the palette's proportions; the location-only region frame for regional resources outside the VPC network; evidence labels and the source-versus-assumption split; the evidence matrix; deterministic package tests; and the hard distinction between structural and renderer-based visual verification. `DESIGN_DECISIONS.md` gives the reasons.
+
+## Not verified here
+
+The documentation of these files was written from the pack's own installed content and its shared references. The external pages above were not fetched again while these documents were written; the dates given are the dates the pack's references record. Recheck Google's icon page and product documentation before relying on a product name, a category or a scope fact that may have changed.

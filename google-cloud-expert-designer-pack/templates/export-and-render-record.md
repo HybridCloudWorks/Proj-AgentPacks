@@ -29,7 +29,8 @@ Every command uses `-x -k`, so an existing export is never overwritten, and SVG 
 
 | Check | Result | Notes |
 |---|---|---|
-| Every provider icon and group drew its symbol (no plain coloured squares or broken images) |  |  |
+| Every provider icon drew its symbol, with its blue or grey parts (no plain coloured squares or broken images) |  |  |
+| Every category icon's label names its product |  |  |
 | Clipped text |  |  |
 | Labels readable at consumption size |  |  |
 | Icon distortion or inconsistent scale |  |  |

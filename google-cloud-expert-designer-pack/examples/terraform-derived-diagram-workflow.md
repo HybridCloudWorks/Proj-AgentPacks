@@ -1,95 +1,113 @@
 # Worked example: event-ingest service derived from Terraform
 
-Synthetic scenario. Repository, bucket and resource names are fictional. Workflow prompt: `diagram-from-infrastructure-code`.
+Synthetic scenario. Repository, project and resource names are fictional. Workflow prompt: `derive-google-cloud-diagram-from-infrastructure`. The checks are described as the narrative ran them; their output is illustrative.
 
 ## Request
 
 "Draw the production architecture of `ingest-service` from its Terraform, and show what is real and what is guessed." Scope: the `prod` environment. Output: a new file, `architecture/ingest-prod.drawio`. The user also allows reading `src/` to confirm calls the Terraform cannot show.
 
+No diagram of the system exists, so the operation is CREATE.
+
 ## Inventory before drawing
 
-This is `aws-architecture-design` in source-derived mode.
+This is `google-cloud-architecture-design` in source-derived mode.
 
 | File | Contents relevant to the diagram |
 |---|---|
-| `infra/envs/prod/main.tf` | `provider "aws"` with `region = var.region`; `backend "s3"` (remote state); modules `network` and `api` |
-| `infra/envs/prod/terraform.tfvars` | `region = "eu-central-1"`, `azs = ["eu-central-1a", "eu-central-1b"]`, `single_nat_gateway = true` |
-| `infra/modules/network/main.tf` | `aws_vpc.this`; `aws_subnet.public` and `aws_subnet.private` with `for_each = toset(var.azs)`; `aws_internet_gateway.this`; `aws_nat_gateway.this` with `count = var.single_nat_gateway ? 1 : length(var.azs)`; per-AZ `aws_route_table.private`; `aws_vpc_endpoint.dynamodb` of type `Gateway` on the private route tables |
-| `infra/modules/api/main.tf` | `aws_apigatewayv2_api.http` (HTTP API); `aws_apigatewayv2_integration.ingest` targeting `aws_lambda_function.ingest.invoke_arn`; both functions with `vpc_config` on the private subnets; `aws_sqs_queue.events` with a redrive policy to `aws_sqs_queue.events_dlq`; `aws_lambda_event_source_mapping.worker`; `aws_dynamodb_table.events`; IAM policies |
-| `.github/workflows/deploy.yml` | runs Terraform with `-var-file=envs/prod/terraform.tfvars` and sets `TF_VAR_queue_kms_key_arn` from a repository secret |
+| `infra/envs/prod/main.tf` | `provider "google"` with `project = var.project_id` and `region = var.region`; `backend "gcs"` (remote state); modules `network` and `ingest` |
+| `infra/envs/prod/terraform.tfvars` | `project_id = "acme-ingest-prod"`, `region = "europe-west3"` |
+| `infra/modules/network/main.tf` | `google_compute_network.this` with `auto_create_subnetworks = false`; `google_compute_subnetwork.app` with `network = google_compute_network.this.id`, `region = var.region` and `private_ip_google_access = true`; `google_compute_router.this` and `google_compute_router_nat.this`, both with `region = var.region` |
+| `infra/modules/ingest/main.tf` | `google_cloud_run_v2_service.ingest` and `.worker`, both with `location = var.region`; `ingest` has a `vpc_access` block naming the network and `google_compute_subnetwork.app`, with `egress = "ALL_TRAFFIC"`; `google_pubsub_topic.events` with `kms_key_name = var.topic_kms_key`; `google_pubsub_topic.events_dead_letter`; `google_pubsub_subscription.worker` with a `push_config` to the worker's URI and a `dead_letter_policy` with `max_delivery_attempts = 5`; `google_bigquery_dataset.events` with `location = "EU"`; two `google_service_account` resources and their IAM members |
+| `.github/workflows/deploy.yml` | runs Terraform with `-var-file=envs/prod/terraform.tfvars` and sets `TF_VAR_topic_kms_key` from a repository secret |
 
-Nothing was run. `terraform init`, `plan` and `graph` all need the S3 backend, which needs credentials. Reading the source was enough for this scope, so the agent did not ask for credentials. The report notes that a plan would confirm the resource counts.
+Nothing was run. `terraform init`, `plan` and `graph` all need the Cloud Storage backend, which needs credentials. Reading the source was enough for this scope, so the agent did not ask for credentials. The report notes that a plan would confirm the resource counts. No `google_project`, `google_folder` or Shared VPC resource is declared, so the source says nothing about the folder or the organization, and nothing suggests a host project.
 
-`drawio-core-generation` routing: the upstream Draw.io skill's Terraform importer is not installed here. That was detected, not assumed. The agent therefore used a controlled extraction: it parsed the HCL into a node and edge list, then wrote native XML. Twelve primary nodes is below the roughly 15 at which structured generation with autolayout becomes the better starting point.
+`drawio-core-generation` routing: the upstream Draw.io skill's Terraform importer is not installed here. That was detected, not assumed. The agent therefore used a controlled extraction: it read the HCL into a node and edge list, then wrote native XML. Nine primary nodes is below the roughly 15 at which structured generation with autolayout becomes the better starting point.
 
 ## Evidence matrix (excerpt)
 
 | Element or relationship | Source | Label |
 |---|---|---|
-| VPC with two public and two private subnets in eu-central-1a and eu-central-1b | `network/main.tf` `for_each`; azs in tfvars; the pipeline uses that tfvars file | observed |
-| One NAT gateway, in public subnet eu-central-1a | `count` expression with `single_nat_gateway = true`; `subnet_id = aws_subnet.public[var.azs[0]].id` | observed |
-| Both private route tables send 0.0.0.0/0 to that NAT gateway | `aws_route_table.private` routes to `aws_nat_gateway.this[0]` | observed |
-| HTTP API → ingest function | `aws_apigatewayv2_integration.ingest` | observed |
-| Ingest function → SQS `events` | IAM `sqs:SendMessage` on the queue ARN; `QUEUE_URL` environment variable; `src/ingest/handler.py` calls `send_message` | observed in source; runtime traffic not proven |
-| SQS API calls leave through the NAT gateway | VPC-attached function, no SQS interface endpoint declared, private default route to NAT | inferred |
-| SQS `events` → worker function | `aws_lambda_event_source_mapping.worker`; Lambda polls the queue | observed |
-| SQS `events` → DLQ after 5 receives | `redrive_policy` `maxReceiveCount = 5` | observed |
-| Worker → DynamoDB `events` through the gateway endpoint | `src/worker/handler.py` calls `put_item`; the endpoint route is on both private route tables | path inferred from routes |
-| KMS key for the queue | `kms_master_key_id = var.queue_kms_key_arn`; value comes from a pipeline secret | unresolved: owning account unknown |
+| Project `acme-ingest-prod` | `project_id` in tfvars; the pipeline uses that tfvars file | observed |
+| VPC network, a global resource of that project | `google_compute_network.this`; no `region` argument exists on it | observed |
+| One subnet in europe-west3 | `google_compute_subnetwork.app`, `region = var.region`, `network` | observed |
+| Cloud Router and Cloud NAT in europe-west3 | `google_compute_router.this`, `google_compute_router_nat.this`, `region = var.region` | observed |
+| Two Cloud Run services in europe-west3 | `location = var.region` on both | observed |
+| Ingest service attached to the subnet, all outbound traffic through the network | `vpc_access` block with the subnetwork and `egress = "ALL_TRAFFIC"` | observed |
+| Worker service has no network attachment | no `vpc_access` block on `google_cloud_run_v2_service.worker` | observed |
+| Ingest service → topic `events` | IAM member `roles/pubsub.publisher` on the topic for the ingest service account; `TOPIC_ID` environment variable; `src/ingest/main.py` calls `publish` | observed in source; runtime traffic not proven |
+| Subscription `worker` → worker service | `push_config` with the worker's URI | observed |
+| Subscription `worker` → topic `events_dead_letter` after 5 delivery attempts | `dead_letter_policy`, `max_delivery_attempts = 5` | observed |
+| Worker service → BigQuery dataset `events` | IAM member `roles/bigquery.dataEditor` on the dataset for the worker service account; `src/worker/main.py` inserts rows | observed in source; runtime traffic not proven |
+| Egress from the subnet to the internet through Cloud NAT | Cloud NAT declared on the router of the same network and region | path inferred: no source shows which destinations use it |
+| How the ingest service's calls to Google APIs leave the subnet | `private_ip_google_access = true` on the subnet, with `egress = "ALL_TRAFFIC"` | unresolved: confirm in the documentation and with runtime evidence; not drawn as a separate edge |
+| Cloud KMS key for the topic | `kms_key_name = var.topic_kms_key`; the value comes from a pipeline secret | unresolved: owning project unknown |
+| Folder and organization of the project | not in the source | unresolved: not drawn |
 
-Cell IDs are derived from resource addresses and normalized for stable regeneration. For example, `module.network.aws_subnet.private["eu-central-1a"]` becomes `module_network__aws_subnet_private__eu_central_1a`.
+Cell IDs are derived from resource addresses and normalized, so that a later update can find each cell. For example, `module.network.google_compute_subnetwork.app` becomes `module_network__google_compute_subnetwork_app`.
 
 ## Drawing decisions
 
-- `aws-architecture-patterns`, serverless and VPC checks:
-  - API Gateway invokes Lambda through the Lambda service, not through the VPC. Each function is therefore drawn once, parented to the VPC across the two private subnets, with the label "VPC-attached (ENIs in private subnets a and b)". The API edge ends on the function icon.
-  - Queue-to-worker delivery is asynchronous and drawn dashed, labeled "async, polled by Lambda".
-- `aws-layout-and-composition`:
-  - Left to right: clients → HTTP API → ingest function → SQS → worker → DynamoDB. AZ a and AZ b are stacked rows inside the VPC.
-  - Egress from private subnet b to the NAT gateway in AZ a is drawn and labeled "cross-AZ to NAT (single_nat_gateway = true)". It is a cost-bearing path and an AZ dependency.
-  - The SQS-through-NAT path is labeled "egress via NAT: SQS API (no interface endpoint)".
-- `aws-icons-and-visual-language`: service icons for API Gateway, Lambda, SQS, DynamoDB and KMS, and resource icons for the NAT gateway, internet gateway and gateway endpoint, each style copied whole from the installed draw.io AWS library with its category `fillColor` and bottom label. Region, VPC and subnets use the library's group styles, and the Availability Zones its dashed rectangle with `container=1` added. Clients are unknown systems, so they use a neutral shape. The KMS key icon is parented to the Region and drawn over the decorative auxiliary frame (`container=0`), with the label "ARN supplied at deploy; owning account unknown".
+- `drawio-visual-quality-and-preservation`: `check_visual.py --select-mode --audience "service engineers"` chose STANDARD, the default, and the mode is recorded as `layoutMode="STANDARD"` on the title cell.
+- Containment, as the source places each resource:
+  - The project frame is parented to the page, because the hierarchy above it is not in the source. Its label is "Project: acme-ingest-prod".
+  - The VPC network frame sits in the project and holds one region frame, europe-west3, which holds the subnet frame. Cloud Router and Cloud NAT are parented to that region frame, outside the subnet. No zone frame is drawn: the source declares no zonal resource.
+  - Both Cloud Run services sit in a location-only region frame, "Region: europe-west3 (location only; outside the VPC network)", parented to the project.
+  - The Pub/Sub topics and the subscription declare no region, zone or location, so they are parented to the project, the narrowest scope the source states. The BigQuery dataset is parented to the project and labelled "location: EU", the value the source gives.
+- `google-cloud-architecture-patterns`, serverless checks:
+  - The ingest service's network attachment is a labelled edge, "Direct VPC egress (all traffic)", from the service's icon to a labelled attachment shape in the subnet, because the source configures it. The worker has no such edge.
+  - Delivery from the subscription to the worker is asynchronous and drawn dashed, labelled "async push". The dead-letter path is dashed and labelled "dead letter after 5 delivery attempts".
+- `google-cloud-layout-and-composition`:
+  - Left to right: clients → ingest service → topic → subscription → worker → BigQuery. The VPC network frame sits below the flow, so the egress edges do not cross it.
+  - The edge from the attachment shape to Cloud NAT is labelled "egress, same region (inferred)". It is a cost-bearing path.
+- `google-cloud-icons-and-visual-language`: Cloud Run and BigQuery use their core product icons. Pub/Sub has none: the topics and the subscription draw the Data Analytics category icon, and each label names the product and the resource, for example "Pub/Sub topic events". Cloud Router and Cloud NAT draw Networking, and Cloud KMS draws Security Identity. Each style was copied whole from draw.io's current Google Cloud library with its `fillColor`. Clients are unknown systems, so they use a neutral shape. The Cloud KMS key icon is parented to the project and drawn over the decorative auxiliary frame (`container=0`), with the label "Cloud KMS key: name supplied at deploy; owning project unknown".
+- No edge carries a protocol or a port. The source states the push endpoint's URI but the diagram does not need it, and no forwarding rule or firewall rule is declared.
 
 ## Validation
 
-- Structural checks: `check_drawio.py --strict` exited 0. It found the parse, root cells, 38 unique IDs, parents and edge endpoints sound, no compression, and every AWS icon and group current in the catalog (draw.io 32.8.2). Reading the XML confirmed that all 13 edges end on icons and that each subnet sits in one Availability Zone inside the VPC.
-- Semantic check: every row of the evidence matrix maps to a cell or an edge. No cell lacks a source row.
+- Structural checks: `check_drawio.py --strict` exited 0. It found the parse, root cells, unique IDs, parents and edge endpoints sound, no compression, and every Google Cloud icon current in the catalog (draw.io 32.8.2). Reading the XML confirmed that every edge ends on an icon or a neutral shape, that the VPC network frame's parent is the project, that the subnet's parent is a region frame, and that every category icon's label names its product.
+- `check_visual.py architecture/ingest-prod.drawio` ran in STANDARD mode and reported no finding. On the user's request, `check_visual.py --matrix` produced the communication matrix: every row reads `not stated` for protocol and port, because no edge label states one.
+- Semantic check: every row of the evidence matrix maps to a cell or an edge, or is listed as not drawn. No cell lacks a source row.
 - Visual check: `drawio-render-export-and-review` looked for Draw.io Desktop at `C:\Program Files\draw.io\draw.io.exe`, at `%LOCALAPPDATA%\Programs\draw.io\draw.io.exe`, on PATH, and as a Microsoft Store package (`Get-AppxPackage *draw.io*` returned nothing), and found none. Rendering was not run, so `diagram-validation-and-evidence` reports its visual checks as not run.
 
 ## Completion report
 
-Pack: aws-expert-designer.
+Pack: google-cloud-expert-designer.
 
 Outcome: diagram delivered; visual check not run.
 
 ### scope_and_inputs
 
-- Task: reconstruction from Terraform, `prod` environment only; a new file.
-- Inputs: `infra/envs/prod/*`, `infra/modules/network`, `infra/modules/api`, `.github/workflows/deploy.yml`, and the handlers in `src/ingest` and `src/worker` — observed.
-- Not available: Terraform state and plan output, and the deployed account — not-verified.
+- Operation: CREATE, derivation from Terraform, `prod` environment only; a new file.
+- Inputs: `infra/envs/prod/*`, `infra/modules/network`, `infra/modules/ingest`, `.github/workflows/deploy.yml`, and the code in `src/ingest` and `src/worker` — observed.
+- Not available: Terraform state and plan output, and the deployed project — not-verified.
 
 ### source_facts
 
-- Two AZs, one NAT gateway in eu-central-1a, both private default routes through it — observed.
-- API → ingest function, SQS → worker, SQS → DLQ, and a DynamoDB gateway endpoint on the private route tables — observed.
-- Ingest sends to SQS and the worker writes to DynamoDB, both seen in code — observed.
+- One project; one VPC network with no region; one subnet, a Cloud Router and Cloud NAT in europe-west3 — observed in `infra/modules/network/main.tf`.
+- Two Cloud Run services in europe-west3; the ingest service attached to the subnet with all outbound traffic through the network; the worker not attached — observed in `infra/modules/ingest/main.tf`.
+- Topic, push subscription to the worker, dead-letter policy after 5 delivery attempts, and a BigQuery dataset with location EU — observed in the same file.
+- The ingest service publishes and the worker inserts rows, both seen in code and in IAM members — observed.
+- Scope facts relied on: a VPC network is a global resource of one project and a subnet is regional (this pack's contract) — the source agrees: the network has no region and the subnet has one.
 
 ### assumptions_and_design_decisions
 
-- SQS API traffic leaves through the NAT gateway because no interface endpoint is declared — inferred.
-- Worker traffic to DynamoDB uses the gateway endpoint route — inferred.
-- Functions drawn once at VPC level, not once per subnet — designed.
+- Internet egress from the subnet leaves through Cloud NAT — inferred.
+- Pub/Sub resources drawn at project level because the source gives them no location — designed.
+- The project frame is drawn without a folder or an organization, which the source does not state — designed.
+- An attachment shape in the subnet stands for Direct VPC egress, so that the edge ends on a shape — designed.
 - Controlled extraction used instead of an importer, which is not installed — designed.
 
 ### output_files
 
-- `architecture/ingest-prod.drawio`: new, uncompressed, one page.
-- `architecture/ingest-prod.md`: new companion report with the full evidence matrix.
+- `architecture/ingest-prod.drawio`: new, uncompressed, one page, `layoutMode="STANDARD"`.
+- `architecture/ingest-prod.md`: new companion report with the full evidence matrix and the communication matrix.
 
 ### structural_checks
 
-- `check_drawio.py --strict`: exit 0; parse, root cells, IDs, parents, edge endpoints, compression, and every AWS icon current in the catalog (draw.io 32.8.2) — structurally-validated.
-- Edges ending on icons and subnet-in-one-AZ nesting, checked by reading the XML — structurally-validated.
+- `check_drawio.py --strict`: exit 0; parse, root cells, IDs, parents, edge endpoints, compression, and every Google Cloud icon current in the catalog (draw.io 32.8.2) — structurally-validated.
+- `check_visual.py` in STANDARD mode: no finding; `--matrix`: protocol and port `not stated` on every row — structurally-validated.
+- Edges ending on icons or neutral shapes, the project > VPC network > region > subnet nesting and product names on category icons, checked by reading the XML — structurally-validated.
 
 ### visual_checks
 
@@ -97,13 +115,14 @@ Outcome: diagram delivered; visual check not run.
 
 ### live_or_external_checks
 
-- No `terraform plan`, state read or AWS API call. Deployed counts and routes may differ from the source if anything changed outside Terraform — not-verified.
+- No `terraform plan`, state read, `gcloud` command or Cloud Asset Inventory export. Deployed resources may differ from the source if anything changed outside Terraform — not-verified.
 
 ### unresolved_risks
 
-- The single NAT gateway makes egress from both AZs depend on eu-central-1a and carries cross-AZ charges for AZ b. This is drawn, but it is a design concern for the owners — observed.
-- The account that owns the queue's KMS key is unknown. If it is another account, the diagram is missing an account boundary — not-verified.
+- Which path the ingest service's calls to Google APIs take out of the subnet is not shown by the source. The diagram draws no edge for it — not-verified.
+- The project that owns the topic's Cloud KMS key is unknown. If it is another project, the diagram is missing a project frame and a cross-project edge — not-verified.
+- The folder and the organization are not drawn. A reader should not take the project for the top of the hierarchy — observed.
 
 ### next_safe_action
 
-- Open the file in Draw.io, or install Draw.io Desktop, and run the export review. Ask the platform team which account owns `queue_kms_key_arn`.
+- Open the file in Draw.io, or install Draw.io Desktop, and run the `export-google-cloud-diagram` prompt. Ask the platform team which project owns the key named by `topic_kms_key`.

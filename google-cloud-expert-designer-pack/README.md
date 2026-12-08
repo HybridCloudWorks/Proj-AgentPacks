@@ -1,53 +1,70 @@
-# AWS Expert Designer Pack
+# Google Cloud Expert Designer Pack
 
-Portable Agent/Skill package for producing correct AWS architecture diagrams in Draw.io. The canonical source combines reusable Draw.io mechanics with AWS-specific architecture semantics, AWS4 icon rules, boundaries, patterns, layout, and evidence.
+Portable Agent/Skill package for producing correct Google Cloud architecture diagrams in Draw.io. The canonical source combines reusable Draw.io mechanics with Google Cloud-specific architecture semantics, the rules for draw.io's current Google Cloud icon library (`gcp3`), boundaries, patterns, layout, and evidence.
+
+The designer draws and checks diagrams. It does not choose the architecture: service selection, sizing, security design and cost belong to the architect or to the user's approved design. It is a separate product from the Google Cloud Architect pack (`google-cloud-architect-pack`) and does not need it at runtime; the two can be installed together.
 
 ## Primary downloads
 
-- `dist/aws-expert-designer-pack.zip` — complete source, examples, templates, tests, and archives.
-- `dist/aws-expert-designer-canonical.zip` — APM-friendly canonical Agent and Skills.
-- `dist/aws-expert-designer-prompt.zip` — reusable pack-authoring prompt.
-- `dist/aws-expert-designer-validation.zip` — uppercase `VALIDATION_REPORT.md`.
+- `dist/google-cloud-expert-designer-full-pack.zip` — complete source, examples, templates and tests.
+- `dist/google-cloud-expert-designer-canonical.zip` — APM-friendly canonical Agent and Skills.
+- `dist/google-cloud-expert-designer-prompt.zip` — reusable pack-authoring prompt.
+- `dist/google-cloud-expert-designer-validation.zip` — `VALIDATION_REPORT.md`, compatibility metadata, tests and templates.
 
-The generated distribution also includes vendor packages generated at build time and one validated `skill.zip` archive for every Skill, collected in `aws-expert-designer-skills.zip`.
+The generated distribution also includes vendor packages generated at build time and one `skill.zip` archive for every Skill, collected in `google-cloud-expert-designer-skills.zip`. `dist/` is produced by the build and is not committed.
 
 ## Workflows
 
-Invoke the `aws-expert-designer` agent directly, or start from one of the eight workflow prompts in `.apm/prompts/`. Copilot installs them as prompt files and Claude Code installs them as commands. Every workflow ends with the completion report defined by the always-on `aws-expert-designer-contract` instruction.
+Invoke the `google-cloud-expert-designer` agent directly, or start from one of the eight workflow prompts in `.apm/prompts/`. Copilot installs them as prompt files and Claude Code installs them as commands. Every workflow ends with the completion report defined by the always-on `google-cloud-expert-designer-contract` instruction.
 
 | Prompt | Use it to |
 |---|---|
-| `design-aws-diagram` | design a new diagram from written requirements |
-| `diagram-from-infrastructure-code` | derive a diagram from CloudFormation, CDK or Terraform, labeling observed versus inferred |
-| `model-aws-architecture-pattern` | draw a VPC, serverless, container, data, hybrid, CI/CD or multi-Region pattern honestly |
-| `update-aws-diagram` | change named parts of an existing diagram under an approved change manifest, without regenerating the rest |
-| `review-aws-diagram` | review an existing diagram read-only, with located findings |
-| `repair-aws-drawio-xml` | repair named structural defects, cell by cell, under an approved change manifest |
-| `reflow-aws-diagram-layout` | fix spacing, routing and readability of the cells an approved change manifest names |
-| `export-drawio-diagram` | export PNG, SVG, PDF or JPG through Draw.io Desktop and review the render |
+| `design-google-cloud-diagram` | design a new diagram from written requirements |
+| `derive-google-cloud-diagram-from-infrastructure` | derive a diagram from Terraform, Kubernetes manifests or deployment configuration, labeling observed versus inferred |
+| `model-google-cloud-architecture-pattern` | draw a VPC or Shared VPC, serverless, GKE, event-driven, data, hybrid, CI/CD or multi-region pattern honestly |
+| `update-google-cloud-diagram` | change named parts of an existing diagram under an approved change manifest, without regenerating the rest |
+| `review-google-cloud-diagram` | review an existing diagram read-only, with located findings |
+| `repair-google-cloud-drawio-xml` | repair named structural defects, cell by cell, under an approved change manifest |
+| `reflow-google-cloud-diagram-layout` | fix spacing, routing and readability of the cells an approved change manifest names |
+| `export-google-cloud-diagram` | export PNG, SVG, PDF or JPG through Draw.io Desktop and review the render |
 
 `docs/PROMPT_INVENTORY.md` maps each prompt to its skills, outputs and worked example.
 
+Every task is one of seven operations: CREATE, UPDATE, REPAIR, REFLOW, REVIEW, EXPORT or REBUILD. A task on an existing diagram is an UPDATE unless the user names another operation. No prompt performs a REBUILD: it needs the user's explicit authorization for that diagram.
+
 ## Skills
 
-Ten skills ship in `.apm/skills/`. Five are this pack's AWS skills and five are the shared, provider-neutral Draw.io foundation that ships byte-identical in every diagram pack.
+Ten skills ship in `.apm/skills/`. Five are this pack's Google Cloud skills and five are the shared, provider-neutral Draw.io foundation that ships byte-identical in every diagram pack.
 
 | Skill | Kind | Owns |
 |---|---|---|
-| `aws-architecture-design` | AWS | the architecture model and its evidence labels |
-| `aws-architecture-patterns` | AWS | honest modelling of recognizable AWS patterns |
-| `aws-icons-and-visual-language` | AWS | the house style on top of draw.io's AWS library icons and group styles |
-| `aws-layout-and-composition` | AWS | spacing, hierarchy and routing, and the AWS values of each layout mode |
-| `aws-xml-authoring` | AWS | the AWS invariants of the cells written: containment, icon forms, edges |
+| `google-cloud-architecture-design` | Google Cloud | the diagram model, its scope facts and its evidence labels |
+| `google-cloud-architecture-patterns` | Google Cloud | honest modelling of recognizable Google Cloud patterns |
+| `google-cloud-icons-and-visual-language` | Google Cloud | the house style on top of draw.io's current Google Cloud icons, and the house boundary styles |
+| `google-cloud-layout-and-composition` | Google Cloud | spacing, hierarchy and routing, and the Google Cloud values of each layout mode |
+| `google-cloud-xml-authoring` | Google Cloud | the Google Cloud invariants of the cells written: containment, icon styles, edges |
 | `drawio-core-generation` | shared | the operation (CREATE, UPDATE, REPAIR, REFLOW, REVIEW, EXPORT, REBUILD) and the change manifest rule |
 | `drawio-xml-authoring` | shared | file structure, stable cell IDs and the targeted editor `scripts/edit_drawio.py`, which changes the named cells of an existing diagram and leaves every other byte alone |
 | `drawio-visual-quality-and-preservation` | shared | the COMPACT, STANDARD and DETAILED layout modes, the static visual check `scripts/check_visual.py`, targeted visual corrections and the communication matrix |
 | `diagram-validation-and-evidence` | shared | `check_drawio.py`, the icon catalog, and `diff_drawio.py` with the change manifest |
 | `drawio-render-export-and-review` | shared | export through Draw.io Desktop and review of the render |
 
+## What the designer keeps true
+
+- **Scope.** Ownership nests organization > folder > project. A project is an ownership, billing and IAM scope, not a network. A VPC network is global: its frame sits in its project and is never drawn inside a region. A subnet is regional: its frame sits in a region frame of its VPC network and is never drawn inside a zone. A zone belongs to one region and holds zonal resources only.
+- **Shared VPC.** The host project owns the network. Each service project's resources stay in that service project's frame and are joined to the host project's subnets by labelled edges.
+- **Where regional and global resources go.** Cloud NAT and Cloud Router are regional and sit in the region frame, not in a subnet or a zone. A global external Application Load Balancer sits at project level, outside every region frame. Cloud SQL reached through private services access runs in a Google-managed network and is drawn in a location-only region frame, outside the VPC network.
+- **Icons.** Every icon style is copied whole from draw.io's current Google Cloud library, "Google Cloud Platform" `gcp3` (`shape=mxgraph.gcp3.<name>`): 19 core product icons with `fillColor=#4285f4` and 26 category icons with `fillColor=#9aa0a6`. A product without a core icon uses its category's icon, and the label names the product. `mxgraph.gcp2.*`, `mxgraph.gcp.*` and the embedded "GCP Icons" images are legacy. Gemini has no official icon and is drawn as a labelled neutral shape. Icons keep the palette's proportions with the longer side 48 px; they are not forced to 48x48.
+- **Boundaries.** The `gcp3` library has no boundary shapes, so every boundary is a plain labelled container in the house styles of the visual rules reference in `google-cloud-icons-and-visual-language`.
+- **Layout modes.** COMPACT, STANDARD or DETAILED is chosen before a new diagram is drawn; STANDARD is the default. An existing diagram keeps its mode.
+- **Existing diagrams.** UPDATE, REPAIR and REFLOW need a change manifest approved before the first write. The semantic diff classifies every difference as AUTHORIZED, DEPENDENT or UNEXPECTED, and one UNEXPECTED change fails the task.
+- **No invented facts.** A protocol, a port, an encryption setting or a direction is written only when the requirement, the infrastructure code or the user states it. Otherwise the communication matrix says `not stated`.
+
+Google's icon page, https://cloud.google.com/icons, is the authority for which icons are current. The draw.io library is a copy of it maintained by the draw.io project, not by Google.
+
 ## Examples and templates
 
-`examples/` holds seven synthetic walkthroughs. `incremental-update-workflow.md` shows an UPDATE with its change manifest and semantic diff, made by hand and again with the targeted editor, followed by the visual check and the communication matrix. Each one ends with a completion report in the contract's format. `cdk-source-blocked-workflow.md` shows a blocked, unverified outcome.
+`examples/` holds seven synthetic walkthroughs. `incremental-update-workflow.md` shows an UPDATE with its change manifest, the targeted editor and the semantic diff, followed by the visual check and the communication matrix. Each one ends with a completion report in the contract's format. `source-blocked-workflow.md` shows a blocked, unverified outcome: a derivation that needs Terraform remote state and credentials nobody authorized.
 
 `templates/` holds the documents the workflows produce:
 
@@ -56,7 +73,7 @@ Ten skills ship in `.apm/skills/`. Five are this pack's AWS skills and five are 
 - review findings
 - export and render record
 - completion report
-- `aws-diagram-skeleton.drawio`, a starting file built from draw.io's AWS library styles: account, Region, VPC, two Availability Zones with public and private subnets, sample icons, Amazon S3 in the Region outside the VPC reached through an S3 gateway endpoint, an auxiliary-services frame and a legend
+- `google-cloud-diagram-skeleton.drawio`, a starting file built from draw.io's Google Cloud library styles and the house boundary styles: an organization and one project, a global VPC network with one region, one regional subnet and two zones with Compute Engine instances, a global external Application Load Balancer at project level, a regional Cloud NAT gateway, Cloud SQL in a location-only region frame reached through private services access, an auxiliary-services frame, a step badge and a legend
 
 Templates and examples are reference material for people. They are not installed with the agent.
 
@@ -65,20 +82,20 @@ Templates and examples are reference material for people. They are not installed
 From the pack repository root, which holds the shared tooling:
 
 ```text
-python tooling/skill_coverage.py aws-expert-designer-pack
-python tooling/validate_pack.py aws-expert-designer-pack --install-check
-python tooling/build_pack.py aws-expert-designer-pack
+python tooling/skill_coverage.py google-cloud-expert-designer-pack
+python tooling/validate_pack.py google-cloud-expert-designer-pack --install-check
+python tooling/build_pack.py google-cloud-expert-designer-pack
 ```
 
-The validator writes `VALIDATION_REPORT.md` unless it is given `--no-report`. It also runs the pack's tests: `tests/test_incremental_edit.py` and `tests/test_targeted_edit.py`, which run this pack's own `diff_drawio.py`, `edit_drawio.py` and `check_visual.py` on temporary copies of the skeleton and the fixture, and `tests/test_drawio_assets.py`, which checks the skeleton and the test fixture with the shared checker in strict mode and fails on hand-typed boundary styles, stripped icon styles, children under a `container=0` frame, unlabelled edges, or an AWS icon outside every Region frame other than an external actor.
+The validator writes `VALIDATION_REPORT.md` unless it is given `--no-report`. It also runs the pack's tests in `tests/`: `test_drawio_assets.py` for the skeleton and the test fixture, `test_incremental_edit.py` and `test_targeted_edit.py` for this pack's own copies of `diff_drawio.py`, `edit_drawio.py` and `check_visual.py`, and `test_operation_routing.py` for the routing text. `--install-check` needs the APM command line.
 
 To check a single diagram, run the checker that ships with the shared `diagram-validation-and-evidence` skill:
 
 ```text
-python aws-expert-designer-pack/.apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py --strict <file.drawio>
+python google-cloud-expert-designer-pack/.apm/skills/diagram-validation-and-evidence/scripts/check_drawio.py --strict <file.drawio>
 ```
 
-It checks the XML structure, IDs, parents and edges, and matches every AWS, Azure and Google Cloud icon against draw.io's catalog; `--strict` fails legacy and retired icons as well as unknown ones. For icon proportions, spacing, fonts, routes, the layout mode and the communication matrix, run `check_visual.py` from the `drawio-visual-quality-and-preservation` skill the same way; it reads the file and never writes it. The build is deterministic and does not call AWS, Draw.io, or modify external systems. Static validation does not prove visual legibility in a renderer, live account topology, IAM effectiveness, cost behavior, or production safety.
+It checks the XML structure, IDs, parents and edges, and matches every AWS, Azure and Google Cloud icon against draw.io's catalog; `--strict` fails legacy and retired icons as well as unknown ones. `check_drawio.py --find "<product>"` prints the library style to copy. For icon proportions, spacing, fonts, routes, the layout mode and the communication matrix, run `check_visual.py` from the `drawio-visual-quality-and-preservation` skill the same way; it reads the file and never writes it. The build is deterministic and does not call Google Cloud, Draw.io, or modify external systems. Static validation does not prove visual legibility in a renderer, the topology of a live organization or project, IAM effectiveness, cost behavior, or production safety.
 
 ## Rendering prerequisite
 
@@ -86,4 +103,4 @@ For true PNG/SVG/PDF render checks, install Draw.io Desktop: the installer, or t
 
 ## Design boundary
 
-The supplied AWS files are reference material. Duplicate exports are consolidated. The current public Draw.io skill is reused as the generic foundation; the canonical pack adds AWS-specific architecture semantics, AWS4 icon rules, layout invariants, and evidence contracts instead of copying a large generic prompt into every Skill.
+This pack had no user-supplied source files. Its structure was adapted from this repository's AWS and Azure Expert Designer packs, and its Google Cloud facts come from the sources listed in `docs/SOURCE_TRACEABILITY.md`. The current public Draw.io skill is reused as the generic foundation through the five shared skills; the canonical pack adds Google Cloud architecture semantics, `gcp3` icon rules, house boundary styles, layout invariants and evidence contracts instead of copying a large generic prompt into every Skill. Other providers in the same diagram are drawn by the shared skills: AWS and Azure components use their own provider's current icons, and only custom applications, teams and third-party or on-premises systems get labelled neutral shapes.

@@ -79,13 +79,13 @@
         <mxCell id="subnet_app" value="Subnet: name (regional, CIDR)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#E6F4EA;strokeColor=#188038;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#137333;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="region_primary">
           <mxGeometry x="20" y="40" width="300" height="420" as="geometry" />
         </mxCell>
-        <mxCell id="zone_a" value="Zone a" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#9AA0A6;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#5F6368;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="subnet_app">
+        <mxCell id="zone_a" value="Zone: name-a" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#9AA0A6;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#5F6368;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="subnet_app">
           <mxGeometry x="20" y="40" width="260" height="170" as="geometry" />
         </mxCell>
         <mxCell id="vm_a" value="Compute Engine instance a" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.computeengine;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="zone_a">
           <mxGeometry x="110" y="60" width="48" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="zone_b" value="Zone b" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#9AA0A6;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#5F6368;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="subnet_app">
+        <mxCell id="zone_b" value="Zone: name-b" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#FFFFFF;strokeColor=#9AA0A6;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#5F6368;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="subnet_app">
           <mxGeometry x="20" y="230" width="260" height="170" as="geometry" />
         </mxCell>
         <mxCell id="vm_b" value="Compute Engine instance b" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.computeengine;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="zone_b">

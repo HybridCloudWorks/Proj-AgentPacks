@@ -2,7 +2,7 @@
 
 ## Where styles come from
 
-draw.io's current Google Cloud library ("Google Cloud Platform <current year>", library ID `gcp3`) is the source of every Google Cloud icon style. `drawio-core-generation` and its provider reference decide which library is current and how boundaries nest, and the `diagram-validation-and-evidence` catalog lists every current name. Copy each icon style from the library: the editor's shape search, or `check_drawio.py --find "<product>"`. Never retype an icon style from memory or from this file.
+draw.io's current Google Cloud library ("Google Cloud Platform <current year>", library ID `gcp3`) is the source of every Google Cloud icon style. `drawio-core-generation` and its provider reference decide which library is current and how boundaries nest, and the `diagram-validation-and-evidence` catalog lists every current name. Copy each icon style from the library: the editor's shape search, or `check_drawio.py --find "<product or category>"`. Never retype an icon style from memory or from this file.
 
 Copy the full palette style: `shape=mxgraph.gcp3.<name>`, the `fillColor` (`#4285f4` for a core product, `#9aa0a6` for a category), `verticalLabelPosition=bottom;verticalAlign=top`, `aspect=fixed` and the rest. Change only the house typography (`fontFamily`, `fontSize`, `fontStyle`) and the geometry, keeping the palette's width-to-height ratio. Never recolour an icon.
 

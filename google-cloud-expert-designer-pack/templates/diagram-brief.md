@@ -1,23 +1,25 @@
 # Diagram brief
 
-Fill this in before drawing. It records what the AWS Expert Designer agent settles first: purpose, audience, scope, source of truth, expected fidelity, output format and task type. It also records the answers to the few questions that change the architecture or the visual scope. A question nobody answered becomes a recorded assumption, never a silent default.
+Fill this in before drawing. It records what the Google Cloud Expert Designer agent settles first: operation, purpose, audience, scope, source of truth, expected fidelity, layout mode and output format. It also records the answers to the few questions that change the architecture or the visual scope. A question nobody answered becomes a recorded assumption, never a silent default.
 
 ## Task
 
-- Task type: design from requirements / reconstruction from source / pattern model / review / repair / layout reflow / export
+- Operation: CREATE / UPDATE / REPAIR / REFLOW / REVIEW / EXPORT / REBUILD
+- Task type: design from requirements / reconstruction from source / pattern model / update / review / repair / layout reflow / export
 - Requested by and date:
-- Existing diagram affected (path), and whether changing it is approved:
+- Existing diagram affected (path), and whether a change manifest for it is approved:
 
 ## Purpose and audience
 
 - Decision or conversation the diagram supports:
-- Audience, and how familiar they are with AWS:
+- Audience, and how familiar they are with Google Cloud:
 - Consumption size: slide / document page / screen / print
 
 ## Scope
 
-- Organization, OUs and accounts shown:
-- Partition, Regions and Availability Zones:
+- Organization, folders and projects shown:
+- Shared VPC host and service projects, if any:
+- Regions and zones:
 - Environments:
 - Layers requested: core flow / security / reliability / observability / governance
 - Explicitly out of scope:
@@ -26,13 +28,14 @@ Fill this in before drawing. It records what the AWS Expert Designer agent settl
 
 | Source | Path or reference | Format | Standing |
 |---|---|---|---|
-|  |  | CloudFormation / CDK / Terraform / application code / requirement text / existing diagram | authoritative / reference / unknown |
+|  |  | Terraform / other infrastructure code / application code / requirement text / existing diagram | authoritative / reference / unknown |
 
-Steps that would need AWS credentials, such as an uncached CDK context lookup, a Terraform plan against remote state or a live account snapshot, and their approval state:
+Steps that would need Google Cloud credentials, such as a Terraform plan against remote state, a `gcloud` command or a Cloud Asset Inventory export, and their approval state:
 
 ## Fidelity and output
 
 - Fidelity: conceptual / logical / network-level / source-exact
+- Layout mode: COMPACT / STANDARD / DETAILED, and whether the user chose it or `check_visual.py --select-mode` did
 - Output `.drawio` path:
 - Exports, only if required: format, pages, scale, background, output folder
 - Generation path: native XML / Mermaid, then normalize / structured data with autolayout, then normalize / importer, then normalize
@@ -40,7 +43,7 @@ Steps that would need AWS credentials, such as an uncached CDK context lookup, a
 
 ## Questions that change the design
 
-Ask only what changes the architecture or the visual scope: workload flow, account and Region model, data sensitivity, availability target, traffic pattern, connectivity, identity, scale and required output.
+Ask only what changes the architecture or the visual scope: workload flow, project and region model, data sensitivity, availability target, traffic pattern, connectivity, identity, scale and required output.
 
 | Question | Answer | Assumption recorded if unanswered |
 |---|---|---|
@@ -50,7 +53,8 @@ Ask only what changes the architecture or the visual scope: workload flow, accou
 
 | Action | Needed for this task? | Granted by, and scope |
 |---|---|---|
-| Change or delete an existing diagram |  |  |
+| Change an existing diagram (an approved change manifest) |  |  |
+| Rebuild or delete an existing diagram |  |  |
 | Overwrite a source file |  |  |
-| Use live AWS or CLI snapshots that require credentials |  |  |
+| Use live Google Cloud, `gcloud` or Terraform state reads that require credentials |  |  |
 | Publish externally |  |  |

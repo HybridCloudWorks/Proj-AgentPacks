@@ -8,11 +8,11 @@ This folder holds the one canonical copy of each shared primitive, laid out like
 
 | Primitive | What it covers | Shipped by |
 |---|---|---|
-| skill `drawio-core-generation` | Creating and editing Draw.io diagrams for one provider or several together: generation path, each provider's current icon library, and boundary nesting rules | the AWS, Azure and Google Cloud architect packs, and the AWS and Azure designer packs |
-| skill `diagram-validation-and-evidence` | Structural, icon-currency, boundary and evidence checks, with `scripts/check_drawio.py` and its generated draw.io icon catalog, and `scripts/diff_drawio.py`, the semantic diff of an edited diagram against its original and an approved change manifest | same five packs |
-| skill `drawio-render-export-and-review` | Draw.io Desktop export options and rendered review, including how each provider's icons fail visibly | same five packs |
-| skill `drawio-xml-authoring` | Provider-neutral Draw.io XML: file structure, stable IDs, and `scripts/edit_drawio.py`, the targeted editor that changes one cell under an approved change manifest and leaves every other byte alone | same five packs |
-| skill `drawio-visual-quality-and-preservation` | The COMPACT, STANDARD and DETAILED layout modes, static visual checks and the communication matrix in `scripts/check_visual.py`, and how a visual finding is corrected without redrawing | same five packs |
+| skill `drawio-core-generation` | Creating and editing Draw.io diagrams for one provider or several together: generation path, each provider's current icon library, and boundary nesting rules | the AWS, Azure and Google Cloud architect packs, and the AWS, Azure and Google Cloud designer packs |
+| skill `diagram-validation-and-evidence` | Structural, icon-currency, boundary and evidence checks, with `scripts/check_drawio.py` and its generated draw.io icon catalog, and `scripts/diff_drawio.py`, the semantic diff of an edited diagram against its original and an approved change manifest | same six packs |
+| skill `drawio-render-export-and-review` | Draw.io Desktop export options and rendered review, including how each provider's icons fail visibly | same six packs |
+| skill `drawio-xml-authoring` | Provider-neutral Draw.io XML: file structure, stable IDs, and `scripts/edit_drawio.py`, the targeted editor that changes one cell under an approved change manifest and leaves every other byte alone | same six packs |
+| skill `drawio-visual-quality-and-preservation` | The COMPACT, STANDARD and DETAILED layout modes, static visual checks and the communication matrix in `scripts/check_visual.py`, and how a visual finding is corrected without redrawing | same six packs |
 
 Cloud providers mostly share concepts, so these skills hold one workflow and a reference per provider.
 
