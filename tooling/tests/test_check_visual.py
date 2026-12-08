@@ -917,6 +917,29 @@ class UnrelatedNumbers(Case):
             with self.subTest(label=label):
                 self.assertEqual(ports, check_visual.flow_of(label)[1])
 
+    def test_a_version_or_status_beside_a_port_is_dropped_and_the_port_kept(self) -> None:
+        for label, ports in (("HTTP 2, 3, 80", ["80"]), ("SSH 2, 22", ["22"]), ("MQTT 5, 1883", ["1883"]), ("SMB 2-3, 445", ["445"]),
+                             ("HTTPS 2, 443", ["443"]), ("HTTP 404, 80", ["80"]), ("HTTP 499", []), ("HTTP 520", []), ("HTTP 444", []),
+                             ("HTTP 100-599", []), ("HTTPS 443", ["443"]), ("HTTP 8080", ["8080"]), ("HTTP 80", ["80"])):
+            with self.subTest(label=label):
+                self.assertEqual(ports, check_visual.flow_of(label)[1])
+
+    def test_what_follows_the_next_protocol_or_the_word_port_must_end_its_phrase_too(self) -> None:
+        for label in ("TCP 3 ports 80 open", "TCP 3 port 80 or 81", "TCP 2 on port 2 hosts", "TCP 7 ports 10,500 pkts",
+                      "TCP 7 via port 5x", "TCP 3 and UDP 2 and DNS 4 flows", "TCP 3 TCP 4 TCP 5 flows", "TCP 3 and UDP 2 TCP flows",
+                      "TCP 3 and UDP 2 via", "TCP 3 (TLS) sessions"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+
+    def test_a_long_list_followed_by_a_word_is_read_in_linear_time(self) -> None:
+        import time
+        started = time.perf_counter()
+        for label in ("TCP 1" + ", 2" * 200 + " x", "port 1" + ", 2" * 200 + " x",
+                      "TCP " + ", ".join(str(8000 + n) for n in range(300)) + " open"):
+            self.assertEqual([], check_visual.flow_of(label)[1])
+        self.assertEqual(["1"], check_visual.flow_of("TCP 1," + " " * 100_000 + "x")[1])
+        self.assertLess(time.perf_counter() - started, 5)
+
     def test_a_number_in_one_label_cell_is_not_joined_to_a_protocol_in_another(self) -> None:
         self.assertEqual((["TCP"], []), check_visual.flow_of(["TCP", "1"]))
         self.assertEqual((["HTTPS", "TCP"], ["443"]), check_visual.flow_of(["HTTPS 443", "TCP", "2"]))

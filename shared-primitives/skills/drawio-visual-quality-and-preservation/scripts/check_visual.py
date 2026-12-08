@@ -103,7 +103,7 @@ PROTOCOL = re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?![A-Za-z0-9])", re.IG
 _PORT = r"\d{1,5}(?:\s*-\s*\d{1,5})?"
 # "10,500" is one number with a thousands separator, not two ports: a comma with exactly three digits straight after it,
 # the last of them 0, does not continue a list. "80,443" is still a list; "80,110" is read as "not stated".
-_LIST = _PORT + r"(?:\s*,(?!\d\d0(?!\d))\s*:?\s*" + _PORT + r")*"
+_LIST = _PORT + r"(?:\s*,(?!\d\d0(?!\d))\s*(?::\s*)?" + _PORT + r")*"
 # After a protocol name or the word port, a number is a port only when it ends its phrase. What may follow it is listed
 # here, and nothing else may: the end of the label; a closing bracket, a comma, a semicolon or a full stop that ends the
 # phrase; "/tcp" or "/udp"; a protocol name in brackets ("TCP/5432 (TLS)"); or, after a space and at most one joining
@@ -114,11 +114,12 @@ _LIST = _PORT + r"(?:\s*,(?!\d\d0(?!\d))\s*:?\s*" + _PORT + r")*"
 # label ("1. TCP 2. UDP" numbers its steps). The protocol name or the word port that follows must itself end its phrase
 # or state a number that does ("TCP 3 and UDP 2 flows", "TCP 3 ports" state nothing).
 _JOINING = r"to|and|via|over|from|on|in|for|with"
-_STOP = r"(?:\s*(?:$|[,;](?!\s*:?\s*\d)|\.(?=\s*$)))"
-_NEXT = (r"(?:" + _STOP + r"|\s*[)\]]|(?:\s*[:(]\s*|/\s*|\s+)" + _LIST + r"(?=" + _STOP + r"|\s*[)\]/]"
-         r"|\s+(?:" + _JOINING + "|" + _NAMES + r")(?![\w])))")
-_END = (r"(?=" + _STOP + r"|\s*[)\]]" + _STOP + r"|\s*/\s*(?:tcp|udp)(?![\w])|\s*\(\s*(?:" + _NAMES + r")\s*\)"
-        r"|\s+(?:(?:" + _JOINING + r")\s+)?(?:(?:" + _NAMES + r")(?![\w])" + _NEXT + r"|ports?(?:\s*:)?\s*\d))")
+_STOP = r"(?:\s*(?:$|[,;](?!\s*(?::\s*)?\d)|\.(?=\s*$)))"
+_CLOSED = r"(?:" + _STOP + r"|\s*[)\]]" + _STOP + r"|\s*/\s*(?:tcp|udp)(?![\w]))"
+_NEXT = r"(?:" + _STOP + r"|\s*[)\]]" + _STOP + r"|(?:\s*[:(]\s*|/\s*|\s+)" + _LIST + r"(?=" + _CLOSED + "))"
+_END = (r"(?=" + _CLOSED + r"|\s*\(\s*(?:" + _NAMES + r")\s*\)" + _STOP
+        + r"|\s+(?:(?:" + _JOINING + r")\s+)?(?:(?:" + _NAMES + r")(?![\w])" + _NEXT
+        + r"|ports?(?:\s*:)?\s*" + _LIST + r"(?=" + _CLOSED + ")))")
 _ATTACHED = r"(?![\w%:]|\.\d|\s*[,-]\s*\d)"  # after host:port, where the form itself says it is a port
 PORT_PATTERNS = (
     ("protocol", re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?:\s*[:(]\s*|/\s*|\s+)(" + _LIST + ")" + _END, re.IGNORECASE)),
@@ -135,9 +136,8 @@ VERSIONED = ("http", "https", "quic", "tls", "mtls", "smb", "nfs", "snmp", "imap
 PROTOCOL_VERSIONS = (1, 2, 3, 4, 5)
 PORTLESS = ("icmp", "bgp")  # a number after these is a type or an AS number
 SQL_YEARS = range(1990, 2050)  # "SQL 2019", "SQL 2019-2022": product versions
-# The registered HTTP status codes. 443 is not one, so "HTTPS 443" stays a port.
-HTTP_STATUS = (*range(100, 104), *range(200, 209), 226, *range(300, 309), *range(400, 419), *range(421, 427), 428, 429, 431, 451,
-               *range(500, 509), 510, 511)
+# After HTTP or HTTPS a number from 100 to 599 is a status code, registered or not ("HTTP 499"), except 443.
+HTTP_STATUS = tuple(n for n in range(100, 600) if n != 443)
 NUMBER = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")  # what draw.io reads as a number, not what Python does
 
 
@@ -360,17 +360,12 @@ def _all_in(ports: list[str], allowed) -> bool:
     return bool(ports) and all(int(n) in allowed for port in ports for n in port.split("-"))
 
 
-def _status_class(port: str) -> bool:
-    ends = [int(n) for n in port.split("-")]
-    return len(ends) == 2 and ends[0] % 100 == 0 and ends[1] == ends[0] + 99 and 100 <= ends[0] <= 500
-
-
 def flow_of(label: str | list[str]) -> tuple[list[str], list[str]]:
     """(protocols, ports) written in a label, in the order written. Nothing is derived from anything else. A label
     given as several texts (an edge's own text and its label cells) or written on several lines is read one text and
     one line at a time, so a number never joins a protocol name it was not written beside."""
     texts = [label] if isinstance(label, str) else list(label)
-    lines = [line for text in texts for line in re.split(r"[\r\n]+", text)]
+    lines = [line for text in texts for line in re.split(r"[\r\n\x0b\x0c\x85\u2028\u2029]+", text)]
     protocols: list[str] = []
     found: list[tuple[int, int, int, str]] = []
     for number, line in enumerate(lines):
@@ -386,12 +381,12 @@ def flow_of(label: str | list[str]) -> tuple[list[str], list[str]]:
                     before = line[:match.start(2)]
                     if before.count("(") + before.count("[") <= before.count(")") + before.count("]"):
                         continue  # "a) TCP 1) UDP 2)": the bracket closes nothing, it numbers a step
-                if name in VERSIONED and _all_in(ports, PROTOCOL_VERSIONS):
-                    continue  # "HTTP/2", "SMB 2, 3", "NFS 3-4": protocol versions, not ports
                 if name in PORTLESS:
                     continue
-                if name in ("http", "https") and ports and all(_status_class(p) or _all_in([p], HTTP_STATUS) for p in ports):
-                    continue  # "HTTP 404", "HTTP 200, 404", "HTTP 500-599": status codes
+                if name in VERSIONED:  # "HTTP/2", "SMB 2, 3", "NFS 3-4", "SSH 2, 22": a version is dropped, a port is kept
+                    ports = [p for p in ports if not _all_in([p], PROTOCOL_VERSIONS)]
+                if name in ("http", "https"):  # "HTTP 404", "HTTP 200, 404", "HTTP 500-599", "HTTP 404, 80": status codes
+                    ports = [p for p in ports if not _all_in([p], HTTP_STATUS)]
                 if name == "sql":
                     ports = [p for p in ports if not _all_in([p], SQL_YEARS)]  # "SQL 2019, 1433": a product year, then a port
                 found += [(number, match.start(2), place, port) for place, port in enumerate(ports)]

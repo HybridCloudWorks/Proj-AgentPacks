@@ -56,13 +56,13 @@
       }
     },
     "drawio-visual-quality-and-preservation": {
-      "digest": "2795dc06edf8130b487aaf96868f864e73aaa653aa15f5d5c8079fd0987f0f5c",
+      "digest": "57fc4d811b9e47fc24640b950e7376374f67708ba15a32b00ad15b0fbe25cdb1",
       "files": {
         "SKILL.md": "16e7781b70449663950cd0d71a4e588c6a382612e65d5eb8cb010b2d3c76d30f",
-        "references/communication-matrix.md": "b66a4b91854cb5e1af8fcf05df0f02761e9d471e91f4670d8a1dacf486da0012",
+        "references/communication-matrix.md": "4df96df85ce564c505791c694d3228d920d99d750715bc98d8facff1c1f6236e",
         "references/layout-modes.md": "ebbfc2638983eaeaa5bfb3608d64ff4b6d9a7242308702f5f4d7bf583946977d",
         "references/visual-corrections.md": "8570dcf2d0a1bee975d68bc92821c2bd41c86483e3287d061b35017e521fedac",
-        "scripts/check_visual.py": "49d45e1af0663868e6aea1a78c916f2011f229c918a16dc6e03ba713d288b205"
+        "scripts/check_visual.py": "944f84a3c284e7601e309fb29776c3895301c1a3568147d938bb6baca01b0d0c"
       }
     },
     "drawio-xml-authoring": {
