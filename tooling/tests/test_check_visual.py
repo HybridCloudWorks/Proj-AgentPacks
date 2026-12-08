@@ -1,4 +1,4 @@
-"""Tests for check_visual.py, the read-only static visual-quality checker of the shared
+"""Tests for check_visual.py, the read-only static visual-quality checker of each pack's own
 drawio-visual-quality-and-preservation skill.
 
 Each test builds a small diagram in a temporary folder and checks which findings it raises, which layout mode is
@@ -13,6 +13,7 @@ import base64
 import importlib.util
 import json
 import shutil
+import os
 import subprocess
 import sys
 import tempfile
@@ -23,9 +24,20 @@ from urllib.parse import quote
 from xml.sax.saxutils import quoteattr
 
 REPO = Path(__file__).resolve().parents[2]
-SKILLS = REPO / "shared-primitives" / "skills"
-SCRIPT = SKILLS / "drawio-visual-quality-and-preservation" / "scripts" / "check_visual.py"
-CHECKER_DIR = SKILLS / "diagram-validation-and-evidence" / "scripts"
+# Each pack owns its copy of the diagram skills; there is no central copy. The suite runs against one pack's copy,
+# named by DIAGRAM_SKILLS_PACK. test_tooling.py reruns it for every pack whose copy differs from the default.
+PACK = os.environ.get("DIAGRAM_SKILLS_PACK", "aws-expert-designer-pack")
+SKILLS = REPO / PACK / ".apm" / "skills"
+
+
+def _skill(name: str) -> Path:
+    """This pack's folder for a diagram skill: the usual name, or the one renamed folder that ends with it."""
+    renamed = sorted(path for path in SKILLS.glob(f"*-{name}") if path.is_dir())
+    return renamed[0] if len(renamed) == 1 and not (SKILLS / name).is_dir() else SKILLS / name
+
+
+SCRIPT = _skill("drawio-visual-quality-and-preservation") / "scripts" / "check_visual.py"
+CHECKER_DIR = _skill("diagram-validation-and-evidence") / "scripts"
 _spec = importlib.util.spec_from_file_location("check_visual", SCRIPT)
 check_visual = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check_visual)

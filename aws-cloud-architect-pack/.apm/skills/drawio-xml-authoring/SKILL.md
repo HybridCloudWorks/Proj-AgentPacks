@@ -85,4 +85,4 @@ Never edit an existing diagram without an approved manifest. Never regenerate a 
 
 ## Connection to the pack
 
-This skill ships unchanged in the AWS, Azure and Google Cloud architect packs and the AWS and Azure designer packs. `drawio-core-generation` decides that a file may change and routes here for the change. A pack's provider XML skill, where it has one (`aws-xml-authoring`, `azure-xml-authoring`), adds the provider's own invariants to the cells this skill writes.
+This skill ships in the AWS, Azure and Google Cloud architect packs and in the AWS, Azure and Google Cloud designer packs. Each pack owns and maintains its own copy. `drawio-core-generation` decides that a file may change and routes here for the change. A pack's provider XML skill, where it has one (`aws-xml-authoring`, `azure-xml-authoring`, `google-cloud-xml-authoring`), adds the provider's own invariants to the cells this skill writes.

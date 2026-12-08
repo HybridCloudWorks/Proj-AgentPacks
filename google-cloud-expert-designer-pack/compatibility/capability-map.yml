@@ -1,0 +1,16 @@
+pack: google-cloud-expert-designer
+capabilities:
+  drawio_generation: drawio-core-generation
+  google_cloud_architecture_semantics: google-cloud-architecture-design
+  source_code_extraction: google-cloud-architecture-design
+  icon_and_visual_language: google-cloud-icons-and-visual-language
+  xml_authoring: google-cloud-xml-authoring
+  xml_structure_and_targeted_editing: drawio-xml-authoring
+  layout_and_routing: google-cloud-layout-and-composition
+  architecture_patterns: google-cloud-architecture-patterns
+  export_and_render_review: drawio-render-export-and-review
+  evidence_and_validation: diagram-validation-and-evidence
+  operation_lifecycle_and_incremental_editing: drawio-core-generation
+  change_manifest_and_semantic_diff: diagram-validation-and-evidence
+  layout_modes_and_visual_quality: drawio-visual-quality-and-preservation
+  communication_matrix: drawio-visual-quality-and-preservation

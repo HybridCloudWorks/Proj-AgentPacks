@@ -1,6 +1,6 @@
 # VALIDATION_REPORT
 
-Pack: azure-expert-designer 1.8.0
+Pack: azure-expert-designer 1.8.1
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS

@@ -1,0 +1,31 @@
+<mxfile host="drawio" compressed="false">
+  <!--
+    Stated-protocol fixture for the pack's tests. The source this fixture stands for states the protocol and the
+    port of its one flow: clients call the service over HTTPS on port 443. The edge label repeats that statement,
+    so the communication matrix reads HTTPS and 443 from the label. It is the pack's only diagram that names a
+    protocol or a port; the skeleton and the other fixtures state none and their matrices say "not stated".
+  -->
+  <diagram id="google-cloud-stated-protocol" name="Stated protocol">
+    <mxGraphModel dx="827" dy="583" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="583" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="project" value="Project: example" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#1A73E8;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#1A73E8;fontFamily=Helvetica;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="480" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="region" value="Region: example (location only)" style="rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;fillColor=#F8F9FA;strokeColor=#5F6368;dashed=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#3C4043;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="project">
+          <mxGeometry x="20" y="40" width="440" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="run" value="Cloud Run service" style="sketch=0;html=1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;align=center;fontSize=10;fontStyle=0;fontColor=#000000;aspect=fixed;pointerEvents=1;shape=mxgraph.gcp3.cloudrun;fillColor=#4285f4;fontFamily=Helvetica;" vertex="1" parent="region">
+          <mxGeometry x="310" y="80" width="48" height="47.75" as="geometry" />
+        </mxCell>
+        <mxCell id="client" value="Web clients (outside Google Cloud)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5F6368;fontColor=#202124;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="600" y="150" width="160" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_client_run" value="HTTPS 443" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Helvetica;fontSize=11;labelBackgroundColor=default;endArrow=block;endFill=1;" edge="1" parent="1" source="client" target="run">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

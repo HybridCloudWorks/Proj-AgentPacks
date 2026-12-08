@@ -60,8 +60,6 @@ jobs:
       - run: python tooling/ci_install_apm.py
       - run: python tooling/root_manifest.py --check
       - run: python -m unittest discover -s tooling/tests -v
-      - name: shared primitives are identical in every pack that ships them
-        run: python tooling/sync_shared.py --check
       - name: no install collisions (agents, skills, instructions, prompts)
         run: python tooling/check_collisions.py --github --strict
 

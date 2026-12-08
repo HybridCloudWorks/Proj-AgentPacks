@@ -177,3 +177,159 @@ Stated limits:
 - The rendered diagrams were the packs' skeleton templates with small edits. No diagram of a real workload at DETAILED, with ports stated on every flow, was rendered.
 - The pipeline on GitHub was not run. The tools were run on Python 3.14 only; the shared pipeline uses 3.12.
 - Open questions 3, 4, 5 and 6 are unchanged.
+
+## Google Cloud Expert Designer pack (2026-12-08)
+
+Added after the WP7 and WP8 work was merged, on its own branch, `pack/google-cloud-expert-designer`.
+
+- **A sixth consumer.** `google-cloud-expert-designer-pack` (1.0.0) is the Google Cloud counterpart of the AWS and Azure Expert Designer packs. It is listed in `shared-primitives/consumers.json` and `foundation.json` and receives complete copies of the five diagram skills through `tooling/sync_shared.py`, like the other five consumers. No shared skill changed, so the foundation stays at 1.3.0. The test that pins the consumer list in `tooling/tests/test_tooling.py` names six packs.
+- **Separate from the architect pack.** `google-cloud-architect-pack` was not changed. The designer does not use its skills or agents, and its skill and prompt names (`google-cloud-*`) do not collide with the architect's (`gcp-*`, `create-google-cloud-architecture-diagram`).
+- **Icons.** The approved mapping mechanism is the existing catalog: draw.io's current Google Cloud library, gcp3, 19 core product and 26 category icons. Google's icon page is the authority. A community draw.io library of the same icons was inspected as a cross-check and is recorded in the pack's `compatibility/vendor-sources.yml` as not official and not vendored.
+- **Proportions.** The gcp3 palette icons are not all square, and the visual check reports a non-square icon forced to 48 by 48 as stretched. The pack's house size is the palette size scaled to 48 px on the longer side.
+- **Boundaries.** gcp3 has no boundary shapes. The pack defines house styles for organization, folder, project, VPC network, region, subnet and zone, and nests the VPC network in its project, never in a region, and a subnet in a region, never in a zone.
+- **Not done.** No diagram of a real workload at DETAILED was rendered for this pack either; that acceptance test stays deferred.
+
+## Pack-owned Draw.io skills: the foundation is retired (2026-12-08)
+
+Decided by the repository owner on 2026-12-08, after the Google Cloud Expert Designer pack was added. This section replaces the ownership and versioning arrangement that the sections above, the [architecture decision records](DRAWIO_FOUNDATION_ADR.md) and the [foundation contract](DRAWIO_FOUNDATION_CONTRACT.md) describe. Those texts are kept as the record of how the skills were designed. What the skills do did not change.
+
+### Decision
+
+Each of the six cloud packs owns its copy of the five Draw.io skills. No central copy exists, nothing synchronizes the copies, and no foundation version exists.
+
+The reason is that each pack must stand on its own: installable, maintainable, testable, versioned and releasable without another pack or a central folder. Under the earlier arrangement a change to one skill had to be made in `shared-primitives/`, copied into every consumer by `tooling/sync_shared.py`, and released in all consumers together under a foundation version that no pack shipped.
+
+### What moved where
+
+- **The five skills.** `drawio-core-generation`, `drawio-xml-authoring`, `drawio-visual-quality-and-preservation`, `diagram-validation-and-evidence` and `drawio-render-export-and-review` are owned at `<pack>/.apm/skills/<skill>/` by `aws-cloud-architect-pack`, `aws-expert-designer-pack`, `azure-cloud-architect-pack`, `azure-expert-designer-pack`, `google-cloud-architect-pack` and `google-cloud-expert-designer-pack`. The packs already held complete copies, so no file was copied into a pack.
+- **The central copies.** The 21 files under `shared-primitives/skills/` that made up those five skills were removed. They remain in Git history; the last commit that holds them is `a79969a`.
+- **Each pack's own data.** Each pack owns its `icon_catalog.json` and `icon_preferences.json` (in `diagram-validation-and-evidence/scripts/`) and its `drawio-core-generation/references/providers.md`.
+- **Changing a skill.** A change is made in the pack's copy, tested by the pack and released with the pack's own version.
+
+### The 21 files
+
+The SHA-256 is of the committed blob at `a79969a`, where line endings are LF. A checkout with CRLF line endings gives a different checksum for the same file. The path is relative to the skill folder. Before the removal, each central file and its six pack copies were compared as Git objects at `a79969a`; every one of the 21 was identical in all six packs.
+
+| Skill | File | SHA-256 before removal | Identical pack copies |
+|---|---|---|---|
+| `drawio-core-generation` | `SKILL.md` | `1b28f872232f8c84c76438369f64aa668a966c9576d8debd9db41645826d1820` | 6 |
+| `drawio-core-generation` | `references/providers.md` | `8ffcf32e0966bb84a2ccd130121c5bd793eb15fe89b429ec18aa209cd7382ea7` | 6 |
+| `drawio-core-generation` | `references/upstream-routing.md` | `e519c40a26d774957e7038946aa55b27e3c8adb5e2295eea3493c828fb641aa1` | 6 |
+| `drawio-xml-authoring` | `SKILL.md` | `7eabfaefa5789d4d8a27ee68e3b31738bb8235c2a483e27dc2bb4c357e681bce` | 6 |
+| `drawio-xml-authoring` | `references/edit-operations.md` | `8f314f7f7ee26c013427883568f2e2f55f878607b35ba6a2e5c2643521f172de` | 6 |
+| `drawio-xml-authoring` | `references/xml-structure.md` | `d5fbe8d2a8d930930b266f8c823410115bab7cefd83143a5e5f11e29c5e3e63d` | 6 |
+| `drawio-xml-authoring` | `scripts/edit_drawio.py` | `3e06cadc3124f8bfa1d332723de12efbf6890ddd2cff1fd27f003304dd6311ad` | 6 |
+| `drawio-visual-quality-and-preservation` | `SKILL.md` | `16e7781b70449663950cd0d71a4e588c6a382612e65d5eb8cb010b2d3c76d30f` | 6 |
+| `drawio-visual-quality-and-preservation` | `references/communication-matrix.md` | `4df96df85ce564c505791c694d3228d920d99d750715bc98d8facff1c1f6236e` | 6 |
+| `drawio-visual-quality-and-preservation` | `references/layout-modes.md` | `ebbfc2638983eaeaa5bfb3608d64ff4b6d9a7242308702f5f4d7bf583946977d` | 6 |
+| `drawio-visual-quality-and-preservation` | `references/visual-corrections.md` | `8570dcf2d0a1bee975d68bc92821c2bd41c86483e3287d061b35017e521fedac` | 6 |
+| `drawio-visual-quality-and-preservation` | `scripts/check_visual.py` | `944f84a3c284e7601e309fb29776c3895301c1a3568147d938bb6baca01b0d0c` | 6 |
+| `diagram-validation-and-evidence` | `SKILL.md` | `0f16990556ec06a0b238273f70b201b2d1cf3365ec9bc0346a9f0797d30806bf` | 6 |
+| `diagram-validation-and-evidence` | `references/change-manifest.md` | `cca3975b1c8ab6619351444d9746fcc6425e1e3c7b34f1073082cb9b297d37bd` | 6 |
+| `diagram-validation-and-evidence` | `references/provider-checks.md` | `2a4194c340e0e22a863aceae642884608cc558c040775dd73349e1294b734cc6` | 6 |
+| `diagram-validation-and-evidence` | `scripts/check_drawio.py` | `56955e28bdcad1eccb6afaed3ccdc1d0d00b29b6270a862605fe3e3e78917860` | 6 |
+| `diagram-validation-and-evidence` | `scripts/diff_drawio.py` | `554efa0e24e0c3d672bb117d41309a36325ff0a41b71a011b07d44646661a800` | 6 |
+| `diagram-validation-and-evidence` | `scripts/icon_catalog.json` | `e732ac4935bf23fbda5c95fd40e7a87d807c629c3bb41941a23da1c49e46bf1a` | 6 |
+| `diagram-validation-and-evidence` | `scripts/icon_preferences.json` | `11cb53d803272227800691886687f08bd582b0ceb743dc47902d97afe7983611` | 6 |
+| `drawio-render-export-and-review` | `SKILL.md` | `7287001c24826a9799377ee392a7b49672a4f36ff6ace58612168e096d138949` | 6 |
+| `drawio-render-export-and-review` | `references/export-cli.md` | `43cbb71a9c06207e91acb713f4893b116245b4ba953a70a271ae5df6e251558c` | 6 |
+
+The five `SKILL.md` files were changed in the packs after this comparison (see "Wording correction" below), so their checksums in the packs no longer match this table. The other 16 files were not changed.
+
+### The other files in `shared-primitives/`
+
+| File | Outcome |
+|---|---|
+| `foundation.json` | Removed. It recorded foundation 1.3.0, the version of each skill and the foundation version each consumer was validated against. It remains in Git history. |
+| `diagram-facts.json` | Moved to `tooling/diagram-facts.json`. |
+| `consumers.json` | Kept. It now lists only the Python and TypeScript set. |
+| `checksums.json` | Kept. It now records only the Python and TypeScript set. |
+| `README.md` | Rewritten to describe only what the folder holds now. Its Draw.io maintenance guidance is preserved in this section. |
+| The 16 files of the Python and TypeScript set | Unchanged: four skills (`agent-evaluation`, `agentic-workflow-design`, `playwright-validation`, `secure-agent-engineering`), one agent (`agent-evaluation-engineer`), one instruction (`agentic-security`) and two prompts (`evaluate-agent`, `validate-web-flow`). |
+
+### Wording correction
+
+One sentence in each of the five `SKILL.md` files was corrected in all six packs. It said the skill "ships unchanged in the AWS, Azure and Google Cloud architect packs and the AWS and Azure designer packs". It now names the Google Cloud designer pack too and says that each pack owns and maintains its own copy. `drawio-xml-authoring` also names `google-cloud-xml-authoring` beside `aws-xml-authoring` and `azure-xml-authoring`. The six packs carry the same corrected text.
+
+Pack versions raised for this correction: the AWS and Azure architect and designer packs from 1.8.0 to 1.8.1, and `google-cloud-architect-pack` from 1.7.0 to 1.7.1. `google-cloud-expert-designer-pack` stays at 1.0.0, which is not yet released.
+
+### Installing several cloud packs together
+
+All six packs install each of these skills by name into the same folder, so a pack installed later overwrites the same-named skill of a pack installed earlier. While the copies are identical, that changes nothing.
+
+`python tooling/check_collisions.py --strict`, which the `validate` workflow runs, reports same-named primitives with identical content as shared and same-named primitives with different content as a collision, and fails on a collision. So a pack that changes its copy of one of these skills has two ways to pass: carry the same change in the other packs that ship the skill, or rename its skill.
+
+A pack that renames a skill to change it alone keeps the old name as a suffix (`drawio-xml-authoring` becomes, say, `azure-drawio-xml-authoring`). The rename covers the folder, the name in its `SKILL.md`, every place the pack's agent, prompts and other skills name it, `tests/skill-coverage.yml` and the pack's own tests. `tooling/tests` and `tooling/build_icon_catalog.py` find a skill renamed that way, and tests cover it. Until a pack does that, a change to one of the five skills, or to the icon catalog, is the same change in all six packs in one pull request, made by hand: no tool copies it.
+
+### Tooling and tests
+
+- **`tooling/sync_shared.py`.** It no longer copies or checks any Draw.io skill. It still synchronizes the Python and TypeScript set, and `--check` still runs in CI.
+- **`tooling/build_icon_catalog.py`.** It writes or checks every pack's own catalog at `<pack>/.apm/skills/diagram-validation-and-evidence/scripts/icon_catalog.json`. `--pack <pack>`, which can be repeated, limits it to the packs named.
+- **`tooling/check_vendor_facts.py`.** The facts file is `tooling/diagram-facts.json`.
+- **`watch diagram sources`.** The weekly workflow checks every pack's catalog.
+- **Script test suites.** `tooling/tests/test_edit_drawio.py`, `test_diff_drawio.py`, `test_check_visual.py` and the checker tests in `test_tooling.py` run against one pack's copy. The environment variable `DIAGRAM_SKILLS_PACK` names the pack; the default is `aws-expert-designer-pack`.
+- **`DiagramSkillOwnershipTests` in `test_tooling.py`.** It reruns those suites for any pack whose copy differs from the default pack's, checks that every cloud pack ships every file of the five skills, and checks that no central copy and no `foundation.json` exist.
+
+### Keeping the diagram facts current
+
+This guidance was in `shared-primitives/README.md`. It is restated here with the paths that apply now. `<pack>` is any of the six cloud packs.
+
+- `<pack>/.apm/skills/diagram-validation-and-evidence/scripts/icon_catalog.json` is generated by `python tooling/build_icon_catalog.py --tag <draw.io tag>` from draw.io's public source. Without `--pack` the tool writes every pack's catalog, which keeps the copies identical; with `--pack <pack>` it writes only the packs named, and the collision rule above then applies. The catalog records every AWS, Azure and Google Cloud palette entry: palette title, form, default size and full style, so the checker can catch icons that draw incompletely or recoloured, and `check_drawio.py --find "<product>"` can print the style to copy. Do not edit it by hand. The catalogs in the six packs were built from draw.io 32.8.2 and were not rebuilt by this change.
+- A few draw.io palette entries cannot be taken as they are. Four Azure palette paths differ in letter case from their file and draw a broken image; the catalog records the file's spelling. Where draw.io offers one Azure product under several paths, or Microsoft publishes the icon outside the Azure set (Microsoft Entra ID), `<pack>/.apm/skills/diagram-validation-and-evidence/scripts/icon_preferences.json` names the file to use, the superseded paths, and the reason, render evidence, sources and verification date of each choice. Within a pack it is the one place these choices live, maintained by hand because they are verified facts, not draw.io data: `check_drawio.py --find` ranks and marks entries from it, the checker reports a superseded file (an error with `--strict`), and the pack's `drawio-core-generation/references/providers.md` points to it. Re-check it whenever the catalog or a Microsoft icon set changes; `build_icon_catalog.py --check` reports any path it names that a new draw.io release no longer offers.
+- `tooling/diagram-facts.json` ties each provider's current icon release, and the facts `providers.md` states about it, to a marker on its official page. Run `python tooling/check_vendor_facts.py --facts tooling/diagram-facts.json` after changing either.
+- The weekly `watch diagram sources` workflow rebuilds the catalog from the newest draw.io release, compares icon lists and palette styles with each pack's committed catalog, and checks the markers. It opens one issue when anything changes, with the steps to adopt the change. `build_icon_catalog.py` exits 1 only for a real change and 2 when it could not fetch or parse draw.io's source; exit 2 fails the run without opening or commenting on the issue.
+- A tooling test runs `check_drawio.py --strict` on every committed `.drawio` file, so templates, fixtures and examples cannot teach an icon that draws wrongly. It uses the checker and catalog of the pack that `DIAGRAM_SKILLS_PACK` names.
+
+### Python version for the Draw.io scripts
+
+Unchanged by this migration. Python 3.14 is the minimum supported version for the Draw.io scripts in each pack (`check_drawio.py`, `diff_drawio.py`, `edit_drawio.py`, `check_visual.py`), for `tooling/build_icon_catalog.py` and `tooling/check_vendor_facts.py`, and for their tests. Develop, validate and run regression tests on Python 3.14 or later; compatibility with 3.9 or 3.12 is not a goal. Each pack's `diagram-validation-and-evidence/SKILL.md` states the same minimum.
+
+One place still does not match, as open question 7 above records: the `validate`, `release` and `generate pack` workflows serve every pack and run Python 3.12. Only `watch diagram sources`, which is Draw.io-only, runs 3.14.
+
+### Reading the earlier text
+
+- Statements above, in the architecture decision records and in the foundation contract that a foundation skill is edited in `shared-primitives/`, copied by `sync_shared.py`, or carries a foundation version describe the arrangement up to foundation 1.3.0. They no longer apply.
+- The compatibility rules for foundation versions and the checks `sync_shared.py` made against `foundation.json` have nothing to act on. A pack's own version is the only version of its copy.
+- The rule that a foundation skill is identical in every consumer is no longer enforced by synchronization. It is enforced, for as long as the packs use the same skill names, by the collision check.
+- What each skill is responsible for, the change manifest, the seven operations and the three layout modes are unchanged.
+
+### Not done
+
+- The Python and TypeScript shared set is still held in `shared-primitives/` and synchronized by `tooling/sync_shared.py`. Those two packs were not changed. Retiring that remaining part is a separate decision for the repository owner.
+- Nothing was pushed, tagged or released. The root `apm.yml` names the new pack versions as tags, and those tags do not exist until the owner cuts the releases.
+- This section records the decision and the arrangement. It does not record a test run, a pipeline run on GitHub or an install check.
+- Open questions 3, 4, 5 and 6 are unchanged.
+
+## `shared-primitives/` is removed (2026-12-08, later the same day)
+
+The owner decided to finish the retirement: the content stays only in the packs that ship it, and the central folder goes.
+
+- **What was left.** After the Draw.io skills moved out, the folder held the set the Python and TypeScript Distinguished Engineer packs share: skills `agent-evaluation`, `agentic-workflow-design`, `playwright-validation` and `secure-agent-engineering`, agent `agent-evaluation-engineer`, instruction `agentic-security`, and prompts `evaluate-agent` and `validate-web-flow` (16 files), plus `consumers.json`, `checksums.json` and `README.md`.
+- **Verified before removal.** Each of the 16 files was the same Git blob as the copy in `python-distinguished-engineer-pack/.apm/` and in `typescript-distinguished-engineer-pack/.apm/`. Neither pack's files were changed by the removal.
+- **Removed.** The whole `shared-primitives/` folder, `tooling/sync_shared.py`, its tests, and the `sync_shared.py --check` step of the `validate` workflow. All remain in Git history. The statements in the section above that the folder, `consumers.json`, `checksums.json` and the synchronizer remain no longer hold.
+- **What keeps the copies identical now.** `python tooling/check_collisions.py --github --strict`, which the `validate` workflow still runs, fails when two packs ship a primitive of the same name with different content. `LanguagePrimitiveTests` in `tooling/tests/test_tooling.py` fails when either language pack drops one of the 16 files, when the two copies differ, or when the central folder or the synchronizer comes back.
+- **Changing one of these primitives.** Make the same edit in both packs in one pull request, by hand; no tool copies it. `sync_shared.py` also refused to overwrite a copy that had been changed in a pack; that guard is gone, and the collision check reports the difference instead.
+- **Accepted coupling.** The owner accepted that packs shipping a primitive under the same name keep identical copies, for the language set and for the five Draw.io skills. A pack that must differ renames its skill as described above.
+
+SHA-256 of each file's committed (LF) content at removal; both packs hold an identical copy under `.apm/`:
+
+| File | SHA-256 |
+|---|---|
+| `agents/agent-evaluation-engineer.agent.md` | `f200f36e7caf41d494e89d89e0192c8d6d525f50181798a250f416777d93224e` |
+| `instructions/agentic-security.instructions.md` | `56e968a862cbf00e9d6b909388df2121ba8a529f22837c41d4f9ac67c5358b50` |
+| `prompts/evaluate-agent.prompt.md` | `ba3e0be3c0a286d933cd0bcf8ca34822adf55a7ce2b39f30593fce98e4be6b3f` |
+| `prompts/validate-web-flow.prompt.md` | `10082a58a90970104e615d4eb26fac5ed69252e9ac7f0b1f3d212a41bad79923` |
+| `skills/agent-evaluation/SKILL.md` | `ffaa6c32ac6b126f6599c843e27be06e04faaf4f33818ff31b349e56ad775288` |
+| `skills/agent-evaluation/references/python.md` | `f042cdbd0ec2de724567363636c4a39b5f6456c0577e898e7478f540458f2434` |
+| `skills/agent-evaluation/references/typescript.md` | `3b12ad4680a58fc578330db49338b2d9150eb304dbb84a2ceb14a69393d86743` |
+| `skills/agentic-workflow-design/SKILL.md` | `f1e386862bd7a7d6aa5d531cc5f1f8778924b7ea9a4a08805c1f5078f5fd6235` |
+| `skills/agentic-workflow-design/references/python.md` | `c9e2a78a944946246810a5acc8b9820773792585f1546765dcff3479e6720619` |
+| `skills/agentic-workflow-design/references/typescript.md` | `c5e1dfc52317def1c4c0a701e6d2c0f6a7f773d6e00a5bd0c3a12201e10b7f30` |
+| `skills/playwright-validation/SKILL.md` | `df6e8f2695d9f9952039319a1b5a15df0d31bcec330f55599ce35cca4133924d` |
+| `skills/playwright-validation/references/python.md` | `5a6b807e6588f2bf871c7435f32e93d3af33d5835951a0ef428db6b0d8f08be1` |
+| `skills/playwright-validation/references/typescript.md` | `6867c99c070338aa0a6bda81a3c91d2bf49a6d2d0a7a4676809e881e864df909` |
+| `skills/secure-agent-engineering/SKILL.md` | `09aeabfe66944c3d5604f8f46b5564ace8d2af52d1b4d09f1d66add65564382e` |
+| `skills/secure-agent-engineering/references/python.md` | `59b1e2e4344da4a3cbde0ef60363c0c27496f7ad8c1ecbb1658795604681cfd7` |
+| `skills/secure-agent-engineering/references/typescript.md` | `8903a48a36be2ce7c63fd9874ffc03dfb2ed4ba3604eb2ddc2c8ea30a80a8088` |
+
+Not done: nothing was tagged or released, and the language packs' versions are unchanged because their content is unchanged.

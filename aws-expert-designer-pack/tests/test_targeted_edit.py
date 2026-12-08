@@ -565,7 +565,7 @@ class CommunicationMatrix(Workspace):
 
 
 class Routing(unittest.TestCase):
-    """The agent, the prompts and the pack's own skills send the work to the two shared skills by name."""
+    """The agent, the prompts and the pack's AWS skills send the work to the two provider-neutral skills by name."""
 
     XML, VISUAL_SKILL = "drawio-xml-authoring", "drawio-visual-quality-and-preservation"
 

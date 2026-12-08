@@ -12,7 +12,7 @@ Pack version 1.5.0 follows agent-pack-prompt version 2.3. Edit only the files un
 
 ## Shared diagram skills
 
-The skills drawio-core-generation, drawio-render-export-and-review, diagram-validation-and-evidence, drawio-xml-authoring and drawio-visual-quality-and-preservation are shared with the AWS and Azure packs. Do not edit them here: change the canonical copy in the repository's `shared-primitives/` folder and run `tooling/sync_shared.py`, which updates every pack that ships them. Their icon catalog is generated from draw.io's source by `tooling/build_icon_catalog.py`, and a weekly workflow reports when draw.io or a provider changes its icons.
+The skills drawio-core-generation, drawio-render-export-and-review, diagram-validation-and-evidence, drawio-xml-authoring and drawio-visual-quality-and-preservation are owned by this pack, in its `.apm/skills/` folder. The AWS and Azure packs and the Google Cloud Expert Designer pack ship skills of the same names and own their copies too. From 1.7.1 nothing synchronizes them: change this pack's copy, test it here and release it with this pack's version. A pack installed later overwrites a same-named skill, and the repository's `tooling/check_collisions.py --strict` fails when the copies differ, so a change made here is either carried into the other packs that ship the skill or the skill is renamed. This pack's icon catalog is generated from draw.io's source by `tooling/build_icon_catalog.py` (`--pack google-cloud-architect-pack` limits it to this pack), and a weekly workflow reports when draw.io or a provider changes its icons.
 
 ## Versioning
 

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build or check the draw.io icon catalog used by the shared diagram-validation-and-evidence skill.
+"""Build or check the draw.io icon catalog that each pack's own diagram-validation-and-evidence skill ships.
+
+Every pack that ships the skill owns a copy of the catalog at
+<pack>/.apm/skills/diagram-validation-and-evidence/scripts/icon_catalog.json. There is no central copy. By default
+this tool writes or checks every pack's copy; --pack limits it to the packs named, so one pack can adopt a draw.io
+release without the others.
 
 The catalog records every AWS, Azure and Google Cloud palette entry that draw.io's own shape libraries offer at one
 release: the palette title (the product name draw.io shows), the palette it sits in, its form (AWS service icon,
@@ -17,12 +22,13 @@ The sidebar files build each style by concatenating strings held in variables an
 script evaluates that small subset of JavaScript (string and number literals, variables, +, *, /, -, parentheses and
 one-line helper functions) rather than matching names with patterns. An entry it cannot evaluate stops the build.
 
-The skill's hand-maintained scripts/icon_preferences.json (which Azure file to use where draw.io offers several) is
+Each pack's hand-maintained scripts/icon_preferences.json (which Azure file to use where draw.io offers several) is
 not generated here; --check reports any path it names that the new catalog no longer offers, so it is re-verified.
 
-Usage: python tooling/build_icon_catalog.py [--tag latest|vX.Y.Z] [--check] [--markdown OUT]
+Usage: python tooling/build_icon_catalog.py [--tag latest|vX.Y.Z] [--check] [--markdown OUT] [--pack PACK ...]
   --tag       draw.io release tag to read (default: latest)
-  --check     compare with the committed catalog instead of writing it
+  --check     compare with each committed catalog instead of writing it
+  --pack      a pack folder whose catalog to write or check; repeatable (default: every pack that ships one)
   --markdown  with --check, also write the differences as Markdown (used by the weekly watch issue)
 Exit status: 0 written, or unchanged with --check; 1 with --check, an icon list or palette style differs, or an
 icon preference names a path the catalog no longer offers; 2 draw.io's source could not be fetched or parsed (a
@@ -43,8 +49,20 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-CATALOG = REPO / "shared-primitives" / "skills" / "diagram-validation-and-evidence" / "scripts" / "icon_catalog.json"
-PREFERENCES = CATALOG.parent / "icon_preferences.json"
+SCRIPTS = ".apm/skills/diagram-validation-and-evidence/scripts"
+# A pack that renamed its copy of the skill (see tooling/check_collisions.py) keeps the name as a suffix.
+PATTERN = "*-pack/.apm/skills/*diagram-validation-and-evidence/scripts/icon_catalog.json"
+
+
+def catalogs(repo: Path = REPO, packs: list[str] | None = None) -> list[Path]:
+    """Each pack's own copy of the catalog, for every pack that ships one or only for the packs named."""
+    found = sorted(repo.glob(PATTERN))
+    return [path for path in found if not packs or path.relative_to(repo).parts[0] in packs]
+
+
+# One committed copy, for callers that need an example of the committed layout; None when no pack ships one.
+CATALOG: Path | None = next(iter(catalogs()), None)
+PREFERENCES: Path | None = None  # when set, read instead of each pack's own icon_preferences.json
 API = "https://api.github.com/repos/jgraph/drawio"
 RAW = "https://raw.githubusercontent.com/jgraph/drawio/{tag}/src/main/webapp/js/diagramly/sidebar/{name}"
 AZURE_IMAGES = "src/main/webapp/img/lib/azure2/"
@@ -674,17 +692,39 @@ def dump(value, indent: str = "") -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def pack_of(catalog: Path) -> str:
+    return catalog.relative_to(REPO).parts[0]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tag", default="latest")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--markdown")
+    parser.add_argument("--pack", action="append", default=[], metavar="PACK")
     args = parser.parse_args()
+    wanted = [name.strip("/\\") for name in args.pack]
+    targets = catalogs(packs=wanted)
+    unknown = sorted(set(wanted) - {pack_of(catalog) for catalog in targets})
+    if unknown:
+        print(f"no icon catalog in: {', '.join(unknown)}; --pack names a pack folder that ships {SCRIPTS}/icon_catalog.json",
+              file=sys.stderr)
+        return 2
+    if not targets:
+        print(f"no pack ships {SCRIPTS}/icon_catalog.json" + (f" among {', '.join(args.pack)}" if args.pack else ""), file=sys.stderr)
+        return 2
     # Exit 1 must mean only "draw.io's libraries changed", so every failure to get that far exits 2.
     try:
+        preferences, olds = {}, {}
+        for catalog in targets:
+            path = PREFERENCES or catalog.parent / "icon_preferences.json"
+            preferences[catalog] = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+            olds[catalog] = json.loads(catalog.read_text(encoding="utf-8")) if args.check else {}
+    except Exception as exc:  # noqa: BLE001  # a committed file that cannot be read is a failed run, not a change
+        print(f"cannot read a committed catalog or its icon preferences: unexpected {exc!r}", file=sys.stderr)
+        return 2
+    try:
         new = build(args.tag)
-        preferences = json.loads(PREFERENCES.read_text(encoding="utf-8")) if PREFERENCES.is_file() else {}
-        old = json.loads(CATALOG.read_text(encoding="utf-8")) if args.check and CATALOG.is_file() else {}
     except SourceError as exc:
         print(f"cannot build the catalog from draw.io {args.tag}: {exc}", file=sys.stderr)
         return 2
@@ -693,32 +733,43 @@ def main() -> int:
         return 2
     found = lists(new)
     counts = ", ".join(f"{lib} {kind} {len(found[(lib, kind)])}" for lib, kind in LISTS)
-    stale = stale_preferences(new, preferences)
     if not args.check:
-        CATALOG.parent.mkdir(parents=True, exist_ok=True)
-        CATALOG.write_text(dump(new) + "\n", encoding="utf-8")
-        print(f"wrote {CATALOG.relative_to(REPO).as_posix()} from draw.io {new['drawio_version']}: {counts}; "
-              f"azure2 case mismatches {len(new['azure2']['case_mismatch'])}")
-        for line in stale:
-            print(f"warning: {line}", file=sys.stderr)
+        for catalog in targets:
+            catalog.write_text(dump(new) + "\n", encoding="utf-8")
+            print(f"wrote {catalog.relative_to(REPO).as_posix()} from draw.io {new['drawio_version']}: {counts}; "
+                  f"azure2 case mismatches {len(new['azure2']['case_mismatch'])}")
+            for line in stale_preferences(new, preferences[catalog]):
+                print(f"warning: {pack_of(catalog)}: {line}", file=sys.stderr)
         return 0
+    # Packs own their copies, so they may differ. Packs with the same committed version and the same differences are
+    # reported together; while every copy is the same, the report reads as it did with one catalog.
+    groups: dict[tuple[str, tuple[str, ...]], list[str]] = {}
     try:
-        diff = differences(old, new) + stale
+        for catalog in targets:
+            diff = differences(olds[catalog], new) + stale_preferences(new, preferences[catalog])
+            groups.setdefault((str(olds[catalog].get("drawio_version", "none")), tuple(diff)), []).append(pack_of(catalog))
     except Exception as exc:  # noqa: BLE001  # a committed catalog that cannot be read is a failed run, not a change
         print(f"cannot compare with the committed catalog: unexpected {exc!r}", file=sys.stderr)
         return 2
-    print(f"committed catalog: draw.io {old.get('drawio_version', 'none')}; checked against draw.io {new['drawio_version']}")
-    print("\n".join(diff) if diff else "icon lists and palette styles unchanged")
-    if diff and args.markdown:
-        body = [f"draw.io **{new['drawio_version']}** changed the icon libraries that the shared diagram skills check "
-                f"(the committed catalog was built from draw.io {old.get('drawio_version', 'none')}).", ""]
-        body += [f"- {line}" for line in diff]
-        body += ["", "To adopt it: run `python tooling/build_icon_catalog.py --tag v" + new["drawio_version"] + "`, then "
-                 "`python tooling/sync_shared.py`, review `shared-primitives/skills/diagram-validation-and-evidence/scripts/icon_preferences.json` "
-                 "and `shared-primitives/skills/drawio-core-generation/references/providers.md` for anything the change "
-                 "makes wrong, and open a pull request."]
+    body, changed = [], False
+    for (version, diff), packs in groups.items():
+        where = f"{len(packs)} pack(s): {', '.join(packs)}"
+        print(f"committed catalog: draw.io {version}; checked against draw.io {new['drawio_version']} ({where})")
+        print("\n".join(diff) if diff else "icon lists and palette styles unchanged")
+        if diff:
+            changed = True
+            body += [f"draw.io **{new['drawio_version']}** changed the icon libraries that the diagram skills check "
+                     f"(the committed catalog was built from draw.io {version}) in {where}.", ""]
+            body += [f"- {line}" for line in diff] + [""]
+    if changed and args.markdown:
+        body += ["To adopt it: run `python tooling/build_icon_catalog.py --tag v" + new["drawio_version"] + "` (add `--pack <pack>` "
+                 "to update one pack alone), then in each changed pack review "
+                 f"`{SCRIPTS}/icon_preferences.json` and `.apm/skills/drawio-core-generation/references/providers.md` for "
+                 "anything the change makes wrong, raise the pack's version, and open a pull request. Packs install the "
+                 "skill under one name, so `tooling/check_collisions.py --strict` fails while their catalogs differ: "
+                 "update every pack in the same pull request, or rename the skill in the pack that goes alone."]
         Path(args.markdown).write_text("\n".join(body) + "\n", encoding="utf-8")
-    return 1 if diff else 0
+    return 1 if changed else 0
 
 
 if __name__ == "__main__":

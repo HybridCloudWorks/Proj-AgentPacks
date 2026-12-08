@@ -1,4 +1,4 @@
-"""Tests for edit_drawio.py, the targeted editor of the shared drawio-xml-authoring skill.
+"""Tests for edit_drawio.py, the targeted editor of each pack's own drawio-xml-authoring skill.
 
 Each test copies a small diagram into a temporary folder, writes the approved change manifest and the edits file an
 agent would write, runs the editor and checks two things: the semantic diff passed, and every byte outside the
@@ -23,9 +23,20 @@ from pathlib import Path
 from urllib.parse import quote
 
 REPO = Path(__file__).resolve().parents[2]
-SKILLS = REPO / "shared-primitives" / "skills"
-EDITOR = SKILLS / "drawio-xml-authoring" / "scripts" / "edit_drawio.py"
-VALIDATOR = SKILLS / "diagram-validation-and-evidence" / "scripts" / "diff_drawio.py"
+# Each pack owns its copy of the diagram skills; there is no central copy. The suite runs against one pack's copy,
+# named by DIAGRAM_SKILLS_PACK. test_tooling.py reruns it for every pack whose copy differs from the default.
+PACK = os.environ.get("DIAGRAM_SKILLS_PACK", "aws-expert-designer-pack")
+SKILLS = REPO / PACK / ".apm" / "skills"
+
+
+def _skill(name: str) -> Path:
+    """This pack's folder for a diagram skill: the usual name, or the one renamed folder that ends with it."""
+    renamed = sorted(path for path in SKILLS.glob(f"*-{name}") if path.is_dir())
+    return renamed[0] if len(renamed) == 1 and not (SKILLS / name).is_dir() else SKILLS / name
+
+
+EDITOR = _skill("drawio-xml-authoring") / "scripts" / "edit_drawio.py"
+VALIDATOR = _skill("diagram-validation-and-evidence") / "scripts" / "diff_drawio.py"
 
 
 def _load(name: str, path: Path):

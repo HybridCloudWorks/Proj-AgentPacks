@@ -1,4 +1,4 @@
-"""Tests for diff_drawio.py, the read-only semantic-diff validator of the shared diagram-validation-and-evidence skill.
+"""Tests for diff_drawio.py, the read-only semantic-diff validator of each pack's own diagram-validation-and-evidence skill.
 
 Each test builds an original and an updated file in a temporary folder, writes the change manifest an agent would
 have had approved, and checks how every difference is classified. No committed diagram is edited: the AWS and Azure
@@ -20,7 +20,19 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPTS = REPO / "shared-primitives" / "skills" / "diagram-validation-and-evidence" / "scripts"
+# Each pack owns its copy of the diagram skills; there is no central copy. The suite runs against one pack's copy,
+# named by DIAGRAM_SKILLS_PACK. test_tooling.py reruns it for every pack whose copy differs from the default.
+PACK = os.environ.get("DIAGRAM_SKILLS_PACK", "aws-expert-designer-pack")
+SKILLS = REPO / PACK / ".apm" / "skills"
+
+
+def _skill(name: str) -> Path:
+    """This pack's folder for a diagram skill: the usual name, or the one renamed folder that ends with it."""
+    renamed = sorted(path for path in SKILLS.glob(f"*-{name}") if path.is_dir())
+    return renamed[0] if len(renamed) == 1 and not (SKILLS / name).is_dir() else SKILLS / name
+
+
+SCRIPTS = _skill("diagram-validation-and-evidence") / "scripts"
 DIFF = SCRIPTS / "diff_drawio.py"
 _spec = importlib.util.spec_from_file_location("diff_drawio", DIFF)
 diff_drawio = importlib.util.module_from_spec(_spec)

@@ -1,0 +1,55 @@
+pack: google-cloud-expert-designer
+required_capabilities:
+  - editable_uncompressed_drawio_xml
+  - source_derived_google_cloud_architecture
+  - google_cloud_resource_hierarchy_semantics
+  - global_vpc_regional_subnet_zone_semantics
+  - shared_vpc_host_and_service_project_ownership
+  - current_google_cloud_icon_usage
+  - deterministic_layout_and_orthogonal_edges
+  - cross_region_cross_project_egress_visibility
+  - common_google_cloud_architecture_patterns
+  - drawio_cli_export_and_review
+  - structural_and_visual_evidence_separation
+  - multi_provider_drawio_icons_and_boundaries
+  - incremental_editing_and_semantic_diff
+  - targeted_xml_editing
+  - layout_modes_and_visual_quality
+  - communication_matrix_without_invented_protocols
+skill_map:
+  drawio-core-generation: [editable_uncompressed_drawio_xml, multi_provider_drawio_icons_and_boundaries, incremental_editing_and_semantic_diff]
+  google-cloud-architecture-design: [source_derived_google_cloud_architecture, google_cloud_resource_hierarchy_semantics, global_vpc_regional_subnet_zone_semantics, shared_vpc_host_and_service_project_ownership]
+  google-cloud-icons-and-visual-language: [current_google_cloud_icon_usage]
+  google-cloud-xml-authoring: [editable_uncompressed_drawio_xml, global_vpc_regional_subnet_zone_semantics, shared_vpc_host_and_service_project_ownership, incremental_editing_and_semantic_diff]
+  drawio-xml-authoring: [editable_uncompressed_drawio_xml, incremental_editing_and_semantic_diff, targeted_xml_editing]
+  drawio-visual-quality-and-preservation: [layout_modes_and_visual_quality, communication_matrix_without_invented_protocols]
+  google-cloud-layout-and-composition: [deterministic_layout_and_orthogonal_edges, cross_region_cross_project_egress_visibility, layout_modes_and_visual_quality]
+  google-cloud-architecture-patterns: [common_google_cloud_architecture_patterns, shared_vpc_host_and_service_project_ownership]
+  drawio-render-export-and-review: [drawio_cli_export_and_review]
+  diagram-validation-and-evidence: [structural_and_visual_evidence_separation, multi_provider_drawio_icons_and_boundaries, incremental_editing_and_semantic_diff]
+workflow_prompts:
+  design-google-cloud-diagram.prompt.md:
+    capabilities: [editable_uncompressed_drawio_xml, google_cloud_resource_hierarchy_semantics, global_vpc_regional_subnet_zone_semantics, current_google_cloud_icon_usage, deterministic_layout_and_orthogonal_edges, cross_region_cross_project_egress_visibility, structural_and_visual_evidence_separation, layout_modes_and_visual_quality]
+    example: requirements-to-drawio-workflow.md
+  derive-google-cloud-diagram-from-infrastructure.prompt.md:
+    capabilities: [source_derived_google_cloud_architecture, google_cloud_resource_hierarchy_semantics, global_vpc_regional_subnet_zone_semantics, shared_vpc_host_and_service_project_ownership, editable_uncompressed_drawio_xml, structural_and_visual_evidence_separation, layout_modes_and_visual_quality, communication_matrix_without_invented_protocols]
+    example: terraform-derived-diagram-workflow.md
+    failure_example: source-blocked-workflow.md
+  model-google-cloud-architecture-pattern.prompt.md:
+    capabilities: [common_google_cloud_architecture_patterns, shared_vpc_host_and_service_project_ownership, cross_region_cross_project_egress_visibility, deterministic_layout_and_orthogonal_edges, layout_modes_and_visual_quality]
+    example: multi-region-pattern-workflow.md
+  update-google-cloud-diagram.prompt.md:
+    capabilities: [incremental_editing_and_semantic_diff, editable_uncompressed_drawio_xml, global_vpc_regional_subnet_zone_semantics, current_google_cloud_icon_usage, structural_and_visual_evidence_separation, targeted_xml_editing, layout_modes_and_visual_quality]
+    example: incremental-update-workflow.md
+  review-google-cloud-diagram.prompt.md:
+    capabilities: [structural_and_visual_evidence_separation, google_cloud_resource_hierarchy_semantics, global_vpc_regional_subnet_zone_semantics, shared_vpc_host_and_service_project_ownership, current_google_cloud_icon_usage, common_google_cloud_architecture_patterns, layout_modes_and_visual_quality, communication_matrix_without_invented_protocols]
+    example: diagram-review-workflow.md
+  repair-google-cloud-drawio-xml.prompt.md:
+    capabilities: [editable_uncompressed_drawio_xml, current_google_cloud_icon_usage, incremental_editing_and_semantic_diff, targeted_xml_editing]
+    example: repair-reflow-export-workflow.md
+  reflow-google-cloud-diagram-layout.prompt.md:
+    capabilities: [deterministic_layout_and_orthogonal_edges, cross_region_cross_project_egress_visibility, incremental_editing_and_semantic_diff, targeted_xml_editing, layout_modes_and_visual_quality]
+    example: repair-reflow-export-workflow.md
+  export-google-cloud-diagram.prompt.md:
+    capabilities: [drawio_cli_export_and_review, structural_and_visual_evidence_separation, layout_modes_and_visual_quality]
+    example: repair-reflow-export-workflow.md

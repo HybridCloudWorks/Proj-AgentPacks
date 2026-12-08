@@ -3,8 +3,16 @@
 
 Every pack installs into the same user-profile folders (for example ~/.claude/agents, ~/.claude/skills,
 ~/.claude/rules and ~/.claude/commands), so two packs that ship a primitive with the same name overwrite each other
-on install. When every copy is byte-identical (a shared primitive kept in sync from shared-primitives/), the
-overwrite is harmless: those names are reported as shared, not as collisions.
+on install. When every copy is byte-identical the overwrite is harmless: those names are reported as shared, not as
+collisions. Each pack owns its copy; nothing central holds or synchronizes them. Two sets are kept identical this way: the
+agent, skills, instruction and prompts the Python and TypeScript packs share, and the five Draw.io skills of the six
+cloud packs. A pack that
+changes its own copy of a name other packs still ship turns it into a collision, which --strict fails on. The pack
+then has two ways forward. Carry the same change in the other packs in the same pull request. Or rename the
+changed skill in that pack, keeping the old name as a suffix (drawio-xml-authoring becomes
+azure-drawio-xml-authoring): the folder, the name in its SKILL.md, every place the pack's agent, prompts and other
+skills name it, tests/skill-coverage.yml and the pack's own tests. tooling/tests and build_icon_catalog.py find a
+skill renamed that way.
 
 Usage: python tooling/check_collisions.py [--strict] [--github]
   --strict  exit 1 when any collision exists

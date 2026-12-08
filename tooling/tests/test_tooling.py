@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import socket
+import os
 import subprocess
 import sys
 import tempfile
@@ -32,11 +33,32 @@ import ci_plan  # noqa: E402
 import generate_pack  # noqa: E402
 import restructure_pack  # noqa: E402
 import skill_coverage  # noqa: E402
-import sync_shared  # noqa: E402
 import validate_pack  # noqa: E402
 
 EXEMPLAR = REPO / "python-distinguished-engineer-pack"
-CHECKER = REPO / "shared-primitives" / "skills" / "diagram-validation-and-evidence" / "scripts" / "check_drawio.py"
+# The six cloud packs each own their copy of the five Draw.io skills; nothing synchronizes them. The checker tests
+# below run against one pack's copy, named by DIAGRAM_SKILLS_PACK; DiagramSkillOwnershipTests reruns them, and the three
+# script suites beside this file, for every pack whose copy differs from the default.
+DIAGRAM_PACKS = ("aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack",
+                 "azure-expert-designer-pack", "google-cloud-architect-pack", "google-cloud-expert-designer-pack")
+DIAGRAM_SKILLS = ("diagram-validation-and-evidence", "drawio-core-generation", "drawio-render-export-and-review",
+                  "drawio-visual-quality-and-preservation", "drawio-xml-authoring")
+DEFAULT_DIAGRAM_PACK = "aws-expert-designer-pack"
+DIAGRAM_PACK = os.environ.get("DIAGRAM_SKILLS_PACK", DEFAULT_DIAGRAM_PACK)
+
+
+def diagram_skill(pack: str, skill: str) -> Path:
+    """A pack's folder for a diagram skill: the usual name, or the one renamed folder that ends with it.
+
+    A pack that changes its copy of a skill other packs still ship must rename it (for example
+    azure-drawio-xml-authoring), because same-named skills with different content overwrite each other on install.
+    """
+    skills = REPO / pack / ".apm" / "skills"
+    renamed = sorted(path for path in skills.glob(f"*-{skill}") if path.is_dir())
+    return renamed[0] if len(renamed) == 1 and not (skills / skill).is_dir() else skills / skill
+
+
+CHECKER = diagram_skill(DIAGRAM_PACK, "diagram-validation-and-evidence") / "scripts" / "check_drawio.py"
 _spec = importlib.util.spec_from_file_location("check_drawio", CHECKER)
 check_drawio = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check_drawio)
@@ -1257,374 +1279,138 @@ class CommittedDiagramTests(unittest.TestCase):
         self.assertLessEqual({"AWS", "Azure", "Google Cloud"}, providers)
 
 
-class SharedPrimitiveTests(unittest.TestCase):
-    def test_every_shared_copy_is_identical(self):
-        self.assertEqual(sync_shared.drift(REPO), [])
+class DiagramSkillOwnershipTests(unittest.TestCase):
+    """Each cloud pack owns a complete copy of the five Draw.io skills. Nothing central holds or synchronizes them."""
 
-    def test_shared_language_primitives_name_both_languages(self):
-        shared = REPO / "shared-primitives"
-        for name in ("agent-evaluation", "agentic-workflow-design", "playwright-validation", "secure-agent-engineering"):
-            skill = shared / "skills" / name
-            text = (skill / "SKILL.md").read_text(encoding="utf-8")
-            self.assertIn("Where Python and TypeScript differ", text, name)
-            for language in ("python", "typescript"):
-                self.assertTrue((skill / "references" / f"{language}.md").is_file(), f"{name} lacks references/{language}.md")
-                self.assertIn(f"references/{language}.md", text, f"{name} does not point to references/{language}.md")
+    SUITES = ("test_edit_drawio", "test_diff_drawio", "test_check_visual", "test_tooling.CheckDrawioTests",
+              "test_tooling.CommittedDiagramTests")
+    FILES = {"diagram-validation-and-evidence": ("SKILL.md", "references/change-manifest.md", "references/provider-checks.md",
+                                                 "scripts/check_drawio.py", "scripts/diff_drawio.py", "scripts/icon_catalog.json",
+                                                 "scripts/icon_preferences.json"),
+             "drawio-core-generation": ("SKILL.md", "references/providers.md", "references/upstream-routing.md"),
+             "drawio-render-export-and-review": ("SKILL.md", "references/export-cli.md"),
+             "drawio-visual-quality-and-preservation": ("SKILL.md", "references/communication-matrix.md", "references/layout-modes.md",
+                                                        "references/visual-corrections.md", "scripts/check_visual.py"),
+             "drawio-xml-authoring": ("SKILL.md", "references/edit-operations.md", "references/xml-structure.md",
+                                      "scripts/edit_drawio.py")}
 
-    def test_sync_copies_every_kind_and_drift_is_reported(self):
-        tmp = Path(tempfile.mkdtemp(prefix="shared-test-"))
+    def test_every_cloud_pack_ships_every_file_of_the_five_diagram_skills(self):
+        self.assertEqual(sorted(self.FILES), sorted(DIAGRAM_SKILLS))
+        for pack in DIAGRAM_PACKS:
+            for skill, names in self.FILES.items():
+                for name in names:
+                    path = diagram_skill(pack, skill) / name
+                    self.assertTrue(path.is_file() and path.stat().st_size > 0, f"{pack} lacks {skill}/{name}")
+
+    def test_a_renamed_diagram_skill_is_found_under_its_new_name(self):
+        """The route a pack takes to change its copy alone: rename the skill. The tests and the catalog tool follow it."""
+        tmp = Path(tempfile.mkdtemp(prefix="rename-test-"))
         try:
-            shared = tmp / "shared-primitives"
-            (shared / "skills" / "demo").mkdir(parents=True)
-            (shared / "skills" / "demo" / "SKILL.md").write_text(
-                "---\nname: demo\ndescription: Use when demonstrating.\n---\n# Demo\n", encoding="utf-8")
-            (shared / "agents").mkdir()
-            (shared / "agents" / "helper.agent.md").write_text("---\nname: helper\ndescription: Demo.\n---\n# Helper\n", encoding="utf-8")
-            (shared / "prompts").mkdir()
-            (shared / "prompts" / "run-demo.prompt.md").write_text("---\ndescription: Run the demo\n---\n# Run\n", encoding="utf-8")
-            (shared / "consumers.json").write_text(json.dumps({
-                "skills": {"demo": ["a-pack", "b-pack"]}, "agents": {"helper": ["a-pack", "b-pack"]},
-                "prompts": {"run-demo": ["a-pack", "b-pack"]}}), encoding="utf-8")
-            for pack in ("a-pack", "b-pack", "c-pack"):
-                (tmp / pack / ".apm" / "skills").mkdir(parents=True)
-                (tmp / pack / "tests").mkdir()
-                (tmp / pack / "apm.yml").write_text("name: x\nversion: 1.0.0\n", encoding="utf-8")
-            self.assertEqual(sync_shared.sync(tmp), ["a-pack", "b-pack"])
-            self.assertEqual(sync_shared.drift(tmp), [])
-            self.assertTrue((tmp / "a-pack" / "tests" / "skill-coverage.yml").is_file())
-            self.assertTrue((tmp / "b-pack" / ".apm" / "agents" / "helper.agent.md").is_file())
-            self.assertTrue((tmp / "b-pack" / ".apm" / "prompts" / "run-demo.prompt.md").is_file())
-            (tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md").write_text("changed\n", encoding="utf-8")
-            (tmp / "a-pack" / ".apm" / "agents" / "helper.agent.md").write_text("edited in the pack\n", encoding="utf-8")
-            shutil.copytree(tmp / "a-pack" / ".apm" / "skills" / "demo", tmp / "c-pack" / ".apm" / "skills" / "demo")
-            problems = " | ".join(sync_shared.drift(tmp))
-            self.assertIn("b-pack/.apm/skills/demo differs", problems)
-            self.assertIn("a-pack/.apm/agents/helper.agent.md differs", problems)
-            self.assertIn("c-pack ships skill demo but is not listed", problems)
+            skills = tmp / "x-pack" / ".apm" / "skills"
+            (skills / "azure-drawio-xml-authoring" / "scripts").mkdir(parents=True)
+            (skills / "x-diagram-validation-and-evidence" / "scripts").mkdir(parents=True)
+            (skills / "x-diagram-validation-and-evidence" / "scripts" / "icon_catalog.json").write_text("{}", encoding="utf-8")
+            with mock.patch.object(sys.modules[__name__], "REPO", tmp):
+                self.assertEqual(diagram_skill("x-pack", "drawio-xml-authoring").name, "azure-drawio-xml-authoring")
+                self.assertEqual(diagram_skill("x-pack", "drawio-core-generation").name, "drawio-core-generation")
+            self.assertEqual([path.relative_to(tmp).as_posix() for path in build_icon_catalog.catalogs(tmp)],
+                             ["x-pack/.apm/skills/x-diagram-validation-and-evidence/scripts/icon_catalog.json"])
+            self.assertEqual(build_icon_catalog.catalogs(tmp, ["other-pack"]), [])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_the_catalog_tool_refuses_a_pack_it_does_not_know(self):
+        proc = subprocess.run([sys.executable, "-B", str(REPO / "tooling" / "build_icon_catalog.py"), "--check", "--pack",
+                               DEFAULT_DIAGRAM_PACK, "--pack", "no-such-pack"], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("no-such-pack", proc.stderr)
 
-def shared_repo(tmp: Path, foundation: bool = False) -> Path:
-    """A two-pack repository with one shared skill and one shared agent, already synchronized. Returns the shared folder."""
-    shared = tmp / "shared-primitives"
-    (shared / "skills" / "demo" / "references").mkdir(parents=True)
-    (shared / "skills" / "demo" / "SKILL.md").write_text("---\nname: demo\ndescription: Use when demonstrating.\n---\n# Demo\n", encoding="utf-8")
-    (shared / "skills" / "demo" / "references" / "notes.md").write_text("first\n", encoding="utf-8")
-    (shared / "agents").mkdir()
-    (shared / "agents" / "helper.agent.md").write_text("---\nname: helper\ndescription: Demo.\n---\n# Helper\n", encoding="utf-8")
-    (shared / "consumers.json").write_text(json.dumps({
-        "skills": {"demo": ["a-pack", "b-pack"]}, "agents": {"helper": ["a-pack", "b-pack"]}}), encoding="utf-8")
-    if foundation:
-        (shared / "foundation.json").write_text(json.dumps({
-            "name": "demo-foundation", "version": "1.0.0", "skills": {"demo": "1.0.0"},
-            "consumers": {"a-pack": "1.0.0", "b-pack": "1.0.0"}}), encoding="utf-8")
-    for pack in ("a-pack", "b-pack"):
-        (tmp / pack / ".apm" / "skills").mkdir(parents=True)
-        (tmp / pack / "tests").mkdir()
-        (tmp / pack / "apm.yml").write_text("name: x\nversion: 1.0.0\n", encoding="utf-8")
-    sync_shared.sync(tmp)
-    return shared
+    def test_no_central_copy_of_a_diagram_skill_exists(self):
+        for skill in DIAGRAM_SKILLS:
+            self.assertFalse((REPO / "shared-primitives" / "skills" / skill).exists(), f"{skill} has a central copy again")
+        self.assertEqual(sorted(path.relative_to(REPO).parts[0] for path in build_icon_catalog.catalogs()), sorted(DIAGRAM_PACKS))
+
+    def test_no_installed_file_of_a_cloud_pack_points_at_the_central_folder_or_the_sync_tool(self):
+        for pack in DIAGRAM_PACKS:
+            for path in sorted((REPO / pack / ".apm").rglob("*")):
+                if path.is_file() and path.suffix in (".md", ".py", ".yml", ".json") and path.name != "icon_catalog.json":
+                    text = path.read_text(encoding="utf-8")
+                    for word in ("shared-primitives", "sync_shared", "foundation.json"):
+                        self.assertNotIn(word, text, f"{path.relative_to(REPO).as_posix()} names {word}")
+
+    def test_the_script_suites_follow_the_pack_named_in_the_environment(self):
+        other = next(pack for pack in DIAGRAM_PACKS if pack != DEFAULT_DIAGRAM_PACK)
+        code = "import test_edit_drawio, test_diff_drawio, test_check_visual as v; print(test_edit_drawio.EDITOR, test_diff_drawio.DIFF, v.SCRIPT)"
+        proc = subprocess.run([sys.executable, "-B", "-c", code], cwd=REPO / "tooling" / "tests", capture_output=True, text=True,
+                              env={**os.environ, "DIAGRAM_SKILLS_PACK": other})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.count(other), 3, proc.stdout)
+
+    def test_a_pack_whose_copy_differs_gets_the_whole_script_suite(self):
+        """While every copy is identical one run covers them all. A pack that changes its copy is then tested on its own."""
+        def scripts(pack: str) -> list[str]:
+            return [check_collisions.digest(diagram_skill(pack, skill)) for skill in DIAGRAM_SKILLS]
+
+        if DIAGRAM_PACK != DEFAULT_DIAGRAM_PACK:
+            self.skipTest("already running for one named pack")
+        for pack in DIAGRAM_PACKS:
+            if scripts(pack) == scripts(DEFAULT_DIAGRAM_PACK):
+                continue
+            with self.subTest(pack=pack):
+                proc = subprocess.run([sys.executable, "-B", "-m", "unittest", *self.SUITES], cwd=REPO / "tooling" / "tests",
+                                      capture_output=True, text=True, env={**os.environ, "DIAGRAM_SKILLS_PACK": pack})
+                self.assertEqual(proc.returncode, 0, proc.stderr[-4000:])
 
 
-def tree(root: Path) -> dict[str, bytes]:
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+class LanguagePrimitiveTests(unittest.TestCase):
+    """The Python and TypeScript packs ship one agent, four skills, one instruction and two prompts under the same names.
 
+    Each pack owns its copy; nothing central holds or synchronizes them. Both packs install them into the same folders,
+    so the copies must stay identical, and each must stay complete in both packs.
+    """
 
-class SafeSyncTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="safe-sync-test-"))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+    PACKS = ("python-distinguished-engineer-pack", "typescript-distinguished-engineer-pack")
+    SKILLS = ("agent-evaluation", "agentic-workflow-design", "playwright-validation", "secure-agent-engineering")
+    FILES = ("agents/agent-evaluation-engineer.agent.md", "instructions/agentic-security.instructions.md",
+             "prompts/evaluate-agent.prompt.md", "prompts/validate-web-flow.prompt.md",
+             *(f"skills/{skill}/{name}" for skill in SKILLS for name in ("SKILL.md", "references/python.md", "references/typescript.md")))
 
-    def set_foundation(self, **changes: object) -> None:
-        path = self.tmp / "shared-primitives" / "foundation.json"
-        path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), **changes}), encoding="utf-8")
+    def test_both_packs_ship_every_file_and_the_copies_are_identical(self):
+        self.assertEqual(len(self.FILES), 16)
+        for name in self.FILES:
+            copies = []
+            for pack in self.PACKS:
+                path = REPO / pack / ".apm" / name
+                self.assertTrue(path.is_file() and path.stat().st_size > 0, f"{pack} lacks {name}")
+                copies.append(path.read_bytes().replace(b"\r\n", b"\n"))
+            self.assertEqual(copies[0], copies[1], f"{name} differs between the two packs")
 
-    def test_first_sync_writes_a_checksum_record_and_a_second_run_changes_nothing(self):
-        shared = shared_repo(self.tmp)
-        stored = json.loads((shared / "checksums.json").read_text(encoding="utf-8"))
-        self.assertEqual(stored["algorithm"], "sha256-lf")
-        self.assertEqual(sorted(stored["skills"]["demo"]["files"]), ["SKILL.md", "references/notes.md"])
-        self.assertIn("helper.agent.md", stored["agents"]["helper"]["files"])
-        before = tree(self.tmp)
-        self.assertEqual(sync_shared.sync(self.tmp), [])
-        self.assertEqual(tree(self.tmp), before)
-        self.assertEqual(sync_shared.drift(self.tmp), [])
+    def test_the_collision_check_sees_them_as_identical_copies(self):
+        same = check_collisions.shared(REPO)
+        for skill in self.SKILLS:
+            self.assertEqual(same["skills"].get(skill), sorted(self.PACKS), skill)
+        self.assertEqual(same["agents"].get("agent-evaluation-engineer"), sorted(self.PACKS))
+        self.assertEqual(same["instructions"].get("agentic-security"), sorted(self.PACKS))
+        for prompt in ("evaluate-agent", "validate-web-flow"):
+            self.assertEqual(same["prompts"].get(prompt), sorted(self.PACKS), prompt)
 
-    def test_a_clean_update_replaces_copies_that_still_match_the_last_synchronized_version(self):
-        shared = shared_repo(self.tmp)
-        (shared / "skills" / "demo" / "references" / "notes.md").write_text("second\n", encoding="utf-8")
-        (shared / "skills" / "demo" / "references" / "added.md").write_text("new file\n", encoding="utf-8")
-        self.assertEqual({state for state, *_ in sync_shared.plan(self.tmp)}, {"outdated"})
-        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack", "b-pack"])
-        for pack in ("a-pack", "b-pack"):
-            copy = self.tmp / pack / ".apm" / "skills" / "demo" / "references"
-            self.assertEqual((copy / "notes.md").read_text(encoding="utf-8"), "second\n")
-            self.assertTrue((copy / "added.md").is_file())
-        self.assertEqual(sync_shared.drift(self.tmp), [])
+    def test_language_skills_name_both_languages(self):
+        for pack in self.PACKS:
+            for name in self.SKILLS:
+                skill = REPO / pack / ".apm" / "skills" / name
+                text = (skill / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn("Where Python and TypeScript differ", text, f"{pack} {name}")
+                for language in ("python", "typescript"):
+                    self.assertTrue((skill / "references" / f"{language}.md").is_file(), f"{pack} {name} lacks references/{language}.md")
+                    self.assertIn(f"references/{language}.md", text, f"{pack} {name} does not point to references/{language}.md")
 
-    def test_a_copy_changed_in_a_pack_is_a_conflict_and_nothing_is_written(self):
-        shared = shared_repo(self.tmp)
-        edited = self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md"
-        edited.write_text("local work that exists nowhere else\n", encoding="utf-8")
-        (self.tmp / "a-pack" / ".apm" / "agents" / "helper.agent.md").write_text("edited agent\n", encoding="utf-8")
-        (shared / "skills" / "demo" / "references" / "notes.md").write_text("second\n", encoding="utf-8")
-        before = tree(self.tmp)
-        with self.assertRaises(sync_shared.Blocked) as caught:
-            sync_shared.sync(self.tmp)
-        text = " | ".join(caught.exception.problems)
-        self.assertIn("b-pack/.apm/skills/demo was changed in the pack", text)
-        self.assertIn("a-pack/.apm/agents/helper.agent.md was changed in the pack", text)
-        self.assertIn("--overwrite b-pack/.apm/skills/demo", text)
-        self.assertEqual(tree(self.tmp), before, "a refused run must not write anything, including the clean a-pack skill copy")
-
-    def test_an_extra_or_deleted_file_in_a_copy_is_a_conflict(self):
-        shared_repo(self.tmp)
-        (self.tmp / "a-pack" / ".apm" / "skills" / "demo" / "extra.md").write_text("added in the pack\n", encoding="utf-8")
-        (self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "references" / "notes.md").unlink()
-        self.assertEqual([state for state, *_ in sync_shared.plan(self.tmp)], ["conflict", "conflict"])
-
-    def test_overwrite_replaces_only_the_named_conflict(self):
-        shared_repo(self.tmp)
-        skill = self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md"
-        agent = self.tmp / "a-pack" / ".apm" / "agents" / "helper.agent.md"
-        skill.write_text("local skill edit\n", encoding="utf-8")
-        agent.write_text("local agent edit\n", encoding="utf-8")
-        with self.assertRaises(sync_shared.Blocked):
-            sync_shared.sync(self.tmp, overwrite=["b-pack/.apm/skills/demo"])
-        self.assertEqual(skill.read_text(encoding="utf-8"), "local skill edit\n")
-        changed = sync_shared.sync(self.tmp, overwrite=["b-pack/.apm/skills/demo/", "a-pack\\.apm\\agents\\helper.agent.md"])
-        self.assertEqual(changed, ["a-pack", "b-pack"])
-        self.assertEqual(sync_shared.drift(self.tmp), [])
-
-    def test_overwrite_must_name_a_conflicting_copy(self):
-        shared_repo(self.tmp)
-        with self.assertRaises(sync_shared.Blocked) as caught:
-            sync_shared.sync(self.tmp, overwrite=["a-pack/.apm/skills/demo"])
-        self.assertIn("does not name a conflicting copy", caught.exception.problems[0])
-
-    def test_a_copy_with_no_record_is_never_overwritten_silently(self):
-        shared = shared_repo(self.tmp)
-        (shared / "checksums.json").unlink()
-        (self.tmp / "a-pack" / ".apm" / "skills" / "demo" / "SKILL.md").write_text("unknown origin\n", encoding="utf-8")
-        with self.assertRaises(sync_shared.Blocked):
-            sync_shared.sync(self.tmp)
-
-    def test_a_missing_copy_is_created(self):
-        shared_repo(self.tmp)
-        shutil.rmtree(self.tmp / "a-pack" / ".apm" / "skills" / "demo")
-        self.assertEqual([step[:2] for step in sync_shared.plan(self.tmp)], [("missing", "a-pack/.apm/skills/demo")])
-        self.assertIn("a-pack/.apm/skills/demo differs", " | ".join(sync_shared.drift(self.tmp)))
-        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack"])
-        self.assertEqual(sync_shared.drift(self.tmp), [])
-
-    def test_preview_reports_every_state_and_writes_nothing(self):
-        shared = shared_repo(self.tmp)
-        (shared / "agents" / "helper.agent.md").write_text("new canonical agent\n", encoding="utf-8")
-        shutil.rmtree(self.tmp / "a-pack" / ".apm" / "skills" / "demo")
-        (self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md").write_text("local edit\n", encoding="utf-8")
-        before = tree(self.tmp)
-        lines, refused = sync_shared.preview(self.tmp)
-        self.assertIn("would create: a-pack/.apm/skills/demo", lines)
-        self.assertIn("would update: a-pack/.apm/agents/helper.agent.md", lines)
-        self.assertIn("would update: b-pack/.apm/agents/helper.agent.md", lines)
-        self.assertIn("conflict: b-pack/.apm/skills/demo", lines)
-        self.assertIn("would update: shared-primitives/checksums.json", lines)
-        self.assertEqual(len(refused), 1)
-        lines, refused = sync_shared.preview(self.tmp, overwrite=["b-pack/.apm/skills/demo"])
-        self.assertIn("would overwrite: b-pack/.apm/skills/demo", lines)
-        self.assertEqual(refused, [])
-        self.assertEqual(tree(self.tmp), before)
-
-    def test_checksums_do_not_depend_on_line_endings_or_file_order(self):
-        lf = sync_shared.checksums({"b.md": b"one\ntwo\n", "a.md": b"x\n"})
-        self.assertEqual(lf["files"]["a.md"], "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac")
-        shared = shared_repo(self.tmp)
-        stored = (shared / "checksums.json").read_bytes()
-        self.assertNotIn(b"\r", stored)
-        copies = self.tmp / "a-pack" / ".apm"
-        for root, ending in ((shared, b"\r\n"), (copies, b"\n")):
-            for path in list((root / "skills" / "demo").rglob("*.md")) + [root / "agents" / "helper.agent.md"]:
-                path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", ending))
-        self.assertIn(b"\r\n", (shared / "skills" / "demo" / "SKILL.md").read_bytes())
-        self.assertNotIn(b"\r", (copies / "skills" / "demo" / "SKILL.md").read_bytes())
-        self.assertEqual(sync_shared.plan(self.tmp), [])
-        self.assertEqual(sync_shared.drift(self.tmp), [])
-        self.assertEqual(sync_shared.sync(self.tmp), [])
-        self.assertEqual((shared / "checksums.json").read_bytes(), stored)
-        self.assertEqual(list(lf["files"]), ["a.md", "b.md"])
-        self.assertEqual(lf, sync_shared.checksums({"a.md": b"x\n", "b.md": b"one\ntwo\n"}))
-        self.assertNotEqual(lf["digest"], sync_shared.checksums({"a.md": b"x\n", "c.md": b"one\ntwo\n"})["digest"])
-
-    def test_a_stale_or_edited_checksum_record_is_reported(self):
-        shared = shared_repo(self.tmp)
-        stored = json.loads((shared / "checksums.json").read_text(encoding="utf-8"))
-        stored["skills"]["demo"]["files"]["SKILL.md"] = "0" * 64
-        (shared / "checksums.json").write_text(json.dumps(stored), encoding="utf-8")
-        self.assertIn("shared-primitives/checksums.json is out of date", " | ".join(sync_shared.drift(self.tmp)))
-
-    def test_foundation_metadata_is_validated(self):
-        shared_repo(self.tmp, foundation=True)
-        self.assertEqual(sync_shared.drift(self.tmp), [])
-        stored = json.loads((self.tmp / "shared-primitives" / "checksums.json").read_text(encoding="utf-8"))
-        self.assertEqual(stored["foundation"], {"version": "1.0.0", "skills": {"demo": "1.0.0"}})
-        cases = [
-            ({"version": "1.0"}, "version must be a semantic version"),
-            ({"skills": {"demo": "v1"}}, "skill demo must have a semantic version"),
-            ({"skills": {"demo": "1.0.0", "other": "1.0.0"}}, "skill other is not a shared skill"),
-            ({"consumers": {"a-pack": "1.0.0"}}, "skill demo is shipped by ['a-pack', 'b-pack'] but the consumers are ['a-pack']"),
-            ({"consumers": {"a-pack": "1.0.0", "b-pack": "2.0.0"}}, "consumer b-pack was validated against 2.0.0"),
-            ({"consumers": {"a-pack": "1.0.0", "b-pack": "1.1.0"}}, "consumer b-pack was validated against 1.1.0"),
-            ({"consumers": {"a-pack": "1.0.0", "b-pack": "one"}}, "consumer b-pack must declare a semantic version"),
-            ({"surprise": 1}, "unknown sections"),
-            ({"skills": {}}, "skills must map"),
-        ]
-        original = (self.tmp / "shared-primitives" / "foundation.json").read_text(encoding="utf-8")
-        for changes, expected in cases:
-            with self.subTest(changes=changes):
-                self.set_foundation(**changes)
-                self.assertIn(expected, " | ".join(sync_shared.foundation_problems(self.tmp)))
-                with self.assertRaises(sync_shared.Blocked):
-                    sync_shared.sync(self.tmp)
-                (self.tmp / "shared-primitives" / "foundation.json").write_text(original, encoding="utf-8")
-
-    def test_a_changed_foundation_skill_needs_a_higher_version_before_it_is_synchronized(self):
-        shared = shared_repo(self.tmp, foundation=True)
-        (shared / "skills" / "demo" / "SKILL.md").write_text("---\nname: demo\ndescription: Use when changed.\n---\n# Demo\n", encoding="utf-8")
-        before = tree(self.tmp)
-        with self.assertRaises(sync_shared.Blocked) as caught:
-            sync_shared.sync(self.tmp)
-        self.assertIn("skill demo changed since it was synchronized as 1.0.0; raise its version", " | ".join(caught.exception.problems))
-        self.assertEqual(tree(self.tmp), before)
-        self.set_foundation(skills={"demo": "1.1.0"})
-        self.assertIn("raise the foundation version above 1.0.0", " | ".join(sync_shared.foundation_problems(self.tmp)))
-        self.set_foundation(version="1.1.0")
-        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack", "b-pack"])
-        self.assertEqual(sync_shared.drift(self.tmp), [])
-        self.set_foundation(version="1.0.0", skills={"demo": "1.0.0"})
-        problems = " | ".join(sync_shared.foundation_problems(self.tmp))
-        self.assertIn("skill demo went from 1.1.0 down to 1.0.0", problems)
-        self.assertIn("the foundation went from 1.1.0 down to 1.0.0", problems)
-
-    def test_a_missing_or_empty_canonical_copy_blocks_the_run_and_deletes_nothing(self):
-        shared = shared_repo(self.tmp)
-        edited = self.tmp / "b-pack" / ".apm" / "skills" / "demo" / "SKILL.md"
-        edited.write_text("local work\n", encoding="utf-8")
-        canonical = shared / "skills" / "demo"
-        cases = {"empty": lambda: [shutil.rmtree(canonical), (canonical / "__pycache__").mkdir(parents=True)],
-                 "renamed": lambda: canonical.rename(shared / "skills" / "moved"),
-                 "no SKILL.md": lambda: (canonical / "SKILL.md").unlink()}
-        for label, damage in cases.items():
-            with self.subTest(case=label):
-                kept = self.tmp.parent / (self.tmp.name + "-kept")
-                shutil.copytree(canonical, kept)
-                damage()
-                before = tree(self.tmp)
-                lines, refused = sync_shared.preview(self.tmp)
-                self.assertIn("shared-primitives/skills/demo is missing", refused)
-                self.assertFalse([line for line in lines if "a-pack" in line or "b-pack" in line], lines)
-                with self.assertRaises(sync_shared.Blocked):
-                    sync_shared.sync(self.tmp)
-                self.assertEqual(tree(self.tmp), before)
-                self.assertEqual(edited.read_text(encoding="utf-8"), "local work\n")
-                for leftover in (canonical, shared / "skills" / "moved"):
-                    shutil.rmtree(leftover, ignore_errors=True)
-                shutil.move(str(kept), str(canonical))
-
-    def test_sync_writes_exactly_what_the_preview_lists(self):
-        shared = shared_repo(self.tmp)
-        (shared / "skills" / "demo" / "references" / "notes.md").write_text("second\n", encoding="utf-8")
-        (shared / "agents" / "helper.agent.md").write_text("new canonical agent\n", encoding="utf-8")
-        lines, refused = sync_shared.preview(self.tmp)
-        self.assertEqual(refused, [])
-        self.assertIn("would regenerate: a-pack/tests/skill-coverage.yml", lines)
-        listed = {line.split(": ", 1)[1] for line in lines}
-        before = tree(self.tmp)
-        sync_shared.sync(self.tmp)
-        after = tree(self.tmp)
-        written = {path for path in set(before) | set(after) if before.get(path) != after.get(path)}
-        self.assertTrue(written)
-        for path in written:
-            self.assertTrue(any(path == item or path.startswith(item + "/") for item in listed), f"{path} was written but not previewed")
-
-    def test_an_empty_or_cache_only_copy_folder_is_missing_not_a_conflict(self):
-        shared_repo(self.tmp)
-        copy = self.tmp / "a-pack" / ".apm" / "skills" / "demo"
-        shutil.rmtree(copy)
-        (copy / "__pycache__").mkdir(parents=True)
-        (copy / "__pycache__" / "x.pyc").write_bytes(b"cache")
-        self.assertEqual([step[0] for step in sync_shared.plan(self.tmp)], ["missing"])
-        self.assertEqual(sync_shared.sync(self.tmp), ["a-pack"])
-        self.assertEqual(sync_shared.drift(self.tmp), [])
-
-    def test_a_file_where_a_skill_folder_belongs_is_a_conflict_that_overwrite_can_replace(self):
-        shared_repo(self.tmp)
-        copy = self.tmp / "a-pack" / ".apm" / "skills" / "demo"
-        shutil.rmtree(copy)
-        copy.write_text("a file, not a folder\n", encoding="utf-8")
-        self.assertEqual([step[0] for step in sync_shared.plan(self.tmp)], ["conflict"])
-        with self.assertRaises(sync_shared.Blocked):
-            sync_shared.sync(self.tmp)
-        self.assertTrue(copy.is_file())
-        self.assertEqual(sync_shared.sync(self.tmp, overwrite=["./a-pack/.apm/skills/demo"]), ["a-pack"])
-        self.assertTrue((copy / "SKILL.md").is_file())
-
-    def test_overwrite_paths_must_be_relative_to_the_repository(self):
-        shared_repo(self.tmp)
-        (self.tmp / "a-pack" / ".apm" / "skills" / "demo" / "SKILL.md").write_text("local edit\n", encoding="utf-8")
-        for path in ("/a-pack/.apm/skills/demo", "a-pack/.apm/skills/demo/SKILL.md", "A-PACK/.apm/skills/demo", "../a-pack/.apm/skills/demo"):
-            with self.subTest(path=path), self.assertRaises(sync_shared.Blocked):
-                sync_shared.sync(self.tmp, overwrite=[path])
-
-    def test_a_malformed_checksum_record_is_a_clear_error(self):
-        shared = shared_repo(self.tmp)
-        for content in ('{"skills": {"demo": "x"}}', '{"skills": []}', '{"foundation": 1}', "[]", "{not json"):
-            with self.subTest(content=content):
-                (shared / "checksums.json").write_text(content, encoding="utf-8")
-                for call in (sync_shared.plan, sync_shared.preview, sync_shared.sync, sync_shared.drift):
-                    with self.assertRaises(SystemExit) as caught:
-                        call(self.tmp)
-                    self.assertIn("checksums.json", str(caught.exception))
-
-    def test_a_skill_leaving_the_foundation_needs_a_major_version(self):
-        shared = shared_repo(self.tmp, foundation=True)
-        (shared / "skills" / "other").mkdir()
-        (shared / "skills" / "other" / "SKILL.md").write_text("---\nname: other\ndescription: Use for other things.\n---\n# Other\n", encoding="utf-8")
-        consumers = json.loads((shared / "consumers.json").read_text(encoding="utf-8"))
-        consumers["skills"]["other"] = ["a-pack", "b-pack"]
-        (shared / "consumers.json").write_text(json.dumps(consumers), encoding="utf-8")
-        self.set_foundation(version="1.1.0", skills={"demo": "1.0.0", "other": "1.0.0"})
-        sync_shared.sync(self.tmp)
-        self.set_foundation(version="1.2.0", skills={"demo": "1.0.0"})
-        self.assertIn("other left the foundation", " | ".join(sync_shared.foundation_problems(self.tmp)))
-        self.set_foundation(version="2.0.0", skills={"demo": "1.0.0"}, consumers={"a-pack": "2.0.0", "b-pack": "2.0.0"})
-        self.assertEqual(sync_shared.foundation_problems(self.tmp), [])
-
-    def test_the_repository_foundation_names_the_five_diagram_skills_and_their_five_consumers(self):
-        meta = sync_shared.foundation(REPO)
-        self.assertEqual(sorted(meta["skills"]), ["diagram-validation-and-evidence", "drawio-core-generation", "drawio-render-export-and-review",
-                                                  "drawio-visual-quality-and-preservation", "drawio-xml-authoring"])
-        self.assertEqual(sorted(meta["consumers"]), ["aws-cloud-architect-pack", "aws-expert-designer-pack", "azure-cloud-architect-pack",
-                                                     "azure-expert-designer-pack", "google-cloud-architect-pack"])
-        self.assertEqual(sync_shared.foundation_problems(REPO), [])
-        self.assertEqual(sync_shared.record(REPO), sync_shared.expected_record(REPO))
-        self.assertEqual(sync_shared.plan(REPO), [])
-
-    def test_dry_run_on_the_repository_exits_zero_and_writes_nothing(self):
-        def shared_files() -> dict[str, bytes]:
-            return {name: data for name, data in tree(REPO / "shared-primitives").items() if "__pycache__" not in name}
-
-        before = shared_files()
-        tool = str(REPO / "tooling" / "sync_shared.py")
-        proc = subprocess.run([sys.executable, tool, "--dry-run"], cwd=REPO, capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertIn("dry run: 0 change(s), 0 reason(s) to refuse; nothing was written", proc.stdout)
-        self.assertEqual(shared_files(), before)
-        refused = subprocess.run([sys.executable, tool, "--dry-run", "--overwrite", "no-pack/.apm/skills/none"], cwd=REPO, capture_output=True, text=True)
-        self.assertEqual(refused.returncode, 1, refused.stdout + refused.stderr)
-        self.assertIn("does not name a conflicting copy", refused.stdout)
-        both = subprocess.run([sys.executable, tool, "--check", "--overwrite", "x"], cwd=REPO, capture_output=True, text=True)
-        self.assertEqual(both.returncode, 2, both.stdout + both.stderr)
+    def test_the_central_folder_and_its_synchronizer_are_gone(self):
+        self.assertFalse((REPO / "shared-primitives").exists(), "shared-primitives/ is back; packs own their content")
+        self.assertFalse((REPO / "tooling" / "sync_shared.py").exists())
+        workflow = (REPO / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
+        self.assertNotIn("sync_shared", workflow)
+        self.assertIn("python tooling/check_collisions.py --github --strict", workflow,
+                      "the collision check is what keeps same-named copies identical; it must stay in CI")
 
 
 if __name__ == "__main__":

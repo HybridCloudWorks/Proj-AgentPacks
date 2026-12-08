@@ -79,4 +79,4 @@ Read the diagram and its sources, and write only the report. Never edit the diag
 
 ## Connection to the pack
 
-This skill ships unchanged in the AWS, Azure and Google Cloud architect packs and the AWS and Azure designer packs, so whichever pack is installed last leaves the same skill in place. It closes every diagram workflow that starts in drawio-core-generation. Installed on its own, it still works and the guardrails above still apply. Installed with a pack, it follows that pack's always-on contract instruction for approval levels, handoffs and the completion report.
+This skill ships in the AWS, Azure and Google Cloud architect packs and in the AWS, Azure and Google Cloud designer packs. Each pack owns and maintains its own copy. While the copies are the same, whichever pack is installed last leaves the same skill in place. It closes every diagram workflow that starts in drawio-core-generation. Installed on its own, it still works and the guardrails above still apply. Installed with a pack, it follows that pack's always-on contract instruction for approval levels, handoffs and the completion report.
