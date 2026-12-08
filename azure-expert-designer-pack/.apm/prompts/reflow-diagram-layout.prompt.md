@@ -13,7 +13,7 @@ agent: azure-expert-designer
 
 Ask before writing over the existing file. Without that approval, write a reflowed copy under a new name.
 
-This is a REFLOW: geometry, waypoints and drawing order change, and nothing else. It follows "Changing an existing diagram" in `drawio-core-generation`. Run `scripts/diff_drawio.py --inventory` from `diagram-validation-and-evidence` first, name the cells that will move in a change manifest, and get the user's approval of it before the first write. A reflow is local by default: only the crowded area's cells are named. Reflowing a whole page is allowed when the user asks for it and the manifest names that page's cells. Never run an automatic layout over the file, and never rebuild it. A new label, style, parent, cell or page is an UPDATE: use the `update-azure-diagram` prompt.
+This is a REFLOW: geometry, waypoints and drawing order change, and nothing else. It follows "Changing an existing diagram" in `drawio-core-generation`. Run `scripts/diff_drawio.py --inventory` from `diagram-validation-and-evidence` first, name the cells that will move in a change manifest, and get the user's approval of it before the first write. A reflow is local by default: only the crowded area's cells are named. Reflowing a whole page is allowed when the user asks for it and the manifest names that page's cells. Never run an automatic layout over the file, and never rebuild it or regenerate any part of it. A page that cannot be made readable by moving the named cells is reported; replacing the diagram is a REBUILD that needs the user's explicit authorization. A new label, style, parent, cell or page is an UPDATE: use the `update-azure-diagram` prompt.
 
 ## Workflow
 

@@ -12,7 +12,7 @@ agent: azure-expert-designer
 - Whether other documents or tools refer to cell IDs or positions in the file.
 - Where the result goes: in place, or the path for an updated copy.
 
-This is an UPDATE. Every cell the request does not name stays as it is. Do not rebuild the diagram, run an automatic layout over it, or pass it through an importer or converter. If the user asks for a regenerated diagram, that is a REBUILD: say what it would lose and get explicit authorization first.
+This is an UPDATE. Every cell the request does not name stays as it is. Do not rebuild the diagram, run an automatic layout over it, or pass it through an importer or converter. If the user asks for a regenerated diagram, that is a REBUILD: say what it would lose and get explicit authorization first. Never choose a REBUILD yourself to make the change easier.
 
 ## Workflow
 

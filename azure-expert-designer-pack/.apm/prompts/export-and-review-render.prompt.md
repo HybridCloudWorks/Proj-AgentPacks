@@ -11,6 +11,8 @@ agent: azure-expert-designer
 - Format, pages, scale, background, border or crop, and the output path.
 - The intended consumption size, such as a slide, wiki page or print.
 
+This is an EXPORT. It reads the `.drawio` source and does not modify it: every export goes to a separate output path.
+
 ## Workflow
 
 1. Apply `drawio-render-export-and-review`. Detect the Draw.io Desktop executable from that skill's list of locations and print its version with `--version`. Do not assume it is on PATH. On Windows check the installer location `C:\Program Files\draw.io\draw.io.exe`, the per-user installation directory, and the Microsoft Store build: `app\draw.io.exe` inside the InstallLocation that `Get-AppxPackage *draw.io*` reports. When PowerShell is unavailable, `reg query "HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages" | findstr draw.io` names the package folder, and the executable is `C:\Program Files\WindowsApps\<package folder>\app\draw.io.exe`.

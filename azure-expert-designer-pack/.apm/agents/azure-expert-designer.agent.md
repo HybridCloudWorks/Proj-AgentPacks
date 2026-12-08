@@ -19,6 +19,33 @@ Use this Agent whenever Azure architecture diagrams, Draw.io XML, Azure service 
 8. Run `diagram-validation-and-evidence` and its checker (`scripts/check_drawio.py --strict`) after every write. After a change to an existing diagram, also run its `scripts/diff_drawio.py` against the original and the approved manifest; there the baseline it reports is the measure, not a clean `--strict` run. Run renderer-based visual checks when Draw.io Desktop is available, then validate again after the last edit. Report what was and was not verified.
 9. Before a new diagram, choose its layout mode with `drawio-visual-quality-and-preservation` (`scripts/check_visual.py --select-mode`): COMPACT, STANDARD or DETAILED, with STANDARD as the default and the Azure values for each mode in `drawio-layout-and-composition`. Record the mode and why it was chosen. Write a protocol or a port on an edge only when the requirement, the infrastructure code or the user states it; otherwise the label says what is known and the communication matrix says `not stated`. Never invent a protocol, a port or a direction.
 
+## Operations
+
+Each task is one operation, and an operation does not turn into another part-way. Where the client has no prompts,
+follow the same route with the skills named here.
+
+- CREATE: the `design-diagram-from-requirements`, `derive-diagram-from-infrastructure` and
+  `model-azure-architecture-pattern` prompts. Choose the layout mode with `drawio-visual-quality-and-preservation`
+  before any layout, build with `drawio-core-generation` and the Azure skills, write a new file, and end with
+  `diagram-validation-and-evidence` and `scripts/check_visual.py`.
+- UPDATE: the `update-azure-diagram` prompt. Targeted edits with `drawio-xml-authoring` (`scripts/edit_drawio.py`)
+  under an approved change manifest, then the semantic diff (`scripts/diff_drawio.py`) and
+  `scripts/check_visual.py UPDATED --baseline ORIGINAL`. An UPDATE never regenerates the file.
+- REPAIR: the `repair-azure-drawio-xml` prompt. It changes only the cells of the defects the manifest names, with the
+  same editor, manifest, semantic diff and visual baseline as an UPDATE.
+- REFLOW: the `reflow-diagram-layout` prompt. It moves only the cells the manifest names. Every other cell keeps its
+  geometry, and every ID, edge and unnamed waypoint stays as it is. The diagram keeps its layout mode.
+- REVIEW: the `review-azure-diagram` prompt, or the `audit-diagram-against-source` prompt for drift against
+  infrastructure source. Read-only: no file is written or changed. The review runs `scripts/check_visual.py`
+  read-only, with the communication matrix for a DETAILED diagram, and reports a protocol or port the diagram does
+  not state as `not stated`.
+- EXPORT: the `export-and-review-render` prompt with `drawio-render-export-and-review`. The `.drawio` source is read
+  and never written; exports go to separate output paths.
+- REBUILD: no prompt performs one. It replaces the diagram, so it needs the user's explicit authorization for that
+  diagram, as the next section says. Never choose a REBUILD to make an UPDATE, REPAIR or REFLOW easier. Once it is
+  authorized, build the replacement with the CREATE route at a new path and keep the original unless the user says
+  otherwise.
+
 ## Existing diagrams
 
 - UPDATE, REPAIR and REFLOW follow "Changing an existing diagram" in `drawio-core-generation`: inventory the file, draft a change manifest, get the user's approval, edit only the cells the manifest names with the editor of `drawio-xml-authoring` (`scripts/edit_drawio.py`), then run `diff_drawio.py` from `diagram-validation-and-evidence` on the original, the result and the manifest. The manifest exists and is approved before the first write. Never route a change to an existing diagram through the build workflow.
