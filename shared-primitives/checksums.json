@@ -2,11 +2,13 @@
   "about": "Written by tooling/sync_shared.py; do not edit by hand. The SHA-256 of every shared primitive file as last synchronized, over the file's bytes with CRLF line endings turned into LF. 'digest' is the SHA-256 of the sorted '<file sha256>  <path>' lines of one primitive. 'foundation' is the foundation version and skill versions that were synchronized with these checksums.",
   "algorithm": "sha256-lf",
   "foundation": {
-    "version": "1.2.0",
+    "version": "1.3.0",
     "skills": {
-      "diagram-validation-and-evidence": "1.2.0",
-      "drawio-core-generation": "1.2.0",
-      "drawio-render-export-and-review": "1.0.0"
+      "diagram-validation-and-evidence": "1.3.0",
+      "drawio-core-generation": "1.3.0",
+      "drawio-render-export-and-review": "1.0.0",
+      "drawio-visual-quality-and-preservation": "1.0.0",
+      "drawio-xml-authoring": "1.0.0"
     }
   },
   "skills": {
@@ -27,21 +29,21 @@
       }
     },
     "diagram-validation-and-evidence": {
-      "digest": "7a1d9a2d86256cbccc8c304687ae065cee256241b307af27f82d49f8f597f6e2",
+      "digest": "72c0021ff9f7a959b6b35e204b4beaef7258fd0349ccb8c6cbc4c3f01085736b",
       "files": {
         "SKILL.md": "0f16990556ec06a0b238273f70b201b2d1cf3365ec9bc0346a9f0797d30806bf",
-        "references/change-manifest.md": "eb32b372b6cc0d3ecbabd2f1368e377ab014aa16c2bde9c449483f2597667d61",
+        "references/change-manifest.md": "cca3975b1c8ab6619351444d9746fcc6425e1e3c7b34f1073082cb9b297d37bd",
         "references/provider-checks.md": "2a4194c340e0e22a863aceae642884608cc558c040775dd73349e1294b734cc6",
         "scripts/check_drawio.py": "56955e28bdcad1eccb6afaed3ccdc1d0d00b29b6270a862605fe3e3e78917860",
-        "scripts/diff_drawio.py": "cfb87daf5202967d8b2f09a6f4768842dfd11ac6c3efb829126175709d2f6aa7",
+        "scripts/diff_drawio.py": "554efa0e24e0c3d672bb117d41309a36325ff0a41b71a011b07d44646661a800",
         "scripts/icon_catalog.json": "e732ac4935bf23fbda5c95fd40e7a87d807c629c3bb41941a23da1c49e46bf1a",
         "scripts/icon_preferences.json": "11cb53d803272227800691886687f08bd582b0ceb743dc47902d97afe7983611"
       }
     },
     "drawio-core-generation": {
-      "digest": "d6f427b889dda510735ffb0b80eda6d58438f432024be92e69c0d9f91d44c967",
+      "digest": "705febca859dda26a32d611176f935c65ea526ad37d153ad3716c04d3ac99cbe",
       "files": {
-        "SKILL.md": "472905409c4aca5a0177a0f97e96e0ba4df5422643cbc9270e271371cefd9abb",
+        "SKILL.md": "1b28f872232f8c84c76438369f64aa668a966c9576d8debd9db41645826d1820",
         "references/providers.md": "8ffcf32e0966bb84a2ccd130121c5bd793eb15fe89b429ec18aa209cd7382ea7",
         "references/upstream-routing.md": "e519c40a26d774957e7038946aa55b27e3c8adb5e2295eea3493c828fb641aa1"
       }
@@ -51,6 +53,25 @@
       "files": {
         "SKILL.md": "7287001c24826a9799377ee392a7b49672a4f36ff6ace58612168e096d138949",
         "references/export-cli.md": "43cbb71a9c06207e91acb713f4893b116245b4ba953a70a271ae5df6e251558c"
+      }
+    },
+    "drawio-visual-quality-and-preservation": {
+      "digest": "2795dc06edf8130b487aaf96868f864e73aaa653aa15f5d5c8079fd0987f0f5c",
+      "files": {
+        "SKILL.md": "16e7781b70449663950cd0d71a4e588c6a382612e65d5eb8cb010b2d3c76d30f",
+        "references/communication-matrix.md": "b66a4b91854cb5e1af8fcf05df0f02761e9d471e91f4670d8a1dacf486da0012",
+        "references/layout-modes.md": "ebbfc2638983eaeaa5bfb3608d64ff4b6d9a7242308702f5f4d7bf583946977d",
+        "references/visual-corrections.md": "8570dcf2d0a1bee975d68bc92821c2bd41c86483e3287d061b35017e521fedac",
+        "scripts/check_visual.py": "49d45e1af0663868e6aea1a78c916f2011f229c918a16dc6e03ba713d288b205"
+      }
+    },
+    "drawio-xml-authoring": {
+      "digest": "40b6bc7ed5ce586d2d988fdca3a8f739111933db234d094e8fcd73c10512ed29",
+      "files": {
+        "SKILL.md": "7eabfaefa5789d4d8a27ee68e3b31738bb8235c2a483e27dc2bb4c357e681bce",
+        "references/edit-operations.md": "8f314f7f7ee26c013427883568f2e2f55f878607b35ba6a2e5c2643521f172de",
+        "references/xml-structure.md": "d5fbe8d2a8d930930b266f8c823410115bab7cefd83143a5e5f11e29c5e3e63d",
+        "scripts/edit_drawio.py": "3e06cadc3124f8bfa1d332723de12efbf6890ddd2cff1fd27f003304dd6311ad"
       }
     },
     "playwright-validation": {

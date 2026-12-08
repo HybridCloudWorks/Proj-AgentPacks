@@ -152,3 +152,28 @@ Not done:
 - Open question 3: the three architect packs list and route the new skills, but their agents and prompts were not audited beyond that.
 - Open question 4: APM install order and cleanup of a removed skill were not tested. An install of each designer pack into an empty project was tested; see the report of this work.
 - No render was made of any diagram, and the pipeline on GitHub was not run.
+
+## Status after WP7 and WP8 (2026-12-08)
+
+Carried out on the same local branch. Nothing was pushed, merged, tagged or released by this work. The foundation stays at 1.3.0, which has not been released.
+
+Corrected, each with a regression test:
+
+- **Ports.** After a protocol name or the word port, a number is reported only when it ends its phrase. A number followed by any other word is `not stated`, and a list or range is read whole or not at all. Lists and ranges of protocol versions and of HTTP status codes, product years, numbers with a thousands separator, a count before the word ports, and numbered steps are not ports. Each line of a label and each label cell of an edge is read on its own. This is stricter than the rule delivered with WP6: labels such as `TCP 1433 MS SQL` and `HTTPS 443 via the gateway`, which the first rule read, now read `not stated`, and six expectations in `tooling/tests/test_check_visual.py` were changed to say so. The communication-matrix reference tells authors to write the port last in its phrase.
+- **Page-level text.** The semantic diff compares the text around the cells page by page whether or not a page change is authorized. An authorized page change excuses only the opening tags of that page's `diagram` and `mxGraphModel` elements. A `diagram` element nested inside a cell no longer shifts the page count.
+- **Stale files.** The editor checks the diagram, the target and the kept copy before anything is written and again immediately before the write, and in place it replaces only the bytes it checked.
+- **Whitespace.** A cell is removed and inserted together with the whitespace in front of it.
+
+Routing: the AWS and Azure designer agents name the seven operations (CREATE, UPDATE, REPAIR, REFLOW, REVIEW, EXPORT, REBUILD) and the skills each one uses; REVIEW and EXPORT are read-only, and REBUILD needs explicit authorization and is never chosen to make an UPDATE, REPAIR or REFLOW easier. Each pack has `tests/test_operation_routing.py`. No prompt or skill was added.
+
+Rendering: Draw.io Desktop 32.8.0 was already installed on the workstation used. Each designer pack was installed with APM into an empty project, and its installed scripts carried an UPDATE and a REFLOW through the editor, the semantic diff, the structural check and the visual check before the result was exported to PNG and inspected. The AWS render showed three defects the static check cannot see (two labels overlapping, an edge through a new icon, an edge along a subnet border); they were corrected as a REFLOW of four named cells and the diagram was rendered again.
+
+Independent reviews: the corrections were reviewed read-only four times by reviewers that had not seen the author's conclusions. The first three asked for changes, which were made; the fourth is recorded in the report of this work.
+
+Stated limits:
+
+- A number that ends its phrase directly after a protocol name is read as a port, whatever it means (`TCP 3`, `Kafka 3 TCP 9092`, `TCP 5 to port 80`). `TCP 1,433` reads as 1 and 433, and `TCP 80,110` reads `not stated`. The host form reads `main.py:42` as a port.
+- An added page and a page under a `compressed_page` repair have no text to compare; only the meaning of their cells is compared.
+- The rendered diagrams were the packs' skeleton templates with small edits. No diagram of a real workload at DETAILED, with ports stated on every flow, was rendered.
+- The pipeline on GitHub was not run. The tools were run on Python 3.14 only; the shared pipeline uses 3.12.
+- Open questions 3, 4, 5 and 6 are unchanged.

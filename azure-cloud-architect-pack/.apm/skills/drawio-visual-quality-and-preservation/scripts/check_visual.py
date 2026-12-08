@@ -101,26 +101,43 @@ PROTOCOL = re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?![A-Za-z0-9])", re.IG
 # a letter, "%" or a decimal, a time ("12:30"), a ratio ("1:1"), a CIDR prefix ("/24") and a duration ("Timeout: 30s")
 # are not ports.
 _PORT = r"\d{1,5}(?:\s*-\s*\d{1,5})?"
-_LIST = _PORT + r"(?:\s*,\s*:?\s*" + _PORT + r")*"
-# Nothing that makes the number something else may follow: a unit, a decimal, a time or ratio ("02:00", "1:1"),
-# a compound ("3-way"). Units are matched in their own case: "MS SQL" and "Kibana" are not units.
-_UNIT = r"(?-i:ms|s|sec|secs|min|mins|h|hr|hrs|hours?|days?|[kKMGT]i?[bB](?:ps|/s)?)"
-_END = r"(?![\w%]|\.\d|:\d|-[A-Za-z]|\s*(?:%|" + _UNIT + r"(?![\w])))"
+# "10,500" is one number with a thousands separator, not two ports: a comma with exactly three digits straight after it,
+# the last of them 0, does not continue a list. "80,443" is still a list; "80,110" is read as "not stated".
+_LIST = _PORT + r"(?:\s*,(?!\d\d0(?!\d))\s*:?\s*" + _PORT + r")*"
+# After a protocol name or the word port, a number is a port only when it ends its phrase. What may follow it is listed
+# here, and nothing else may: the end of the label; a closing bracket, a comma, a semicolon or a full stop that ends the
+# phrase; "/tcp" or "/udp"; a protocol name in brackets ("TCP/5432 (TLS)"); or, after a space and at most one joining
+# word, another protocol name or the word port that is itself not followed by a plain word ("TCP 443 https", "HTTPS 443
+# and gRPC 50051"). A number followed by anything else may be counting or measuring it ("Kafka 3 brokers", "UDP 1500
+# MTU", "TCP 30 s", "TCP 3 to 5 nodes", "10,000 users", "8000\u20138100"), and no list of words can tell, so it is not
+# reported. A list or a range is therefore read whole or not at all. A full stop ends a phrase only at the end of the
+# label ("1. TCP 2. UDP" numbers its steps). The protocol name or the word port that follows must itself end its phrase
+# or state a number that does ("TCP 3 and UDP 2 flows", "TCP 3 ports" state nothing).
+_JOINING = r"to|and|via|over|from|on|in|for|with"
+_STOP = r"(?:\s*(?:$|[,;](?!\s*:?\s*\d)|\.(?=\s*$)))"
+_NEXT = (r"(?:" + _STOP + r"|\s*[)\]]|(?:\s*[:(]\s*|/\s*|\s+)" + _LIST + r"(?=" + _STOP + r"|\s*[)\]/]"
+         r"|\s+(?:" + _JOINING + "|" + _NAMES + r")(?![\w])))")
+_END = (r"(?=" + _STOP + r"|\s*[)\]]" + _STOP + r"|\s*/\s*(?:tcp|udp)(?![\w])|\s*\(\s*(?:" + _NAMES + r")\s*\)"
+        r"|\s+(?:(?:" + _JOINING + r")\s+)?(?:(?:" + _NAMES + r")(?![\w])" + _NEXT + r"|ports?(?:\s*:)?\s*\d))")
+_ATTACHED = r"(?![\w%:]|\.\d|\s*[,-]\s*\d)"  # after host:port, where the form itself says it is a port
 PORT_PATTERNS = (
-    ("protocol", re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?:\s*[:(/]\s*|\s+)(" + _LIST + ")" + _END, re.IGNORECASE)),
-    ("port", re.compile(r"(?<![A-Za-z0-9])()ports?\s*:?\s*(" + _LIST + ")" + _END, re.IGNORECASE)),
-    ("transport", re.compile(r"(?<![\w./:])()(\d{1,5})\s*/\s*(?:tcp|udp)(?![A-Za-z0-9])", re.IGNORECASE)),
+    ("protocol", re.compile(r"(?<![A-Za-z0-9])(" + _NAMES + r")(?:\s*[:(]\s*|/\s*|\s+)(" + _LIST + ")" + _END, re.IGNORECASE)),
+    ("port", re.compile(r"(?<![A-Za-z0-9])()ports?(?:\s*:)?\s*(" + _LIST + ")" + _END, re.IGNORECASE)),
+    ("transport", re.compile(r"(?<![\w./:,\-])()(\d{1,5})\s*/\s*(?:tcp|udp)(?![A-Za-z0-9])", re.IGNORECASE)),
     # A host is a dotted name whose last part starts with a letter, an IPv4 address, localhost or a bracketed IPv6.
     ("host", re.compile(r"()(?:(?<![\w.\-])(?:(?:[A-Za-z0-9\-]+\.)+[A-Za-z][A-Za-z0-9\-]*|\d{1,3}(?:\.\d{1,3}){3}|localhost)|\])"
-                        r"\:(\d{1,5})" + _END)),
-    ("url", re.compile(r"://()[^\s/:]+:(\d{1,5})" + _END)),
+                        r"\:(\d{1,5})" + _ATTACHED)),
+    ("url", re.compile(r"://()[^\s/:]+:(\d{1,5})" + _ATTACHED)),
 )
 MAX_PORT = 65535
 VERSIONED = ("http", "https", "quic", "tls", "mtls", "smb", "nfs", "snmp", "imap", "ssh", "mqtt", "ldap", "ldaps",
              "kerberos", "ntp")  # "HTTP/2", "TLS 1", "SMB 3", "MQTT 5": a version, not a port
 PROTOCOL_VERSIONS = (1, 2, 3, 4, 5)
 PORTLESS = ("icmp", "bgp")  # a number after these is a type or an AS number
-HTTP_STATUS = (200, 201, 202, 204, 301, 302, 304, 307, 308, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504)
+SQL_YEARS = range(1990, 2050)  # "SQL 2019", "SQL 2019-2022": product versions
+# The registered HTTP status codes. 443 is not one, so "HTTPS 443" stays a port.
+HTTP_STATUS = (*range(100, 104), *range(200, 209), 226, *range(300, 309), *range(400, 419), *range(421, 427), 428, 429, 431, 451,
+               *range(500, 509), 510, 511)
 NUMBER = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")  # what draw.io reads as a number, not what Python does
 
 
@@ -273,7 +290,7 @@ def build_page(checker, index, key: str, name: str, position: int, model: ET.Ele
             "children": children, "labels": labels, "shapes": shapes, "containers": containers, "chains": chains,
             "boxes": boxes, "icons": icons, "edges": edges, "depth": depth}
     page["attached"] = [e for e in edges if e["source"] in by_id and e["target"] in by_id]
-    stated = sum(1 for e in edges if any(flow_of(edge_label(page, e))))
+    stated = sum(1 for e in edges if any(flow_of(edge_texts(page, e))))
     page["protocol_share"] = stated / len(edges) if edges else 0.0
     return page
 
@@ -339,39 +356,62 @@ def _ports(text: str) -> list[str]:
     return out
 
 
-def flow_of(label: str) -> tuple[list[str], list[str]]:
-    """(protocols, ports) written in a label, in the order written. Nothing is derived from anything else."""
+def _all_in(ports: list[str], allowed) -> bool:
+    return bool(ports) and all(int(n) in allowed for port in ports for n in port.split("-"))
+
+
+def _status_class(port: str) -> bool:
+    ends = [int(n) for n in port.split("-")]
+    return len(ends) == 2 and ends[0] % 100 == 0 and ends[1] == ends[0] + 99 and 100 <= ends[0] <= 500
+
+
+def flow_of(label: str | list[str]) -> tuple[list[str], list[str]]:
+    """(protocols, ports) written in a label, in the order written. Nothing is derived from anything else. A label
+    given as several texts (an edge's own text and its label cells) or written on several lines is read one text and
+    one line at a time, so a number never joins a protocol name it was not written beside."""
+    texts = [label] if isinstance(label, str) else list(label)
+    lines = [line for text in texts for line in re.split(r"[\r\n]+", text)]
     protocols: list[str] = []
-    for match in PROTOCOL.finditer(label):
-        name = _SPELLING[match.group(1).lower()]
-        if name not in protocols:
-            protocols.append(name)
-    found: list[tuple[int, int, str]] = []
-    for kind, pattern in PORT_PATTERNS:
-        for match in pattern.finditer(label):
-            ports = _ports(match.group(2))
-            if kind == "protocol" and match.group(1).lower() in VERSIONED and len(ports) == 1 \
-                    and ports[0].isdigit() and int(ports[0]) in PROTOCOL_VERSIONS:
-                continue  # a protocol version, not a port
-            if kind == "protocol" and match.group(1).lower() in PORTLESS:
-                continue
-            if kind == "protocol" and match.group(1).lower() in ("http", "https") and len(ports) == 1 \
-                    and ports[0].isdigit() and int(ports[0]) in HTTP_STATUS:
-                continue  # "HTTP 404": a status code
-            found += [(match.start(2), place, port) for place, port in enumerate(ports)]
+    found: list[tuple[int, int, int, str]] = []
+    for number, line in enumerate(lines):
+        for match in PROTOCOL.finditer(line):
+            name = _SPELLING[match.group(1).lower()]
+            if name not in protocols:
+                protocols.append(name)
+        for kind, pattern in PORT_PATTERNS:
+            for match in pattern.finditer(line):
+                ports = _ports(match.group(2))
+                name = match.group(1).lower() if kind == "protocol" else ""
+                if kind in ("protocol", "port") and line[match.end(2):].lstrip()[:1] in (")", "]"):
+                    before = line[:match.start(2)]
+                    if before.count("(") + before.count("[") <= before.count(")") + before.count("]"):
+                        continue  # "a) TCP 1) UDP 2)": the bracket closes nothing, it numbers a step
+                if name in VERSIONED and _all_in(ports, PROTOCOL_VERSIONS):
+                    continue  # "HTTP/2", "SMB 2, 3", "NFS 3-4": protocol versions, not ports
+                if name in PORTLESS:
+                    continue
+                if name in ("http", "https") and ports and all(_status_class(p) or _all_in([p], HTTP_STATUS) for p in ports):
+                    continue  # "HTTP 404", "HTTP 200, 404", "HTTP 500-599": status codes
+                if name == "sql":
+                    ports = [p for p in ports if not _all_in([p], SQL_YEARS)]  # "SQL 2019, 1433": a product year, then a port
+                found += [(number, match.start(2), place, port) for place, port in enumerate(ports)]
     ports = []
-    for _, _, value in sorted(found):
+    for *_, value in sorted(found):
         if value not in ports:
             ports.append(value)
     return protocols, ports
 
 
+def edge_texts(page: dict, edge: dict) -> list[str]:
+    """The edge's own text, then the text of each of its label cells, kept apart."""
+    return [text for text in [edge["label"]] + [c["label"] for c in page["children"].get(edge["id"], [])
+                                                 if c["vertex"] and c["connectable"] == "0"] if text]
+
+
 def edge_label(page: dict, edge: dict) -> str:
     """The edge's label as written: its own text, then the text of its label cells (connectable="0" vertices whose
     parent is the edge)."""
-    parts = [edge["label"]] + [c["label"] for c in page["children"].get(edge["id"], [])
-                               if c["vertex"] and c["connectable"] == "0"]
-    return " ".join(p for p in parts if p)
+    return " ".join(edge_texts(page, edge))
 
 
 def infer_mode(document: dict) -> dict | None:
@@ -779,7 +819,7 @@ def run_matrix(path: Path, checker, index, page_key: str | None = None) -> dict:
             start = edge["keys"].get("startArrow", "none") not in ("none", "")
             finish = edge["keys"].get("endArrow", "classic") not in ("none", "")  # draw.io's default end is an arrow
             label = edge_label(page, edge)
-            protocols, ports = flow_of(label)
+            protocols, ports = flow_of(edge_texts(page, edge))
             rows.append({"page": page["key"], "edge": edge["id"], "source": ends[0], "destination": ends[1],
                          "direction": {(False, True): "->", (True, False): "<-", (True, True): "<->"}.get(
                              (start, finish), "--"),

@@ -472,6 +472,18 @@ class UnexpectedChanges(Case):
         self.assertEqual("FAIL", report["result"])
         self.assertEqual(["p1"], [found["page"] for found in report["rewritten"]])
 
+    def test_a_diagram_element_inside_a_cell_does_not_shift_the_pages(self):
+        text = self.original.read_text(encoding="utf-8")
+        marker = '<mxCell id="notes" value="Notes" parent="0" />'
+        self.assertEqual(1, text.count(marker))
+        nested = text.replace(marker, '<mxCell id="notes" value="Notes" parent="0"><diagram id="inner" /></mxCell>')
+        self.original.write_text(nested, encoding="utf-8")
+        self.assertIn('<diagram id="p2"', nested)
+        self.updated.write_text(nested.replace('<diagram id="p2"', '<diagram  id="p2"'), encoding="utf-8")
+        report = self.diff(self.manifest())
+        self.assertEqual("FAIL", report["result"])
+        self.assertEqual(["p2"], [found["page"] for found in report["rewritten"]])
+
     def test_spacing_inside_a_comment_is_text(self):
         text = self.original.read_text(encoding="utf-8").replace("<mxfile", "<!-- reviewed by the platform team -->\n<mxfile", 1)
         self.original.write_text(text, encoding="utf-8")

@@ -847,12 +847,21 @@ class SecondReview(Case):
             with self.subTest(label=label):
                 self.assertEqual([], check_visual.flow_of(label)[1])
 
-    def test_a_word_that_only_looks_like_a_unit_does_not_hide_a_port(self) -> None:
-        for label, port in (("TCP 1433 MS SQL", "1433"), ("HTTPS 443 Kibana", "443"), ("TCP 443 tbl sync", "443"),
-                            ("TCP 3306 MB4", "3306"), ("HTTPS 443", "443"), ("MQTT 8883", "8883"), ("SSH 22", "22"),
-                            ("db.internal:5432", "5432"), ("10.0.0.5:443", "443"), ("api-1.prod:8080", "8080")):
+    def test_a_port_written_last_in_its_phrase_is_read(self) -> None:
+        for label, port in (("MS SQL, TCP 1433", "1433"), ("Kibana: HTTPS 443", "443"), ("tbl sync, TCP 443", "443"),
+                            ("HTTPS 443", "443"), ("MQTT 8883", "8883"), ("SSH 22", "22"), ("TCP 443 https", "443"),
+                            ("db.internal:5432", "5432"), ("10.0.0.5:443", "443"), ("api-1.prod:8080", "8080"),
+                            ("TCP/5432 (TLS)", "5432"), ("via the gateway, HTTPS 443", "443"), ("HTTPS 443, to the API", "443"),
+                            ("Kafka (9092)", "9092"), ("HTTPS 443.", "443"), ("ldaps 636/tcp", "636")):
             with self.subTest(label=label):
                 self.assertEqual([port], check_visual.flow_of(label)[1])
+
+    def test_a_number_followed_by_a_word_it_may_count_is_not_stated(self) -> None:
+        # Stricter than the first version of this rule, which read these as ports: no list of nouns can tell a port
+        # followed by a remark from a number that counts the next word, so the checker says "not stated".
+        for label in ("TCP 1433 MS SQL", "HTTPS 443 Kibana", "TCP 443 tbl sync", "TCP 3306 MB4"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
 
     def test_a_real_unit_still_hides_the_number(self) -> None:
         for label in ("TCP 30 ms", "HTTPS 5 GB", "TCP 10 Mbps", "HTTPS 30s", "TCP 5 min"):
@@ -877,11 +886,72 @@ class UnrelatedNumbers(Case):
                 self.assertEqual([], check_visual.flow_of(label)[1])
 
     def test_the_port_beside_a_count_is_still_read(self) -> None:
-        for label, ports in (("TCP 80, 2 replicas", ["80"]), ("HTTPS 443 (3 replicas)", ["443"]), ("Kafka 9092, 3 brokers", ["9092"]),
-                             ("TCP 443 https", ["443"]), ("SQL 1433", ["1433"]), ("TCP 5432 to 2 replicas", ["5432"]),
-                             ("HTTPS 443 and gRPC 50051", ["443", "50051"])):
+        for label, ports in (("3 replicas, HTTPS 443", ["443"]), ("3 brokers, Kafka 9092", ["9092"]), ("2 replicas; TCP 80", ["80"]),
+                             ("TCP 443 https", ["443"]), ("SQL 1433", ["1433"]), ("2 replicas: TCP 5432", ["5432"]),
+                             ("HTTPS 443 and gRPC 50051", ["443", "50051"]), ("TCP 80, 443", ["80", "443"]),
+                             ("TCP 8000-8100", ["8000-8100"])):
             with self.subTest(label=label):
                 self.assertEqual(ports, check_visual.flow_of(label)[1])
+
+    def test_a_list_or_a_range_is_read_whole_or_not_at_all(self) -> None:
+        # Never a part of what was written: "TCP 80, 2 replicas" used to give 80, and "HTTPS 10,000 users" gave 10.
+        for label in ("TCP 8000-8100 connections", "TCP 80, 443 requests", "ports 80, 443 listeners", "HTTPS 10,000 users",
+                      "TCP 2-4 replicas", "Kafka 3, 5 brokers", "TCP 1,500 MTU", "TCP 80, 2 replicas", "Kafka 9092, 3 brokers"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+
+    def test_lists_of_versions_status_codes_and_separated_thousands_are_not_ports(self) -> None:
+        # What the fourth independent reading found at the end of a label, where the phrase rule alone lets a number through.
+        for label in ("HTTP 1, 2", "HTTP/2, 3", "SMB 2, 3", "NFS 3, 4", "SNMP 1, 2, 3", "MQTT 3, 5", "NFS 3-4", "SMB 2-3", "TLS 1-3",
+                      "HTTP 200, 404", "HTTPS 200, 201", "HTTP 200-299", "HTTP 500-599", "HTTP 418", "HTTP 405", "HTTP 206",
+                      "HTTP 422", "HTTP 501", "HTTP 100", "TCP 10,500", "Kafka 12,500", "Kafka 12,500.", "UDP 1,500",
+                      "ports 10,500", "1,500/udp", "2-3/tcp", "TCP 3 ports", "Kafka 3 ports", "exposes TCP 2 ports",
+                      "TCP 4 via ports", "TCP 3 and UDP 2 flows", "TCP 100 and UDP 200 Mbps", "1. TCP 2. UDP 3. DNS",
+                      "1. TCP\n2. UDP\n3. DNS", "1. HTTPS 2. gRPC 3. Kafka", "a) TCP 1) UDP 2)", "TCP\n1", "TCP\r\n1"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+        for label, ports in (("SQL 2019, 1433", ["1433"]), ("HTTPS 443", ["443"]), ("HTTP 80, 8080", ["80", "8080"]),
+                             ("TCP 80,443", ["80", "443"]), ("TCP 80, 8080", ["80", "8080"]), ("(TCP 443)", ["443"]),
+                             ("Kafka (9092)", ["9092"]), ("HTTPS 443 and gRPC 50051", ["443", "50051"]), ("TCP 443 https", ["443"]),
+                             ("HTTPS 443\nTCP 5432", ["443", "5432"]), ("port 8080", ["8080"]), ("ports: 80, 443", ["80", "443"])):
+            with self.subTest(label=label):
+                self.assertEqual(ports, check_visual.flow_of(label)[1])
+
+    def test_a_number_in_one_label_cell_is_not_joined_to_a_protocol_in_another(self) -> None:
+        self.assertEqual((["TCP"], []), check_visual.flow_of(["TCP", "1"]))
+        self.assertEqual((["HTTPS", "TCP"], ["443"]), check_visual.flow_of(["HTTPS 443", "TCP", "2"]))
+
+    def test_the_word_port_before_a_long_run_of_spaces_is_read_in_linear_time(self) -> None:
+        import time
+        started = time.perf_counter()
+        self.assertEqual([], check_visual.flow_of("port" + " " * 100_000 + "x")[1])
+        self.assertEqual([], check_visual.flow_of("port" + " " * 50_000 + ":" + " " * 50_000 + "x")[1])
+        self.assertLess(time.perf_counter() - started, 5)
+
+    def test_only_a_number_that_ends_its_phrase_is_a_port(self) -> None:
+        # What a third independent reading found: joining words, protocol names used as adjectives, other separators,
+        # words in other scripts and punctuation in front of the counted word. Two of these were read as ports by
+        # earlier versions of this rule ("TCP 5432 to 2 replicas", "HTTPS 443 (3 replicas)"); they are "not stated" now.
+        for label in ("TCP 3 to 5 brokers", "TCP 2 in 3 zones", "HTTPS 6 in 8 zones", "TCP 3 and 5 nodes", "TCP 3 via 2 hops",
+                      "TCP 10 to 20 connections", "TCP 1024 to 65535 clients", "TCP 1 to N", "TCP 3 in parallel", "TCP 5 on demand",
+                      "TCP 3 tcp nodes", "TCP 5 http requests", "Kafka 3 kafka brokers", "TCP 3 (tls nodes)",
+                      "TCP 8000\u20138100 connections", "TCP 8000 \u2013 8100", "TCP 2\u20134 replicas", "TCP 10 000 users",
+                      "TCP 80 3 brokers", "TCP 3 (2 nodes)", "TCP 3/5 healthy", "TCP 3 & 5 brokers", "TCP 3 * 2 nodes",
+                      "TCP 80; 443 requests", "TCP 80/443 requests", "kafka :9092, :9093 listeners",
+                      "TCP 3 \u0443\u0437\u043b\u0430", "TCP 3 \u00e9tapes", "TCP 3 \u00d7 nodes", "TCP 3: brokers", "TCP 3 = brokers",
+                      "TCP 3 - brokers", "TCP 3 [nodes]", "TCP 3 \"brokers\"", "TCP 3 #nodes", "TCP (3) nodes", "TCP 3\u200bbrokers",
+                      "TCP 5432 to 2 replicas", "HTTPS 443 (3 replicas)", "HTTPS 443 via the gateway", "TCP 80 and 443"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
+
+    def test_counts_in_any_case_spelling_or_punctuation_are_not_ports(self) -> None:
+        for label in ("Kafka 3 Brokers", "Kafka 3 BROKERS", "Kafka 12 Partitions", "TCP 2 Replicas", "TCP 3 Zones", "UDP 1500 mtu",
+                      "TCP 1400 mss", "TCP 3 azs", "TCP 100 qps", "TCP 4 CPUs", "TCP 2 NICs", "TCP 2 VMs", "TCP 2 IPs",
+                      "TCP 2 listener", "TCP 2 tunnel", "TCP 30 second timeout", "TCP 5 minute timeout", "UDP 1500 byte MTU",
+                      "TCP 10 GbE", "DNS 300 TTL", "TCP 3 (nodes)", "TCP 3+ nodes", "Kafka 3 x brokers", "TCP 2 of 3",
+                      "TCP 2 or 3 replicas", "TCP /24", "SQL 2019, 2022", "SQL 2019-2022", "SQL 1999", "SQL 2045"):
+            with self.subTest(label=label):
+                self.assertEqual([], check_visual.flow_of(label)[1])
 
 
 class CommandLine(Case):

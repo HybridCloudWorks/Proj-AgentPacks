@@ -49,6 +49,7 @@ from __future__ import annotations
 import argparse
 import base64
 import difflib
+import hashlib
 import importlib.util
 import json
 import os
@@ -696,12 +697,22 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
         raise NotApplied("an edit in place needs source_diagram.original.kept_copy: the editor compares the result "
                          "with that copy (write to a new file, or name a kept copy)")
     recorded = manifest["source_diagram"].get("sha256")
-    original, restart = source, False
+    original, restart, verified = source, False, None
+    if in_place:
+        # A kept copy that is not the manifest's original is stale: found here, before anything is written.
+        if kept.resolve() == source.resolve():
+            raise NotApplied(f"the kept copy {kept} is the diagram itself; name another file for the copy")
+        if kept.exists() and not kept.is_file():
+            raise NotApplied(f"the kept copy {kept} exists and is not a file")
     try:
+        if in_place and kept.is_file() and validator.digest_of_file(kept) != recorded:
+            raise NotApplied(f"the kept copy {kept} is not the original this manifest names (its sha256 differs): it is "
+                             "left from other work; move it away, or name another kept copy in a new manifest")
         if in_place and kept.is_file() and validator.digest_of_file(kept) == recorded \
                 and validator.digest_of_file(source) != recorded:
             # The file was changed after its copy was kept. Only an earlier result of this same manifest may be
             # replaced; anything else is someone's work, and the edits would silently discard it.
+            verified = source.read_bytes()  # the earlier result as it is checked now; only these bytes are replaced
             if validator.run_diff(kept, source, manifest_path)["result"] != "PASS":
                 raise NotApplied(f"{source} was changed outside this manifest since its kept copy was made; restore it "
                                  f"from {kept}, or draft and approve a new manifest")
@@ -715,6 +726,8 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
     if original.stat().st_size > MAX_FILE_BYTES:
         raise NotApplied(f"{original} is larger than {MAX_FILE_BYTES // 1048576} MB")
     before = original.read_bytes()
+    if hashlib.sha256(before.replace(b"\r\n", b"\n")).hexdigest() != recorded:
+        raise NotApplied(f"{original} changed after it was checked against the manifest; nothing was written")
     after = apply_edits(before, edits)
     report = {"manifest": str(manifest_path), "edits": len(edits), "original": str(original), "target": str(target),
               "operations": [f"{e['op']} {e.get('page', '')}/{e.get('cell', e.get('id', '-'))}" for e in edits],
@@ -725,6 +738,9 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
     if after == before:
         raise NotApplied("the edits change nothing")
     previous = target.read_bytes() if target.is_file() else None
+    if in_place and previous != (verified if restart else before):
+        # In place, the only bytes this run may replace are the ones it checked: the original, or the earlier result.
+        raise NotApplied(f"{target} changed while the edits were being prepared; nothing was written")
     if target.exists() and not target.is_file():
         raise NotApplied(f"the target {target} exists and is not a file")
     if not in_place and previous is not None and previous != after:
@@ -747,6 +763,11 @@ def run(manifest_path: Path, edits_path: Path, validator_path: Path, dry_run: bo
         if made_copy:
             kept.unlink(missing_ok=True)
 
+    # Last look before writing: a file that changed while this run was working is not this run's to replace.
+    if (target.read_bytes() if target.is_file() else None) != previous:
+        raise NotApplied(f"the target {target} changed while the edits were being prepared; nothing was written")
+    if in_place and kept.exists() and (not kept.is_file() or validator.digest_of_file(kept) != recorded):
+        raise NotApplied(f"the kept copy {kept} changed while the edits were being prepared; nothing was written")
     try:
         if in_place and not kept.is_file():
             write_atomically(kept, before)

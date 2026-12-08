@@ -603,6 +603,48 @@ class Gate(Case):
         self.assertIn("changed while the edits were being prepared", str(caught.exception))
         self.assertEqual(b"written by someone else meanwhile", self.target.read_bytes())
 
+    def test_an_edit_in_place_never_replaces_bytes_it_did_not_check(self):
+        diagram = self.tmp / "diagram.drawio"
+        shutil.copy(self.original, diagram)
+        self.target = diagram
+        manifest = self.manifest(target_diagram={"path": "diagram.drawio"}, source_diagram={
+            "path": "diagram.drawio", "sha256": diff_drawio.digest_of_file(diagram), "original": {"kept_copy": "keep.drawio"}},
+            **mods("p1", app=["label"]))
+        foreign = self.text.replace('value="Notes"', 'value="FOREIGN"').encode("utf-8")
+        self.assertNotEqual(self.text.encode("utf-8"), foreign)
+        real = edit_drawio.apply_edits
+        self.addCleanup(setattr, edit_drawio, "apply_edits", real)
+
+        def interfere(before: bytes, edits: list) -> bytes:
+            diagram.write_bytes(foreign)
+            return real(before, edits)
+
+        # A fresh run: someone changes the diagram while the edits are prepared.
+        edit_drawio.apply_edits = interfere
+        with self.assertRaises(edit_drawio.NotApplied) as caught:
+            self.run_edits(manifest, self.LABEL)
+        self.assertIn("changed while the edits were being prepared", str(caught.exception))
+        self.assertEqual(foreign, diagram.read_bytes(), "someone's change was discarded")
+        self.assertFalse((self.tmp / "keep.drawio").exists(), "a kept copy was written although the run was refused")
+        # A restart: the diagram is an earlier result of this manifest, and changes after that was established.
+        edit_drawio.apply_edits = real
+        diagram.write_bytes(self.text.encode("utf-8"))
+        self.assertEqual("PASS", self.run_edits(manifest, self.LABEL)["result"])
+        earlier = diagram.read_bytes()
+        later = earlier.replace(b'value="Notes"', b'value="FOREIGN"')
+        self.assertNotEqual(earlier, later)
+
+        def interfere_later(before: bytes, edits: list) -> bytes:
+            diagram.write_bytes(later)
+            return real(before, edits)
+
+        edit_drawio.apply_edits = interfere_later
+        with self.assertRaises(edit_drawio.NotApplied) as caught:
+            self.run_edits(manifest, {**self.LABEL, "value": "Another label"})
+        self.assertIn("changed while the edits were being prepared", str(caught.exception))
+        self.assertEqual(later, diagram.read_bytes(), "someone's change was discarded")
+        self.assertEqual(self.text.encode("utf-8"), (self.tmp / "keep.drawio").read_bytes())
+
     def test_an_edit_in_place_keeps_a_copy_of_the_original(self):
         diagram = self.tmp / "diagram.drawio"
         shutil.copy(self.original, diagram)

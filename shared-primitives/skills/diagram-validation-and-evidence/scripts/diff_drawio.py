@@ -776,11 +776,11 @@ def cell_text(data: bytes) -> tuple[dict[int, dict[tuple[str, int], bytes]], dic
 
     def start(name: str, attrs: dict) -> None:
         begin = parser.CurrentByteIndex
-        if name == "diagram" or (name == "mxGraphModel" and not stack):
+        if (name == "diagram" and stack == ["mxfile"]) or (name in ("diagram", "mxGraphModel") and not stack):
             position[0] += 1
             page_open[position[0]] = (begin, _tag_end(data, begin))
             heads[position[0]] = [(begin, _tag_end(data, begin))]
-        elif name == "mxGraphModel" and stack[-1:] == ["diagram"]:
+        elif name == "mxGraphModel" and stack in (["mxfile", "diagram"], ["diagram"]):
             heads[position[0]].append((begin, _tag_end(data, begin)))
         if stack[-2:] == ["mxGraphModel", "root"]:
             open_cell.append((begin, _tag_end(data, begin), attrs.get("id")))
@@ -788,7 +788,7 @@ def cell_text(data: bytes) -> tuple[dict[int, dict[tuple[str, int], bytes]], dic
 
     def end(name: str) -> None:
         stack.pop()
-        if name == "diagram" or (name == "mxGraphModel" and not stack):
+        if (name == "diagram" and stack == ["mxfile"]) or (name in ("diagram", "mxGraphModel") and not stack):
             begin, open_end = page_open[position[0]]
             finish = open_end if data[open_end - 2:open_end] == b"/>" else _tag_end(data, parser.CurrentByteIndex)
             page_span[position[0]] = (_lead(data, begin), finish)
