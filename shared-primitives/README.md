@@ -31,10 +31,48 @@ Languages differ in concepts, not just names: runtime typing, concurrency and ca
 ## Changing a shared primitive
 
 1. Edit the copy here, never a pack's copy.
-2. Run `python tooling/sync_shared.py`. It copies each primitive into every listed pack and regenerates `tests/skill-coverage.yml` for each pack whose skills changed.
-3. Bump the version in each changed pack's `apm.yml`, validate the packs, and open one pull request.
+2. For a Draw.io foundation skill, raise that skill's version and the foundation version in `foundation.json` (see below).
+3. Run `python tooling/sync_shared.py --dry-run` to see what would be created, updated or refused. It writes nothing.
+4. Run `python tooling/sync_shared.py`. It copies each primitive into every listed pack, regenerates `tests/skill-coverage.yml` for each pack whose skills changed, and updates `checksums.json`.
+5. Bump the version in each changed pack's `apm.yml`, validate the packs, and open one pull request.
 
-CI runs `python tooling/sync_shared.py --check`, which fails when a copy differs from this folder or when a pack that is not listed ships a primitive with a shared name.
+CI runs `python tooling/sync_shared.py --check`, which fails when a copy differs from this folder, when a pack that is not listed ships a primitive with a shared name, when `checksums.json` is out of date, or when `foundation.json` is invalid.
+
+## Synchronization safeguards
+
+`checksums.json` records the SHA-256 of every shared file as it was last synchronized. The checksum is taken over the file's bytes with CRLF line endings turned into LF, so it is the same on every operating system. `sync_shared.py` writes the file; do not edit it by hand.
+
+The record is how synchronization tells a stale copy from an edited one:
+
+| A pack's copy | State | What `sync_shared.py` does |
+|---|---|---|
+| Equals the copy here | current | Nothing |
+| Does not exist, or is an empty folder | missing | Creates it |
+| Equals the version synchronized last | outdated | Replaces it |
+| Equals neither | conflict | Writes nothing anywhere and exits 1 |
+
+A conflict means the copy was changed in the pack. Move the change into this folder, or discard it by naming the copy: `python tooling/sync_shared.py --overwrite <pack>/.apm/skills/<name>`. `--overwrite` replaces only the copies it names and is refused when it names a copy that is not in conflict.
+
+Synchronization also writes nothing when a listed primitive's copy in this folder is missing or empty, because copying it would delete every pack's copy.
+
+With no `checksums.json`, every copy that differs is a conflict. A listed pack that was skipped by an earlier run, because it had no `apm.yml` then, is also reported as a conflict when its copy is older than the record.
+
+## Draw.io foundation versions
+
+`foundation.json` is maintained by hand. It names the Draw.io foundation skills (`drawio-core-generation`, `diagram-validation-and-evidence`, `drawio-render-export-and-review`), the version of the set, the version of each skill, and the foundation version each of the five consuming packs was validated against. `consumers.json` remains the list of which packs ship which skill.
+
+`sync_shared.py` refuses to synchronize when:
+
+- a version is not a semantic version such as `1.0.0`;
+- a foundation skill is not shipped by exactly the packs listed under `consumers`;
+- a pack declares a foundation version with a different major version, or one newer than the foundation;
+- a foundation skill's content changed since the last synchronization and its version was not raised, or a skill's version was raised and the foundation version was not;
+- a version went down;
+- a skill left `foundation.json` and the foundation's major version was not raised.
+
+These version rules compare against `checksums.json` in the working tree. They guard the person running the synchronization; they do not compare against the base branch or against released tags, so a reviewer still checks that a foundation change carries a version change.
+
+The record is not shipped inside the packs, so an installed copy cannot yet be checked without this repository.
 
 ## Keeping the diagram facts current
 

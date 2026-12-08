@@ -1,0 +1,101 @@
+{
+  "about": "Written by tooling/sync_shared.py; do not edit by hand. The SHA-256 of every shared primitive file as last synchronized, over the file's bytes with CRLF line endings turned into LF. 'digest' is the SHA-256 of the sorted '<file sha256>  <path>' lines of one primitive. 'foundation' is the foundation version and skill versions that were synchronized with these checksums.",
+  "algorithm": "sha256-lf",
+  "foundation": {
+    "version": "1.0.0",
+    "skills": {
+      "diagram-validation-and-evidence": "1.0.0",
+      "drawio-core-generation": "1.0.0",
+      "drawio-render-export-and-review": "1.0.0"
+    }
+  },
+  "skills": {
+    "agent-evaluation": {
+      "digest": "5c467fc4bdbfa622385f6a840ab9e907ce5e8159e7983212881cc6defb17e47b",
+      "files": {
+        "SKILL.md": "ffaa6c32ac6b126f6599c843e27be06e04faaf4f33818ff31b349e56ad775288",
+        "references/python.md": "f042cdbd0ec2de724567363636c4a39b5f6456c0577e898e7478f540458f2434",
+        "references/typescript.md": "3b12ad4680a58fc578330db49338b2d9150eb304dbb84a2ceb14a69393d86743"
+      }
+    },
+    "agentic-workflow-design": {
+      "digest": "ab2264e8aa4f5b9c3d12e6d30b397528a9d7311cb699e665fdb429c7daeed8a9",
+      "files": {
+        "SKILL.md": "f1e386862bd7a7d6aa5d531cc5f1f8778924b7ea9a4a08805c1f5078f5fd6235",
+        "references/python.md": "c9e2a78a944946246810a5acc8b9820773792585f1546765dcff3479e6720619",
+        "references/typescript.md": "c5e1dfc52317def1c4c0a701e6d2c0f6a7f773d6e00a5bd0c3a12201e10b7f30"
+      }
+    },
+    "diagram-validation-and-evidence": {
+      "digest": "6a81b104a07909b65de41c0ae700b3a9b218ca6ec077a063abcab2be4b1e4c5a",
+      "files": {
+        "SKILL.md": "1ba4061e2c97d259a77fe2ebd47527ba13bc69f7ed00b9537a6a8048ea68ac49",
+        "references/provider-checks.md": "2a4194c340e0e22a863aceae642884608cc558c040775dd73349e1294b734cc6",
+        "scripts/check_drawio.py": "9b6e8d0544f192535b43eb9f4ab1d6b7047631b3e79a8bdb4a6d517be9046416",
+        "scripts/icon_catalog.json": "69da8be381c3454563611c53765ad4191c01fe1637c7caeb9d8a7c5fde2f1c40",
+        "scripts/icon_preferences.json": "11cb53d803272227800691886687f08bd582b0ceb743dc47902d97afe7983611"
+      }
+    },
+    "drawio-core-generation": {
+      "digest": "d23b62f22078ddafe22d4d6d56b4cc8dc2422c0c83c78836526af6dc5f92db49",
+      "files": {
+        "SKILL.md": "028e30639a26fb30d3261543a23ae566d29762a50086ce80adcea03f4a8d5281",
+        "references/providers.md": "b34cf856f3f1070fdf287ebaa1457df20bdcb4bc4d11a5af61aa706b1f4aa5fb",
+        "references/upstream-routing.md": "e519c40a26d774957e7038946aa55b27e3c8adb5e2295eea3493c828fb641aa1"
+      }
+    },
+    "drawio-render-export-and-review": {
+      "digest": "8990f804933bf9f42967e640be2df7bed568a1b246d0fc8af0d02dbed3dc669c",
+      "files": {
+        "SKILL.md": "7287001c24826a9799377ee392a7b49672a4f36ff6ace58612168e096d138949",
+        "references/export-cli.md": "43cbb71a9c06207e91acb713f4893b116245b4ba953a70a271ae5df6e251558c"
+      }
+    },
+    "playwright-validation": {
+      "digest": "9819323fd1c39fefbdbba646d41eb86615543a97ea61e4f2a69b6b519f41b15f",
+      "files": {
+        "SKILL.md": "df6e8f2695d9f9952039319a1b5a15df0d31bcec330f55599ce35cca4133924d",
+        "references/python.md": "5a6b807e6588f2bf871c7435f32e93d3af33d5835951a0ef428db6b0d8f08be1",
+        "references/typescript.md": "6867c99c070338aa0a6bda81a3c91d2bf49a6d2d0a7a4676809e881e864df909"
+      }
+    },
+    "secure-agent-engineering": {
+      "digest": "b8dd75e4828bd7ccb14aa2d4f068cf48f26df80ccf09a4902abca388b81ffaa7",
+      "files": {
+        "SKILL.md": "09aeabfe66944c3d5604f8f46b5564ace8d2af52d1b4d09f1d66add65564382e",
+        "references/python.md": "59b1e2e4344da4a3cbde0ef60363c0c27496f7ad8c1ecbb1658795604681cfd7",
+        "references/typescript.md": "8903a48a36be2ce7c63fd9874ffc03dfb2ed4ba3604eb2ddc2c8ea30a80a8088"
+      }
+    }
+  },
+  "agents": {
+    "agent-evaluation-engineer": {
+      "digest": "4968f25e54aece985d75d8a13da4731343fdbf228eda623a1db860af9e86f26d",
+      "files": {
+        "agent-evaluation-engineer.agent.md": "f200f36e7caf41d494e89d89e0192c8d6d525f50181798a250f416777d93224e"
+      }
+    }
+  },
+  "instructions": {
+    "agentic-security": {
+      "digest": "a3965a6d871b5d48d61c03c5e32b3894f0c78748884bb793f18ecb060f94582c",
+      "files": {
+        "agentic-security.instructions.md": "56e968a862cbf00e9d6b909388df2121ba8a529f22837c41d4f9ac67c5358b50"
+      }
+    }
+  },
+  "prompts": {
+    "evaluate-agent": {
+      "digest": "c8be6cf1627ee6420e0bffb127b23c1c54a134e09740fad0f46bca30a1fd0c6c",
+      "files": {
+        "evaluate-agent.prompt.md": "ba3e0be3c0a286d933cd0bcf8ca34822adf55a7ce2b39f30593fce98e4be6b3f"
+      }
+    },
+    "validate-web-flow": {
+      "digest": "0fceaaa2c73a89006302c58505e0daa4ddc6f7afaa99ffcb9df738007104cdb2",
+      "files": {
+        "validate-web-flow.prompt.md": "10082a58a90970104e615d4eb26fac5ed69252e9ac7f0b1f3d212a41bad79923"
+      }
+    }
+  }
+}
