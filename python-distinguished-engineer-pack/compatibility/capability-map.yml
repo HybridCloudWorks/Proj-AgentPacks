@@ -1,6 +1,6 @@
 {
   "name": "python-distinguished-engineer",
-  "version": "2.1.0",
+  "version": "2.4.0",
   "primary": "python-distinguished-engineer",
   "agents": [
     {
@@ -40,7 +40,7 @@
     },
     {
       "name": "python-security-reviewer",
-      "description": "Inspect Python and agent trust boundaries, identity, secrets, dependency integrity and privacy; return located security findings.",
+      "description": "Inspect Python and agent trust boundaries, identity, secrets, dependency integrity and privacy; return located security findings without editing files.",
       "tools": [
         "read",
         "search"
@@ -94,7 +94,7 @@
     },
     {
       "name": "python-performance-engineer",
-      "description": "Measure Python and agent performance/cost bottlenecks with representative before-and-after evidence.",
+      "description": "Measure Python and agent performance/cost bottlenecks with representative before-and-after evidence, without editing source files.",
       "tools": [
         "read",
         "search",

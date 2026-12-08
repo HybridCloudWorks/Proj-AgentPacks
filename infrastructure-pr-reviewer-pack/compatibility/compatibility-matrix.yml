@@ -1,5 +1,7 @@
 schema_version: "1.0"
 last_verified: "2026-08-22"
+# Each target below describes the adapter tooling/generate_targets.py writes. An APM install uses the canonical
+# agent instead: Claude Code enforces its disallowedTools line (no plan mode); other clients get no tool limit.
 targets:
   copilot:
     agent: .github/agents/infrastructure-pr-reviewer.agent.md

@@ -22,7 +22,7 @@
       "instructions": ".claude/rules/<name>.md (applyTo becomes paths)",
       "prompts": ".claude/commands/<name>.md (the agent key is dropped)",
       "user_scope": "Full with apm install -g",
-      "limits": "Agents inherit all tools, including Notion write tools, so the reviewer's read-only boundary is behavioural unless the installer applies tool-permissions.yml."
+      "limits": "The reviewer is denied editing, shell, web, delegation and MCP tools, so it reviews the content the primary hands over."
     },
     "codex": {
       "agents": ".codex/agents/<name>.toml with name, description and body only",

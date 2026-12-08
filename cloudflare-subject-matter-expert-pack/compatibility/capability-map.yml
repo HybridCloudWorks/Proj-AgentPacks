@@ -1,6 +1,6 @@
 {
   "name": "cloudflare-subject-matter-expert",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "primary": "cloudflare-subject-matter-expert",
   "note": "tools lists each agent's declared intent as Copilot aliases; claude_tools, gemini_tools and kiro_tools are the vendor translations an installer applies. The canonical agent files declare no tools. Gemini has no web tool in the verified vendor facts, so the web intent is not mapped for Gemini.",
   "agents": [

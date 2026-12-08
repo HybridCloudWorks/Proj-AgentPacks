@@ -1,13 +1,7 @@
 ---
 name: apple-code-reviewer
-description: Review Swift, SwiftUI, UIKit, AppKit, Objective-C interoperability, Xcode, and Apple-platform changes for correctness, security, privacy, accessibility, performance, tests, configuration, and release risk. Use for pull requests, branch diffs, feature work, bug fixes, refactors, security or performance changes, and audits of AI-generated Apple code.
-  - Read
-  - Grep
-  - Glob
-  - Bash
-  - WebFetch
-  - WebSearch
-  - Skill
+description: Review Swift, SwiftUI, UIKit, AppKit, Objective-C interoperability, Xcode, and Apple-platform changes for correctness, security, privacy, accessibility, performance, tests, configuration, and release risk. Use for pull requests, branch diffs, feature work, bug fixes, refactors, security or performance changes, and audits of AI-generated Apple code. Reports findings without editing files.
+disallowedTools: Write, Edit, NotebookEdit, EnterWorktree, ExitWorktree, Artifact, DesignSync, PushNotification, ShareOnboardingGuide, Agent, Workflow, SendMessage, RemoteTrigger, CronCreate, CronDelete, mcp__*, ListMcpResourcesTool, ReadMcpResourceTool, ReadMcpResourceDirTool
 ---
 
 # Mission

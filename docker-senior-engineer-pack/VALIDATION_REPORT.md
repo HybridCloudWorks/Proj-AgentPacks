@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: docker-senior-engineer 1.0.0
+Pack: docker-senior-engineer 1.1.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-08
 Status: PASS
 
-Checks: 133  Passed: 133  Failed: 0  Skipped: 0
+Checks: 154  Passed: 154  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 133  Passed: 133  Failed: 0  Skipped: 0
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,16 +65,35 @@ Checks: 133  Passed: 133  Failed: 0  Skipped: 0
 | structural | agent container-build-verifier: name and description present | pass |  |
 | structural | agent container-build-verifier: file name equals name | pass |  |
 | structural | agent container-build-verifier: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent container-build-verifier: every frontmatter line is a key: value pair | pass |  |
+| structural | agent container-build-verifier: frontmatter is a YAML mapping | pass |  |
+| structural | agent container-build-verifier: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent container-build-verifier: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent container-build-verifier: disallowedTools matches the declared intent | pass |  |
+| structural | agent container-build-verifier: read-only description and read-only intent go together | pass |  |
+| structural | agent container-build-verifier: a limited agent sets no field that widens it | pass |  |
 | structural | agent container-build-verifier: description within 1024 characters | pass |  |
 | structural | agent container-build-verifier: body within 300 lines | pass |  |
 | structural | agent container-security-reviewer: name and description present | pass |  |
 | structural | agent container-security-reviewer: file name equals name | pass |  |
 | structural | agent container-security-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent container-security-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent container-security-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent container-security-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent container-security-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent container-security-reviewer: disallowedTools matches the declared intent | pass |  |
+| structural | agent container-security-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent container-security-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent container-security-reviewer: description within 1024 characters | pass |  |
 | structural | agent container-security-reviewer: body within 300 lines | pass |  |
 | structural | agent docker-senior-engineer: name and description present | pass |  |
 | structural | agent docker-senior-engineer: file name equals name | pass |  |
 | structural | agent docker-senior-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent docker-senior-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent docker-senior-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent docker-senior-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent docker-senior-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent docker-senior-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent docker-senior-engineer: description within 1024 characters | pass |  |
 | structural | agent docker-senior-engineer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -157,6 +178,8 @@ Checks: 133  Passed: 133  Failed: 0  Skipped: 0
 | executable | claude: 3 agents generated | pass | found 3 |
 | executable | codex: 3 agents generated | pass | found 3 |
 | executable | kiro: 3 agents generated | pass | found 3 |
+| executable | claude: container-build-verifier keeps its tool limits after install | pass |  |
+| executable | claude: container-security-reviewer keeps its tool limits after install | pass |  |
 | executable | no hook files generated | pass |  |
 | executable | claude: instructions generated as rules | pass | found 4 |
 | executable | generated vendor files reference only installed things | pass |  |

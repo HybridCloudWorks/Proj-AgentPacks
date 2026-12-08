@@ -65,6 +65,8 @@ Use `hooks/pre-review.*` before analysis and `hooks/post-review.*` after the rep
 
 This pack reviews the built result. It does not implement fixes, replace architecture design, run deployment commands, or merge/publish a PR. It returns a recommendation and a handoff that another authorized actor can act on.
 
+In Claude Code the reviewer has no file-editing, delegation or MCP tools while the work runs as that agent (a subagent, or `claude --agent`). It keeps a shell, so local checks and authorized Azure CLI reads still work. A skill or prompt used from another session keeps that session's tools, and the pack sets no limit in other clients. See `compatibility/tool-permissions.yml`.
+
 ## Official evidence
 
-Prefer current Microsoft Learn, Azure Policy, Bicep/ARM, Azure Developer CLI, Terraform/AVM, and official Azure MCP evidence. Use current documentation for version-sensitive behavior, API versions, policy effects, limits, provider/module requirements, and preview semantics. Record sources and retrieval dates when claims materially affect the gate.
+Prefer current Microsoft Learn, Azure Policy, Bicep/ARM, Azure Developer CLI, Terraform/AVM, and official Azure MCP evidence. Use current documentation for version-sensitive behavior, API versions, policy effects, limits, provider/module requirements, and preview semantics. Record sources and retrieval dates when claims materially affect the gate. In Claude Code the reviewer agent has no MCP tools, so Azure MCP results reach it from the caller, and its own authorized live reads use the Azure CLI.

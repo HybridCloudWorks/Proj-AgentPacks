@@ -8,6 +8,7 @@ import http.client
 import importlib.util
 import io
 import json
+import re
 import shutil
 import socket
 import subprocess
@@ -74,6 +75,82 @@ class ValidatorTests(unittest.TestCase):
         agent.write_text(agent.read_text(encoding="utf-8").replace("---\n", "---\ntools: [read]\n", 1), encoding="utf-8")
         self.assertTrue(any("no tools field" in c for c in failed_checks(self.pack)))
 
+    def edit_agent(self, name: str, old: str, new: str) -> None:
+        agent = self.pack / ".apm" / "agents" / f"{name}.agent.md"
+        text = agent.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        agent.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def test_tool_list_left_without_its_key_fails(self) -> None:
+        self.edit_agent("python-security-reviewer", "\ndisallowedTools:", "\n  - Read\n  - Grep\ndisallowedTools:")
+        self.assertTrue(any("every frontmatter line is a key: value pair" in c for c in failed_checks(self.pack)))
+
+    def test_read_only_agent_without_limits_fails(self) -> None:
+        self.edit_agent("python-security-reviewer", "disallowedTools:", "color:")
+        self.assertTrue(any("disallowedTools matches the declared intent" in c for c in failed_checks(self.pack)))
+
+    def test_read_only_agent_with_a_shortened_limit_fails(self) -> None:
+        self.edit_agent("python-security-reviewer", "Write, Edit, ", "Write, ")
+        self.assertTrue(any("disallowedTools matches the declared intent" in c for c in failed_checks(self.pack)))
+
+    def test_limited_agent_with_a_widening_field_fails(self) -> None:
+        agent = self.pack / ".apm" / "agents" / "python-security-reviewer.agent.md"
+        original = agent.read_text(encoding="utf-8")
+        for line in ("memory: project", "mcpServers: [demo]", "hooks: {}", "permissionMode: bypassPermissions"):
+            agent.write_text(original.replace("\ndisallowedTools:", f"\n{line}\ndisallowedTools:", 1), encoding="utf-8")
+            self.assertTrue(any("no field that widens it" in c for c in failed_checks(self.pack)), line)
+
+    def test_limit_hidden_inside_a_quoted_value_fails(self) -> None:
+        agent = self.pack / ".apm" / "agents" / "python-security-reviewer.agent.md"
+        if validate_pack.read_yaml(agent)[1] is None:
+            self.skipTest("PyYAML not installed")
+        text = agent.read_text(encoding="utf-8").replace("description: ", 'description: "', 1)
+        agent.write_text(re.sub(r"(?m)^(disallowedTools: .*)$", r'\1"', text, count=1), encoding="utf-8")
+        self.assertTrue(any("disallowedTools matches the declared intent" in c for c in failed_checks(self.pack)))
+
+    def test_frontmatter_that_is_not_yaml_fails(self) -> None:
+        if validate_pack.read_yaml(self.pack / ".apm" / "agents" / "python-security-reviewer.agent.md")[1] is None:
+            self.skipTest("PyYAML not installed")
+        self.edit_agent("python-security-reviewer", "description: ", "description: Reviewer: ")
+        self.assertTrue(any("frontmatter is a YAML mapping" in c for c in failed_checks(self.pack)))
+
+    def test_unknown_or_mixed_intent_fails(self) -> None:
+        permissions = self.pack / "compatibility" / "tool-permissions.yml"
+        original = permissions.read_text(encoding="utf-8")
+        for intent in ("[inherit, read]", "[raed]"):
+            changed = re.sub(r"(python-security-reviewer:\n    intent: )\[.*\]", rf"\g<1>{intent}", original)
+            self.assertNotEqual(changed, original)
+            permissions.write_text(changed, encoding="utf-8")
+            self.assertTrue(any("intent uses known words" in c for c in failed_checks(self.pack)), intent)
+
+    def test_read_only_description_with_an_editing_intent_fails(self) -> None:
+        self.edit_agent("python-test-engineer", "description: ", "description: Read-only helper. ")
+        self.assertTrue(any("go together" in c for c in failed_checks(self.pack)))
+
+    def test_read_only_agent_given_delegation_mcp_or_everything_fails(self) -> None:
+        permissions = self.pack / "compatibility" / "tool-permissions.yml"
+        original = permissions.read_text(encoding="utf-8")
+        for intent in ("[read, delegate]", "[read, mcp]", "[inherit]"):
+            changed = re.sub(r"(python-security-reviewer:\n    intent: )\[.*\]", rf"\g<1>{intent}", original)
+            self.assertNotEqual(changed, original)
+            permissions.write_text(changed, encoding="utf-8")
+            self.assertTrue(any("go together" in c for c in failed_checks(self.pack)), intent)
+
+    def test_limited_agent_whose_description_drops_the_claim_fails(self) -> None:
+        self.edit_agent("python-security-reviewer", " without editing files.", ".")
+        self.assertTrue(any("go together" in c for c in failed_checks(self.pack)))
+
+    def test_denied_tools_follow_the_intent(self) -> None:
+        self.assertEqual(validate_pack.denied_tools({"inherit"}), [])
+        self.assertEqual(validate_pack.denied_tools({"read", "edit"}), [])
+        reader = validate_pack.denied_tools({"read"})
+        for tool in ("Write", "Edit", "NotebookEdit", "Artifact", "Bash", "PowerShell", "Monitor", "REPL", "Agent", "WebFetch", "mcp__*"):
+            self.assertIn(tool, reader)
+        runner = validate_pack.denied_tools({"read", "shell", "mcp"})
+        self.assertNotIn("Bash", runner)
+        self.assertNotIn("mcp__*", runner)
+        self.assertIn("Edit", runner)
+
     def test_installed_content_pointing_at_docs_fails(self) -> None:
         skill = next((self.pack / ".apm" / "skills").glob("*/SKILL.md"))
         skill.write_text(skill.read_text(encoding="utf-8") + "\nSee docs/HANDOFF_CONTRACT.md.\n", encoding="utf-8")
@@ -107,6 +184,33 @@ class SkillCoverageTests(unittest.TestCase):
 
 
 class RestructureTests(unittest.TestCase):
+    def test_block_list_of_tools_is_removed_whole(self) -> None:
+        fm = "name: demo\ndescription: Demo reviewer.\ntools:\n  - Read\n  - Bash\nuser-invocable: true"
+        kept, tools = restructure_pack.take_tools(fm)
+        self.assertEqual(kept, ["name: demo", "description: Demo reviewer.", "user-invocable: true"])
+        self.assertEqual(tools, ["Read", "Bash"])
+        self.assertEqual(restructure_pack.intents_for(tools), ["read", "shell"])
+
+    def test_awkward_tool_lists_leave_nothing_behind(self) -> None:
+        cases = {
+            "tools:\n  # reading\n  - Read\n\n  - Edit": ["edit", "read"],
+            "tools: # comment\n  - Read": ["read"],
+            "tools: [Read,\n  Grep]": ["read"],
+            'tools: "Read, Edit"': ["edit", "read"],
+            'tools: ["*"]': ["inherit"],
+            "tools: []": ["read"],
+            "tools: Edit(src/**), Bash(git push *)": ["edit", "shell"],
+            "tools: [edit/editFiles, search/codebase, 'github/*']": ["edit", "mcp", "read"],
+            "tools: write_file, run_shell_command": ["edit", "shell"],
+            "tools: [search/codebase, vscode/askQuestions]": ["read", "vscode/askQuestions"],
+            "tools: Read, mcp__github__get_issue": ["mcp__github__get_issue", "read"],
+        }
+        for declared, expected in cases.items():
+            kept, tools = restructure_pack.take_tools(f"name: demo\n{declared}\nuser-invocable: true")
+            self.assertEqual(kept, ["name: demo", "user-invocable: true"], declared)
+            self.assertEqual(restructure_pack.intents_for(tools), expected, declared)
+        self.assertEqual(restructure_pack.intents_for(restructure_pack.take_tools("name: demo")[1]), ["inherit"])
+
     def test_v1_pack_is_converted(self) -> None:
         tmp = Path(tempfile.mkdtemp(prefix="restructure-test-"))
         try:
@@ -114,6 +218,8 @@ class RestructureTests(unittest.TestCase):
             files = {
                 "apm.yml": "name: demo-role\nversion: 1.0.0\ndescription: Demo role.\nlicense: MIT\ncanonical:\n  agent: x\nvendor_targets:\n  - claude-code\n",
                 ".apm/agents/demo-role.agent.md": "---\nname: demo-role\ndescription: Demo primary.\ntools: [read, edit, execute]\nuser-invocable: true\n---\n# Demo\n",
+                ".apm/agents/demo-reviewer.agent.md": ("---\nname: demo-reviewer\ndescription: Read-only demo reviewer.\ntools: [read, search]\n"
+                                                       "disallowedTools:\n  - Write\n  - Bash\nuser-invocable: false\n---\n# Review\n"),
                 ".apm/skills/demo-skill/SKILL.md": "---\nname: demo-skill\ndescription: Use when demonstrating.\n---\n# Demo skill\n",
                 "instructions/demo.instructions.md": "---\napplyTo: \"**\"\n---\n# Demo instructions\nAlways be concise and accurate in this demo.\n",
                 "prompts/run-demo.prompt.md": "# Run the demo\nDo it.\n",
@@ -132,6 +238,12 @@ class RestructureTests(unittest.TestCase):
             self.assertNotIn("tools:", agent)
             perms = (dest / "compatibility" / "tool-permissions.yml").read_text(encoding="utf-8")
             self.assertIn("intent: [edit, read, shell]", perms)
+            self.assertNotIn("disallowedTools", agent)
+            self.assertIn("demo-reviewer:\n    intent: [read]", perms)
+            reviewer = (dest / ".apm" / "agents" / "demo-reviewer.agent.md").read_text(encoding="utf-8")
+            header = reviewer.split("---\n")[1].splitlines()
+            self.assertIn(f"disallowedTools: {', '.join(validate_pack.denied_tools({'read'}))}", header)
+            self.assertEqual([line for line in header if not re.match(r"^[A-Za-z-]+:", line)], [])
             self.assertTrue((dest / ".apm" / "instructions" / "demo.instructions.md").is_file())
             self.assertIn("description:", (dest / ".apm" / "instructions" / "demo.instructions.md").read_text(encoding="utf-8"))
             self.assertIn("description:", (dest / ".apm" / "prompts" / "run-demo.prompt.md").read_text(encoding="utf-8"))

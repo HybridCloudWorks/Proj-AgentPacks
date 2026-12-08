@@ -1,6 +1,6 @@
 # FinOps Professional Practitioner agent pack
 
-Version 1.0.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, two optional specialists, eight skills, three instruction files and eleven prompts for FinOps practice work grounded in FOCUS billing data.
+Version 1.1.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, two optional specialists, eight skills, three instruction files and eleven prompts for FinOps practice work grounded in FOCUS billing data.
 
 ## What is in the pack
 

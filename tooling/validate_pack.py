@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import cast
 
 APM_FIELDS = {"$schema", "name", "version", "description", "author", "license", "homepage", "repository",
               "keywords", "target", "targets", "type", "scripts", "includes", "dependencies",
@@ -59,7 +60,74 @@ NOT_ESTABLISHED = [
     "Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.",
     "Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.",
     "Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.",
+    "Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot is not known to enforce disallowedTools.",
+    "Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).",
 ]
+
+
+# Read-only agents are limited with Claude Code's `disallowedTools`. A `tools` allow list is not usable:
+# APM fails the whole install on Kiro for names Kiro does not know. APM copies `disallowedTools` into the
+# Claude and Copilot files and leaves it out of the Codex and Kiro files.
+# Tool names and the `mcp__*` pattern: https://code.claude.com/docs/en/tools-reference and .../sub-agents.
+# DesignSync and ReadMcpResourceDirTool are not on that page; Claude Code 2.1.339 reports them.
+DENY_ALWAYS = ["Write", "Edit", "NotebookEdit", "EnterWorktree", "ExitWorktree", "Artifact", "DesignSync", "PushNotification",
+               "ShareOnboardingGuide"]
+# Denied unless the declared intent includes the key.
+DENY_UNLESS = {
+    "shell": ["Bash", "PowerShell", "Monitor", "REPL", "TaskStop"],
+    "delegate": ["Agent", "Workflow", "SendMessage", "RemoteTrigger", "CronCreate", "CronDelete"],
+    "web": ["WebFetch", "WebSearch"],
+    "mcp": ["mcp__*", "ListMcpResourcesTool", "ReadMcpResourceTool", "ReadMcpResourceDirTool"],
+}
+READ_ONLY_CLAIM = re.compile(r"(?i)\bread[- ]?only\b|\bnever (edits?|writes?|modifies)\b"
+                             r"|\bwithout (editing|mutating|modifying)\b|\bdoes not (edit|modify|write)\b")
+INTENTS = {"read", "edit", "shell", "web", "delegate", "todo", "mcp", "inherit"}
+# The most an agent that calls itself read-only may declare: delegate and mcp reach tools that write.
+READ_ONLY_INTENTS = {"read", "shell", "web", "todo"}
+# Frontmatter that can hand a limited agent more than its intent: tools, servers, commands or permissions.
+WIDENING_FIELDS = ("memory", "mcpServers", "hooks", "permissionMode")
+
+
+def denied_tools(intent: set[str]) -> list[str]:
+    """The tools an agent with this declared intent is denied; none when it may edit or inherits."""
+    if not intent or intent & {"edit", "inherit"}:
+        return []
+    return DENY_ALWAYS + [tool for need, tools in DENY_UNLESS.items() if need not in intent for tool in tools]
+
+
+def declared_intents(text: str) -> dict[str, set[str]]:
+    """Agent name to intent, from compatibility/tool-permissions.yml."""
+    intents: dict[str, set[str]] = {}
+    name = ""
+    for line in text.splitlines():
+        if agent := re.match(r"^  ([a-z0-9_-]+):\s*$", line):
+            name = agent.group(1)
+        elif (listed := re.match(r"^    intent:\s*\[(.*)\]\s*$", line)) and name:
+            intents[name] = {v.strip().strip("\"'") for v in listed.group(1).split(",") if v.strip()}
+    return intents
+
+
+def stray_frontmatter_lines(path: Path) -> list[str]:
+    """Agent frontmatter is one `key: value` per line. Anything else folds into the line above it."""
+    m = re.match(r"\A---\r?\n(.*?)\r?\n---", path.read_text(encoding="utf-8", errors="replace"), re.DOTALL)
+    lines = m.group(1).splitlines() if m else []
+    return [line.strip() for line in lines if line.strip() and not re.match(r"^([A-Za-z_][\w-]*:|#)", line)]
+
+
+def read_yaml(path: Path) -> tuple[dict, str | None]:
+    """The frontmatter as a YAML parser reads it, and why not when it cannot; the reason is None without PyYAML."""
+    try:
+        import yaml  # type: ignore
+    except ImportError:
+        return {}, None
+    m = re.match(r"\A---\r?\n(.*?)\r?\n---", path.read_text(encoding="utf-8", errors="replace"), re.DOTALL)
+    if not m:
+        return {}, "no frontmatter"
+    try:
+        loaded = yaml.safe_load(m.group(1))
+    except yaml.YAMLError as exc:
+        return {}, " ".join(str(exc).split())[:160]
+    return (loaded, "") if isinstance(loaded, dict) else ({}, "not a mapping")
 
 
 class Report:
@@ -145,6 +213,10 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
 
     agents = sorted((root / ".apm" / "agents").glob("*.agent.md"))
     rep.add("structural", "at least one agent", bool(agents))
+    perm_path = root / "compatibility" / "tool-permissions.yml"
+    perm_text = perm_path.read_text(encoding="utf-8") if perm_path.is_file() else ""
+    intents = declared_intents(perm_text)
+    denied: dict[str, str] = {}
     primaries = 0
     names: list[str] = []
     for path in agents:
@@ -155,15 +227,45 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
         rep.add("structural", f"agent {stem}: name and description present", bool(name) and bool(fm.get("description")))
         rep.add("structural", f"agent {stem}: file name equals name", name == stem)
         rep.add("structural", f"agent {stem}: no tools field (declared in compatibility/tool-permissions.yml)", "tools" not in fm)
+        stray = stray_frontmatter_lines(path)
+        rep.add("structural", f"agent {stem}: every frontmatter line is a key: value pair", not stray,
+                f"stray: {stray[:3]}" if stray else "")
+        loaded, problem = read_yaml(path)
+        # What a client's YAML parser sees decides the limit; the line parser stands in only without PyYAML.
+        meta = fm if problem is None else loaded
+        rep.add("structural", f"agent {stem}: frontmatter is a YAML mapping", None if problem is None else not problem,
+                "PyYAML not installed" if problem is None else problem)
+        intent = intents.get(name, set())
+        rep.add("structural", f"agent {stem}: intent declared in compatibility/tool-permissions.yml", bool(intent))
+        unknown_intent = sorted(intent - INTENTS)
+        mixed = "inherit" in intent and len(intent) > 1
+        rep.add("structural", f"agent {stem}: intent uses known words, with inherit only on its own", not unknown_intent and not mixed,
+                f"unknown: {unknown_intent}" if unknown_intent else ("inherit mixed with others" if mixed else ""))
+        want = ", ".join(denied_tools(intent))
+        have = str(meta.get("disallowedTools", ""))
+        expected = f"expected `disallowedTools: {want}`" if want else "expected no disallowedTools line"
+        rep.add("structural", f"agent {stem}: disallowedTools matches the declared intent", have == want,
+                "" if have == want else expected)
+        claims = bool(READ_ONLY_CLAIM.search(str(meta.get("description", ""))))
+        read_only = bool(intent) and intent <= READ_ONLY_INTENTS
+        if claims or read_only:
+            why = "" if claims and read_only else (
+                f"intent {sorted(intent)} goes beyond {sorted(READ_ONLY_INTENTS)}" if claims else
+                "say in the description that it is read-only, or works without editing")
+            rep.add("structural", f"agent {stem}: read-only description and read-only intent go together", not why, why)
+        if want:
+            denied[name] = want
+            widening = [field for field in WIDENING_FIELDS if field in fm or field in meta]
+            rep.add("structural", f"agent {stem}: a limited agent sets no field that widens it", not widening,
+                    f"remove: {widening}" if widening else "")
         rep.add("structural", f"agent {stem}: description within 1024 characters", len(fm.get("description", "")) <= 1024)
         rep.add("structural", f"agent {stem}: body within 300 lines", len(body.splitlines()) <= 300)
         if fm.get("user-invocable", "true").lower() != "false":
             primaries += 1
     rep.add("structural", "exactly one user-invocable primary agent", primaries == 1, f"user-invocable agents: {primaries}")
 
-    perm_path = root / "compatibility" / "tool-permissions.yml"
     if perm_path.is_file():
-        declared = set(re.findall(r"^  ([a-z0-9_-]+):\s*$", perm_path.read_text(encoding="utf-8"), re.M))
+        declared = set(re.findall(r"^  ([a-z0-9_-]+):\s*$", perm_text, re.M))
         rep.add("structural", "tool-permissions.yml covers every agent", declared == set(names), f"missing: {sorted(set(names) - declared)}")
     else:
         rep.add("structural", "tool-permissions.yml present", False)
@@ -185,7 +287,7 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
     prompt_path = root / "PORTABLE_AGENT_SKILL_PACK_AUTHORING_PROMPT.md"
     prompt_text = prompt_path.read_text(encoding="utf-8", errors="replace") if prompt_path.is_file() else ""
     rep.add("structural", "authoring prompt is version 2.2 or later", bool(re.search(r"Prompt version 2\.[2-9]|Prompt version [3-9]", prompt_text)))
-    return {"manifest": manifest, "agents": names, "skills": [s.name for s in skills],
+    return {"manifest": manifest, "agents": names, "denied": denied, "skills": [s.name for s in skills],
             "prompts": len(prompts), "instructions": len(instructions)}
 
 
@@ -323,6 +425,11 @@ def executable(root: Path, rep: Report, info: dict[str, object], install_check: 
             if target in targets:
                 count = len([p for p in generated if folder in p.as_posix()])
                 rep.add("executable", f"{target}: {len(agent_names)} agents generated", count == len(agent_names), f"found {count}")
+        denied = cast("dict[str, str]", info["denied"])
+        for name, want in denied.items() if "claude" in targets else []:
+            installed = Path(tmp) / ".claude" / "agents" / f"{name}.md"
+            kept = installed.is_file() and frontmatter(installed)[0].get("disallowedTools") == want
+            rep.add("executable", f"claude: {name} keeps its tool limits after install", kept)
         hooks = [p for p in generated if "hooks" in p.parts or p.name in ("settings.json", "apm-hooks.json")]
         rep.add("executable", "no hook files generated", not hooks, ", ".join(p.name for p in hooks[:5]))
         rules = len([p for p in generated if ".claude/rules" in p.as_posix()])

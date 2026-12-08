@@ -1,6 +1,7 @@
 # Declared tool permissions per agent (source of truth for vendor-specific generation).
 # APM copies agent frontmatter verbatim and does not translate tool names, so the canonical
-# agents omit `tools` and inherit the host's tools. Installers that generate vendor files
+# agents omit `tools`. An intent with no `edit` (and not `inherit`) gets a matching
+# `disallowedTools` line, which Claude Code enforces. Installers that generate vendor files
 # themselves map these intents: read, edit, shell, web, delegate, todo.
 #
 # finops-professional-practitioner: web is for public provider documentation and pricing pages

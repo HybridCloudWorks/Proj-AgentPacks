@@ -43,3 +43,11 @@ Version 1.0.0, 2026-10-18. The brief did not allow questions, so every assumptio
 ## Delivery rules from the brief
 
 24. No `AGENT-PACK-README.md`, `VALIDATION_REPORT.md`, `dist/`, archives, or per-pack copies of the shared validator and builder are created in the pack; the repository's engine produces them.
+
+## Tool limits (1.1.0, 2026-12-08)
+
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read, web]`) is limited.
+
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+
+The security reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.

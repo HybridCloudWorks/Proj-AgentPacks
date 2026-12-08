@@ -3,7 +3,7 @@
 | Profile | Responsibility | Invocation | Declared intent (see TOOL_PERMISSION_MATRIX.md) |
 |---|---|---|---|
 | notion-subject-matter-expert | Notion subject matter expert that designs workspaces and databases, captures knowledge, prepares meeting materials, synthesizes research, turns specs into tracked tasks and builds Notion integrations, with approval-gated writes. | User-facing primary | read, edit, shell, web, delegate; Notion read and write |
-| notion-governance-reviewer | Read-only independent reviewer of Notion sharing exposure, internal and external content separation, and the safety of schema, move and bulk changes. | Optional specialist; hidden from the Copilot picker; sets `include-custom-instructions: true` so Copilot gives it the contract | read; Notion read only |
+| notion-governance-reviewer | Read-only independent reviewer of Notion sharing exposure, internal and external content separation, and the safety of schema, move and bulk changes. | Optional specialist; hidden from the Copilot picker; sets `include-custom-instructions: true` so Copilot gives it the contract | read; Notion content arrives in the handoff |
 
 ## Why one specialist
 
@@ -15,4 +15,4 @@ The prompt's section 3 allows a specialist only where separate expertise, contex
 - The handoff carries the fields in HANDOFF_CONTRACT.md; the reviewer returns located findings and a proceed, proceed-with-changes or stop recommendation.
 - The primary integrates findings, decides with the user and owns completion. Without delegation (Gemini CLI, or a host that cannot launch subagents) the primary performs the review itself and reports that it was not independent.
 
-Both profiles live in the host's agent directory; there is no separate subagents folder. Canonical agents declare no `tools` field. APM-generated agents inherit the host's tools, so the reviewer's read-only boundary is enforced only when an installer applies `compatibility/tool-permissions.yml` or the user restricts its tools in the host.
+Both profiles live in the host's agent directory; there is no separate subagents folder. Canonical agents declare no `tools` field. On an APM install the reviewer carries a `disallowedTools` line, which Claude Code enforces while the work runs as that agent (a subagent, or `claude --agent`); the primary gets the host's tools. In other clients the reviewer's read-only boundary is enforced only when an installer applies `compatibility/tool-permissions.yml` or the user restricts its tools in the host.

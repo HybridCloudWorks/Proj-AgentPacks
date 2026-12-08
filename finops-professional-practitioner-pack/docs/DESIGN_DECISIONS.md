@@ -70,3 +70,11 @@ Version 1.0.0, built to agent-pack-prompt v2.3 on 2026-10-18. The brief allowed 
 - No real billing export was available; all figures in examples and fixtures are synthetic.
 - Provider facts (export names, commitment types, carbon tools) come from the reference material and general knowledge, not from pages fetched today.
 - User-scope installs and the VS Code agent pane were not exercised.
+
+## Tool limits (1.1.0, 2026-12-08)
+
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The evidence reviewer (`[read]`) and the data analyst (`[read, shell]`) are limited. The analyst's shell can still write files and change external systems.
+
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.
+
+The evidence reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.

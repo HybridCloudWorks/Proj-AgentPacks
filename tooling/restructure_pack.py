@@ -4,8 +4,9 @@
 What it does (every step is reversible from the source, which is never modified):
   1. unzip (if a .zip was given) into <dest>
   2. apm.yml: keep name, description, author, license; set version (minor bump), repository, keywords, targets
-  3. agents: drop `tools` (APM copies it verbatim and Kiro rejects foreign names) and record the intent in
-     compatibility/tool-permissions.yml; everything else in the frontmatter is kept
+  3. agents: drop `tools`, inline or block list (APM copies it verbatim and Kiro rejects foreign names), and
+     record the intent in compatibility/tool-permissions.yml; an agent that may not edit gets `disallowedTools`;
+     everything else in the frontmatter is kept
   4. instructions/ and prompts/ move under .apm/; instructions get a description when missing
   5. hooks/*.json become hooks/samples/*.sample.json with repository paths replaced by <PACK_HOME>
   6. remove generated and stale content: targets/, dist/, top-level vendor folders, root archives,
@@ -30,8 +31,17 @@ import sys
 import zipfile
 from pathlib import Path
 
+from validate_pack import denied_tools
+
 HERE = Path(__file__).resolve().parent
-ALIAS_INTENT = {"read": "read", "search": "read", "edit": "edit", "execute": "shell", "agent": "delegate", "web": "web", "todo": "todo"}
+ALIAS_INTENT = {
+    **dict.fromkeys(["read", "search", "grep", "glob", "skill", "read_file", "grep_search", "list_directory", "activate_skill"], "read"),
+    **dict.fromkeys(["edit", "write", "multiedit", "notebookedit", "write_file", "replace"], "edit"),
+    **dict.fromkeys(["execute", "bash", "powershell", "run_shell_command"], "shell"),
+    **dict.fromkeys(["web", "webfetch", "websearch", "web_fetch", "google_web_search"], "web"),
+    **dict.fromkeys(["agent", "task"], "delegate"),
+    **dict.fromkeys(["todo", "todowrite"], "todo"),
+}
 KEEP_MANIFEST = ("name", "description", "author", "license")
 VENDOR_DIRS = ("claude-code", "gemini-cli", "github-copilot", "openai-codex", "targets", "dist")
 TARGETS = ["copilot", "claude", "codex", "kiro", "gemini", "agent-skills"]
@@ -43,12 +53,51 @@ def fm_split(text: str) -> tuple[str | None, str]:
 
 
 def parse_tools(raw: str) -> list[str]:
-    raw = raw.strip()
-    try:
-        value = json.loads(raw)
-        return [str(v) for v in value] if isinstance(value, list) else [str(value)]
-    except json.JSONDecodeError:
-        return [t.strip().strip("'\"") for t in raw.strip("[]").split(",") if t.strip()]
+    """Tool names from an inline value or the lines of a list; comments and specifiers such as (src/**) are dropped."""
+    lines = [re.sub(r"(^|\s)#.*$", "", line).strip() for line in raw.splitlines()]
+    joined = ",".join(re.sub(r"^-\s+", "", line) for line in lines if line)
+    joined = re.sub(r"\([^)]*\)", "", joined)
+    return [name for part in re.split(r"[,\[\]]", joined) if (name := part.strip().strip("'\"").strip())]
+
+
+def take_key(lines: list[str], key: str) -> tuple[list[str], list[str] | None]:
+    """Remove one frontmatter key. Every line up to the next key belongs to its value."""
+    kept: list[str] = []
+    value: list[str] | None = None
+    inside = False
+    for line in lines:
+        if inside and not re.match(r"^[A-Za-z_][\w-]*\s*:", line):
+            value.append(line)
+            continue
+        inside = False
+        if m := re.match(rf"^{key}\s*:(.*)$", line):
+            inside, value = True, [m.group(1)]
+            continue
+        kept.append(line)
+    return kept, value
+
+
+def take_tools(fm: str) -> tuple[list[str], list[str] | None]:
+    """Split frontmatter into the lines to keep and the declared tools."""
+    kept, value = take_key(fm.splitlines(), "tools")
+    return kept, None if value is None else parse_tools("\n".join(value))
+
+
+def intents_for(tools: list[str] | None) -> list[str]:
+    """The intents a tool list stands for. No list, or `*`, inherits; an empty list only reads."""
+    if tools is None or "*" in tools:
+        return ["inherit"]
+    known = {tool: ALIAS_INTENT.get(tool.lower()) or ALIAS_INTENT.get(tool.lower().split("/")[0]) for tool in tools}
+    edits = "edit" in known.values()
+    found = set()
+    for tool, intent in known.items():
+        low = tool.lower()
+        # The mcp intent keeps every server's write tools, so only an agent that already edits gets it unasked.
+        if not intent and edits and ("/" in low or low.startswith("mcp")):
+            intent = "mcp"
+        # Any other name stays as written: the validator rejects the word, so a person decides.
+        found.add(intent or tool)
+    return sorted(found) or ["read"]
 
 
 def bump(version: str) -> str:
@@ -105,26 +154,24 @@ def restructure(src: Path, dest: Path, prompt: Path, repository: str, author: st
         if fm is None:
             log.append(f"WARNING agent without frontmatter: {path.name}")
             continue
-        kept, tools = [], None
-        for line in fm.splitlines():
-            if re.match(r"^tools\s*:", line):
-                tools = parse_tools(line.split(":", 1)[1])
-                continue
-            kept.append(line)
+        kept, tools = take_tools(fm)
         agent_name = next((l.split(":", 1)[1].strip() for l in kept if l.startswith("name:")), path.name[: -len(".agent.md")])
         if primary:
             kept = [l for l in kept if not re.match(r"^user-invocable\s*:", l)]
             kept.append(f"user-invocable: {'true' if agent_name == primary else 'false'}")
-        intents = sorted({ALIAS_INTENT.get(t.lower(), "mcp" if ("/" in t or "mcp" in t.lower()) else t) for t in (tools or [])}) or ["inherit"]
+        intents = intents_for(tools)
         perm[agent_name] = intents
+        if denied := denied_tools(set(intents)):
+            kept = take_key(kept, "disallowedTools")[0] + [f"disallowedTools: {', '.join(denied)}"]
         path.write_text("---\n" + "\n".join(kept) + "\n---\n" + body, encoding="utf-8")
         log.append(f"agent {agent_name}: tools {tools} -> intent {intents}")
     comp = dest / "compatibility"
     comp.mkdir(exist_ok=True)
     lines = ["# Declared tool permissions per agent (source of truth for vendor-specific generation).",
              "# APM copies the agents' frontmatter verbatim and does not translate tool names, so the",
-             "# canonical agents omit `tools` and inherit the host's tools. Installers that generate",
-             "# vendor files themselves map these intents: read, edit, shell, web, delegate, todo, mcp.",
+             "# canonical agents omit `tools`. An agent whose intent has no `edit` (and is not `inherit`)",
+             "# carries a matching `disallowedTools` line, which Claude Code enforces. Installers that",
+             "# generate vendor files themselves map these intents: read, edit, shell, web, delegate, todo, mcp.",
              "version: 1", "agents:"]
     for agent_name, intents in perm.items():
         lines += [f"  {agent_name}:", f"    intent: [{', '.join(intents)}]"]

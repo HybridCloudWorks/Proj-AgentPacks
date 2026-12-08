@@ -70,3 +70,9 @@ Several packs shipped prompts under the same name with different content, so ins
 | `design-change` | `design-typescript-change` |
 | `implement-feature` | `implement-typescript-feature` |
 | `review-pull-request` | `review-typescript-pull-request` |
+
+## Tool limits (1.5.0, 2026-12-08)
+
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read, shell, web]`) is limited, and its instructions no longer offer an implementation hand-off. Its shell can still write files and change external systems.
+
+Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot is not known to enforce the line.

@@ -4,6 +4,7 @@ description: Run scoped, read-only queries and data-health checks over assigned 
 user-invocable: false
 include-custom-instructions: true
 skills: [focus-billing-data-analysis]
+disallowedTools: Write, Edit, NotebookEdit, EnterWorktree, ExitWorktree, Artifact, DesignSync, PushNotification, ShareOnboardingGuide, Agent, Workflow, SendMessage, RemoteTrigger, CronCreate, CronDelete, WebFetch, WebSearch, mcp__*, ListMcpResourcesTool, ReadMcpResourceTool, ReadMcpResourceDirTool
 ---
 
 # FinOps Data Analyst

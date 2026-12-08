@@ -1,6 +1,6 @@
 # Notion Subject Matter Expert agent pack
 
-Version 1.0.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, one optional read-only specialist, seven skills, two instruction files and eight prompts for Notion workspace design, databases, knowledge capture, meetings, research, spec-to-task delivery and API integration.
+Version 1.1.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, one optional read-only specialist, seven skills, two instruction files and eight prompts for Notion workspace design, databases, knowledge capture, meetings, research, spec-to-task delivery and API integration.
 
 ## What is in the pack
 
@@ -35,7 +35,7 @@ Invoke `notion-subject-matter-expert` from the client's agent picker, or use a p
 
 ## Permissions
 
-Canonical agents declare no `tools`. See `docs/TOOL_PERMISSION_MATRIX.md` and `compatibility/tool-permissions.yml`. APM-generated agents inherit the host's tools, including any Notion write tools, so the reviewer's read-only boundary is behavioural unless your installer or host restricts its tools. The approval levels are in `docs/APPROVAL_MATRIX.md` and, for the model, in the always-on contract instruction.
+Canonical agents declare no `tools`. See `docs/TOOL_PERMISSION_MATRIX.md` and `compatibility/tool-permissions.yml`. In Claude Code the reviewer is denied editing, shell, web, delegation and MCP tools while the work runs as that agent (a subagent, or `claude --agent`), so it reviews what the primary hands over and reaches no Notion tools. In other clients its read-only boundary is behavioural unless your installer or host restricts its tools. The primary gets the host's tools, including any Notion write tools. The approval levels are in `docs/APPROVAL_MATRIX.md` and, for the model, in the always-on contract instruction.
 
 ## Check drafts and reports by hand
 

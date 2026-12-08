@@ -1,6 +1,6 @@
 # Cloudflare Subject Matter Expert agent pack
 
-Version 1.0.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, two optional specialists, eleven skills, four instruction files and nine prompts for designing, building, securing, migrating, operating and releasing work on Cloudflare.
+Version 1.1.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, two optional specialists, eleven skills, four instruction files and nine prompts for designing, building, securing, migrating, operating and releasing work on Cloudflare.
 
 ## What is in the pack
 
