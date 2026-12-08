@@ -5,7 +5,7 @@ Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 160  Passed: 159  Failed: 0  Skipped: 1
+Checks: 167  Passed: 167  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -188,4 +188,11 @@ Checks: 160  Passed: 159  Failed: 0  Skipped: 1
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
 | executable | pack unit tests (python -m unittest discover -s tests) | pass | OK (skipped=1) |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install into a scratch project | skipped | run with --install-check |
+| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
+| executable | copilot: 1 agents generated | pass | found 1 |
+| executable | claude: 1 agents generated | pass | found 1 |
+| executable | codex: 1 agents generated | pass | found 1 |
+| executable | kiro: 1 agents generated | pass | found 1 |
+| executable | no hook files generated | pass |  |
+| executable | claude: instructions generated as rules | pass | found 1 |
+| executable | generated vendor files reference only installed things | pass |  |

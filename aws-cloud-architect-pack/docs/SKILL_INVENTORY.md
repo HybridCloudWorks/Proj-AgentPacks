@@ -1,6 +1,6 @@
 # Skill inventory
 
-Seventeen skills ship in `.apm/skills/`. The primary agent `aws-cloud-architect` starts with `aws-architecture-foundations` and routes only the skills a task needs. Activation text is paraphrased from each SKILL.md.
+Nineteen skills ship in `.apm/skills/`. The primary agent `aws-cloud-architect` starts with `aws-architecture-foundations` and routes only the skills a task needs. Activation text is paraphrased from each SKILL.md.
 
 | Skill | Activation | Workflow prompts | Worked examples |
 |---|---|---|---|
@@ -19,6 +19,8 @@ Seventeen skills ship in `.apm/skills/`. The primary agent `aws-cloud-architect`
 | aws-architecture-handoff-and-adr | An architecture is handed to IaC, platform, security, migration, operations or FinOps engineers | design-aws-workload, design-aws-landing-zone, design-aws-hybrid-network, plan-aws-migration-and-dr | greenfield-workload-design, landing-zone-design, migration-and-dr-plan |
 | aws-architecture-visualization | A design needs a Draw.io diagram, visual review, export or architecture-to-diagram traceability | create-aws-architecture-diagram | architecture-diagram |
 | drawio-core-generation | Any `.drawio` creation or substantive edit, for AWS alone or with Azure, Google Cloud or on-premises systems | create-aws-architecture-diagram | architecture-diagram |
+| drawio-xml-authoring | Writing Draw.io XML by hand, or changing, adding or removing cells in an existing diagram with the targeted editor `scripts/edit_drawio.py`, for any provider | create-aws-architecture-diagram | architecture-diagram (predates the skill) |
+| drawio-visual-quality-and-preservation | Choosing the COMPACT, STANDARD or DETAILED layout mode, checking or correcting how a diagram looks without redrawing it, or producing a communication matrix, for any provider | create-aws-architecture-diagram | architecture-diagram (predates the skill) |
 | drawio-render-export-and-review | PNG, SVG, PDF or JPG export, renderer-based inspection, or an output that looks wrong, for any provider | create-aws-architecture-diagram | architecture-diagram |
 | diagram-validation-and-evidence | Final diagram review, regression checks, source-to-diagram audits, or any claim that a diagram is correct; checks AWS, Azure and Google Cloud icons against draw.io's current libraries | create-aws-architecture-diagram | architecture-diagram |
 

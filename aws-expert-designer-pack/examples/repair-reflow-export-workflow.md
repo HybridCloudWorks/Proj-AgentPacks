@@ -2,7 +2,7 @@
 
 Synthetic scenario. It continues `diagram-review-workflow.md`. Workflow prompts: `repair-aws-drawio-xml`, then `reflow-aws-diagram-layout`, then `export-drawio-diagram`.
 
-This example predates the operation lifecycle of pack version 1.7.0 and shows what a repair and a reflow change. From 1.7.0 each part runs under a change manifest approved before the first write and ends with `diff_drawio.py`, as `incremental-update-workflow.md` shows: the structural repairs (S1 to S3) as a REPAIR, the corrections that change meaning (S4, M1 to M5, A1, A2) as an UPDATE, the geometry changes as a REFLOW, and the added pages, legend and font changes as an UPDATE.
+This example predates the operation lifecycle of pack version 1.7.0 and shows what a repair and a reflow change. From 1.7.0 each part runs under a change manifest approved before the first write and ends with `diff_drawio.py`, as `incremental-update-workflow.md` shows: the structural repairs (S1 to S3) as a REPAIR, the corrections that change meaning (S4, M1 to M5, A1, A2) as an UPDATE, the geometry changes as a REFLOW, and the added pages, legend and font changes as an UPDATE. From 1.8.0 each of those edits is made with the targeted editor of `drawio-xml-authoring` (`scripts/edit_drawio.py`), with `aws-xml-authoring` for the AWS invariants, and `drawio-visual-quality-and-preservation` supplies the layout mode the diagram keeps, the static visual check and the rule that a port such as 8080 is written on an edge only because evidence, here the security group, states it.
 
 ## Authority
 

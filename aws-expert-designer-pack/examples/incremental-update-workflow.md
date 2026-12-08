@@ -69,7 +69,7 @@ result: PASS: the edit may begin
 
 ## 4. Edit and comparison
 
-`aws-xml-authoring`: one attribute changed on `app_a`, and two `mxCell` elements were inserted, `cache_a` after `app_a` and the edge among the other edges. No other line of the file changed.
+`aws-xml-authoring`, by hand (the targeted editor of `drawio-xml-authoring` came with pack version 1.8.0; see the section after the comparison): one attribute changed on `app_a`, and two `mxCell` elements were inserted, `cache_a` after `app_a` and the edge among the other edges. No other line of the file changed.
 
 ```text
 > python scripts/diff_drawio.py orders.drawio orders.updated.drawio --manifest orders.manifest.json
@@ -100,6 +100,71 @@ result: FAIL
 ```
 
 The correction is to restore `nat_a` and `edge_app_b_nat_b` from the original and compare again, not to regenerate the file.
+
+## The same change with the targeted editor (pack version 1.8.0)
+
+The edit above was made by hand, before this pack shipped an editor. From 1.8.0 the change is made with `scripts/edit_drawio.py` of `drawio-xml-authoring`; `aws-xml-authoring` still supplies the AWS invariants of the two added cells. The run below was made on 2026-12-08 with this pack's own scripts and Python 3.14, on a new copy of the skeleton with the same manifest. It differs in one respect: the new edge is labelled "session cache", because no source states a protocol or a port for it, and from 1.8.0 neither is written without one. Paths are shortened in the output.
+
+The edits file, `orders.edits.json`, holds one edit per property of one cell (styles abridged):
+
+```json
+{"edits": [
+  {"op": "set_label", "page": "aws-skeleton", "cell": "app_a", "value": "Orders API instance a"},
+  {"op": "add_cell", "page": "aws-skeleton", "after": "app_a",
+   "xml": "<mxCell id=\"cache_a\" value=\"Amazon ElastiCache\" style=\"...resIcon=mxgraph.aws4.elasticache;...\" vertex=\"1\" parent=\"subnet_private_a\"><mxGeometry x=\"226\" y=\"80\" width=\"48\" height=\"48\" as=\"geometry\" /></mxCell>"},
+  {"op": "add_cell", "page": "aws-skeleton", "after": "edge_app_b_nat_b",
+   "xml": "<mxCell id=\"edge_app_a_cache_a\" value=\"session cache\" style=\"...\" edge=\"1\" parent=\"1\" source=\"app_a\" target=\"cache_a\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>"}
+]}
+```
+
+`--dry-run` prints the text diff before approval and writes nothing. It needs a well-formed manifest: a `PROPOSED` manifest without `approval_reference`, like the draft in step 3, is refused with `EDIT_NOT_APPLIED` until that field says where the approval will be recorded. Run before approval without `--dry-run`, the editor refuses in the same way and writes nothing. After approval:
+
+```text
+> python scripts/edit_drawio.py --manifest orders.manifest.json --edits orders.edits.json
+edits: 3
+  set_label aws-skeleton/app_a
+  add_cell aws-skeleton/-
+  add_cell aws-skeleton/-
+text lines added or removed: 4
+semantic diff:
+  operation: UPDATE
+  changes: 3 (AUTHORIZED 3)
+    AUTHORIZED  [aws-skeleton] cache_a: cell added (vertex): authorized_additions
+    AUTHORIZED  [aws-skeleton] edge_app_a_cache_a: cell added (edge): authorized_additions
+    AUTHORIZED  [aws-skeleton] app_a: label changed: authorized_modifications
+  authorized and not applied: 0
+  baseline: 0 existing finding(s) unchanged, 0 introduced or raised, 0 resolved
+  result: PASS
+result: PASS (written to orders.updated.drawio)
+```
+
+Exit status 0. Four text lines changed: the old and the new line of `app_a`, and one line for each added cell. `orders.drawio` was byte-identical to the skeleton afterwards, and `check_drawio.py --strict orders.updated.drawio` again reported 26 vertices, 9 edges, `icons AWS: current 18` and `result: PASS`.
+
+`drawio-visual-quality-and-preservation` then checked the mode and the appearance, reading only:
+
+```text
+> python scripts/check_visual.py --select-mode orders.drawio
+mode: STANDARD
+source: inferred
+changes_mode: false
+
+> python scripts/check_visual.py orders.updated.drawio --baseline orders.drawio
+page aws-skeleton 'Overview': icons 11, containers 9, edges 9
+introduced: 0
+existing: 2
+  warning [aws-skeleton] badge_1: V-GRID: x=124 is not on the 10 px grid
+  warning [aws-skeleton] subtitle: V-GRID: y=68 is not on the 10 px grid
+resolved: 0
+render: not inspected (static check only)
+result: PASS
+
+> python scripts/check_visual.py --matrix orders.updated.drawio
+| Page | Edge | Source | Destination | Direction | Label | Protocol | Port |
+| aws-skeleton | edge_users_igw | Internet users | Internet gateway | -> | HTTPS | HTTPS | not stated |
+| aws-skeleton | edge_app_a_cache_a | Orders API instance a | Amazon ElastiCache | -> | session cache | not stated | not stated |
+```
+
+The diagram keeps its STANDARD mode. The two grid warnings were in the skeleton before the edit, so they are baseline findings and are reported, not fixed. The cache row stays `not stated` until the user or a source states the protocol and port; then the edge label is corrected with `set_label` under a manifest and the matrix is produced again.
 
 ## Completion report
 
@@ -146,6 +211,7 @@ Outcome: `orders.updated.drawio` written; `orders.drawio` unchanged.
 
 - The cache's subnet, engine and port are design choices without source evidence.
 - The edge has no waypoints; its route is draw.io's default until a render is reviewed.
+- The first run labelled the edge "TCP 6379" as a design choice. From pack version 1.8.0 a protocol or port is written only when a source or the user states it; the editor run labels the edge "session cache" and the communication matrix reads `not stated`.
 
 ### next_safe_action
 

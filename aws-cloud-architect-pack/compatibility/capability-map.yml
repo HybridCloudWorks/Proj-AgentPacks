@@ -15,3 +15,5 @@ capabilities:
   handoff_and_adrs: aws-architecture-handoff-and-adr
   visualization: aws-architecture-visualization
   diagram_mechanics: drawio-core-generation
+  diagram_xml_and_targeted_editing: drawio-xml-authoring
+  diagram_layout_modes_and_visual_quality: drawio-visual-quality-and-preservation

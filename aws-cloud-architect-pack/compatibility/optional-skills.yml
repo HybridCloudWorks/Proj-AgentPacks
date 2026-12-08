@@ -12,4 +12,5 @@ route_only_when_available:
   security: [securing-aws-iam-permissions, securing-s3-buckets, securing-api-gateway-with-aws-waf, detecting-cloud-threats-with-guardduty]
   cost: [aws-billing-and-cost-management, aws-cost-explorer-analyst, workload-cost-optimizer, cross-az-egress-investigator]
 # No optional visualization skill (removed in 1.5.0): diagrams route to the shared drawio-core-generation,
-# drawio-render-export-and-review and diagram-validation-and-evidence skills that ship with this pack.
+# drawio-xml-authoring, drawio-visual-quality-and-preservation, drawio-render-export-and-review and
+# diagram-validation-and-evidence skills that ship with this pack.

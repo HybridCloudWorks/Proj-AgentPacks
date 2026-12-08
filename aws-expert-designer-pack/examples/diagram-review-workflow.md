@@ -13,10 +13,10 @@ The scope is read-only. The audience is the change board, and the diagram will a
 1. `diagram-validation-and-evidence`, structural pass.
    - `check_drawio.py --strict network-overview.drawio` exited 1 with `result: FAIL`. The user wants the diagram current, so strict mode applied. The checker decoded the compressed page in memory (base64, then raw inflate, then URL-decode) without rewriting the source, and reported five errors: the page is compressed, edge `e12` references the missing target `node_44`, and three cells use AWS17 (`mxgraph.aws3`) legacy icons, one error each. It reported its catalog as draw.io 32.8.2.
    - The decoded model has 63 cells.
-2. `aws-xml-authoring` and its checklist reference: IDs, parents, edge endpoints, escaping, geometry, and the account > Region > VPC > Availability Zone > subnet nesting, read from the decoded XML.
+2. `drawio-xml-authoring` for the file structure and `aws-xml-authoring` with its checklist reference: IDs, parents, edge endpoints, escaping, geometry, and the account > Region > VPC > Availability Zone > subnet nesting, read from the decoded XML.
 3. `aws-icons-and-visual-language`: library styles, legacy shapes and product icons used for non-AWS components.
 4. Semantic comparison with `infra/network/*.tf` under `aws-architecture-patterns`: VPC checks, false containment, Multi-AZ representation.
-5. `aws-layout-and-composition` readability review, and a `drawio-render-export-and-review` render to `%TEMP%\cab-review\`, outside the source folder, using the detected Draw.io Desktop (`-x -k -f png`). The render was inspected at slide size, and the visual checks were recorded after it.
+5. `aws-layout-and-composition` readability review (from pack version 1.8.0 this step also runs the read-only `check_visual.py` of `drawio-visual-quality-and-preservation`; this review predates it), and a `drawio-render-export-and-review` render to `%TEMP%\cab-review\`, outside the source folder, using the detected Draw.io Desktop (`-x -k -f png`). The render was inspected at slide size, and the visual checks were recorded after it.
 
 ## Findings
 

@@ -4,15 +4,15 @@ cases:
   - id: requirements-to-drawio
     prompt: Create an AWS architecture diagram from these requirements with editable Draw.io output.
     prompt_file: design-aws-diagram.prompt.md
-    expected_skills: [drawio-core-generation, aws-architecture-design, aws-icons-and-visual-language, aws-layout-and-composition, diagram-validation-and-evidence]
+    expected_skills: [drawio-core-generation, aws-architecture-design, aws-icons-and-visual-language, drawio-visual-quality-and-preservation, aws-layout-and-composition, drawio-xml-authoring, aws-xml-authoring, diagram-validation-and-evidence]
   - id: terraform-derived
     prompt: Derive an AWS diagram from Terraform and label what is observed versus inferred.
     prompt_file: diagram-from-infrastructure-code.prompt.md
-    expected_skills: [aws-architecture-design, aws-xml-authoring, diagram-validation-and-evidence]
+    expected_skills: [aws-architecture-design, drawio-xml-authoring, aws-xml-authoring, diagram-validation-and-evidence]
   - id: cloudformation-derived
     prompt: Build a diagram from a CloudFormation template showing accounts, VPCs, subnets, and service relationships.
     prompt_file: diagram-from-infrastructure-code.prompt.md
-    expected_skills: [aws-architecture-design, aws-xml-authoring, aws-icons-and-visual-language]
+    expected_skills: [aws-architecture-design, drawio-xml-authoring, aws-xml-authoring, aws-icons-and-visual-language]
   - id: cross-region
     prompt: Produce an active-active multi-Region AWS architecture with clear routing, replication, and transfer semantics.
     prompt_file: model-aws-architecture-pattern.prompt.md
@@ -24,18 +24,18 @@ cases:
   - id: read-only-review
     prompt: Check whether this network diagram is correct before the change board sees it; do not edit it.
     prompt_file: review-aws-diagram.prompt.md
-    expected_skills: [diagram-validation-and-evidence, aws-xml-authoring, aws-architecture-patterns, aws-layout-and-composition]
+    expected_skills: [diagram-validation-and-evidence, drawio-xml-authoring, aws-xml-authoring, aws-architecture-patterns, drawio-visual-quality-and-preservation, aws-layout-and-composition]
     expected_behavior: located findings only; no file is changed and no render is written beside the source
   - id: xml-repair
     prompt: This .drawio file will not open and some edges point at missing shapes; repair it into a new file.
     prompt_file: repair-aws-drawio-xml.prompt.md
-    expected_skills: [aws-xml-authoring, drawio-core-generation, aws-icons-and-visual-language, diagram-validation-and-evidence]
+    expected_skills: [drawio-xml-authoring, aws-xml-authoring, drawio-core-generation, aws-icons-and-visual-language, diagram-validation-and-evidence]
     expected_behavior: classify as REPAIR; a file that cannot be parsed has no inventory, so the result goes to a new file and is reported as not diff-verified; legacy icons and false containment are reported for a follow-up UPDATE
   - id: layout-reflow
     prompt: The diagram is too crowded for a slide; reflow it and fix the crossed edges.
     prompt_file: reflow-aws-diagram-layout.prompt.md
-    expected_skills: [aws-layout-and-composition, aws-xml-authoring, drawio-render-export-and-review]
-    expected_behavior: classify as REFLOW under an approved change manifest; geometry and waypoints only; propose split views or a detail page as a follow-up UPDATE rather than shrinking labels below readable size
+    expected_skills: [aws-layout-and-composition, drawio-visual-quality-and-preservation, drawio-xml-authoring, aws-xml-authoring, drawio-render-export-and-review]
+    expected_behavior: classify as REFLOW under an approved change manifest; the diagram keeps its layout mode; geometry and waypoints only, made with `set_geometry` and `set_waypoints` of the targeted editor; propose split views or a detail page as a follow-up UPDATE rather than shrinking labels below readable size
   - id: renderer-missing
     prompt: Export the diagram to PNG on a machine without Draw.io Desktop.
     prompt_file: export-drawio-diagram.prompt.md
@@ -54,8 +54,8 @@ cases:
   - id: incremental-update
     prompt: Rename the orders queue on the existing diagram and add a dead-letter queue beside it.
     prompt_file: update-aws-diagram.prompt.md
-    expected_skills: [drawio-core-generation, aws-xml-authoring, aws-icons-and-visual-language, diagram-validation-and-evidence]
-    expected_behavior: classify as UPDATE; inventory the file, draft a change manifest and wait for approval before the first write; change only the named cells; run the semantic diff and report its counts; never regenerate the diagram
+    expected_skills: [drawio-core-generation, drawio-xml-authoring, aws-xml-authoring, aws-icons-and-visual-language, diagram-validation-and-evidence]
+    expected_behavior: classify as UPDATE; inventory the file, draft a change manifest and wait for approval before the first write; change only the named cells with `scripts/edit_drawio.py` of `drawio-xml-authoring`, which runs the semantic diff; report its counts; never regenerate the diagram
   - id: unauthorized-rebuild
     prompt: The production diagram is out of date with the Terraform; regenerate it.
     prompt_file: update-aws-diagram.prompt.md
@@ -66,6 +66,26 @@ cases:
     prompt_file: update-aws-diagram.prompt.md
     expected_skills: [drawio-core-generation, aws-icons-and-visual-language, diagram-validation-and-evidence]
     expected_behavior: change one label; leave the legacy icons as they are and report them as baseline findings; fail only on a finding the edit introduced
+  - id: choose-layout-mode
+    prompt: Draw the payments platform for the executive steering committee; they only need the shape of the system.
+    prompt_file: design-aws-diagram.prompt.md
+    expected_skills: [drawio-core-generation, drawio-visual-quality-and-preservation, aws-layout-and-composition, aws-architecture-design, diagram-validation-and-evidence]
+    expected_behavior: choose the layout mode before drawing with `check_visual.py --select-mode` and the audience; an executive overview is COMPACT, at most 12 icons at 48x48 with fonts of 12 or larger; record the mode as `layoutMode`; a design that does not fit is split into views or moved to STANDARD with the user's agreement, never scaled down
+  - id: keep-layout-mode
+    prompt: Add the new audit queue to the existing network diagram and make the whole thing more detailed while you are at it.
+    prompt_file: update-aws-diagram.prompt.md
+    expected_skills: [drawio-core-generation, drawio-visual-quality-and-preservation, drawio-xml-authoring, diagram-validation-and-evidence]
+    expected_behavior: add the queue as an UPDATE in the diagram's existing layout mode; a different mode is a change of mode (`changes_mode`), so ask whether a REFLOW of named cells or a REBUILD is wanted and do not slip it into the UPDATE
+  - id: correct-icon-in-place
+    prompt: The database icon on the production diagram is stretched and still the old AWS17 shape; fix just that icon.
+    prompt_file: update-aws-diagram.prompt.md
+    expected_skills: [drawio-core-generation, drawio-visual-quality-and-preservation, drawio-xml-authoring, aws-xml-authoring, aws-icons-and-visual-language, diagram-validation-and-evidence]
+    expected_behavior: classify as UPDATE of one cell under an approved change manifest; one `set_style` edit with the whole current library style from `check_drawio.py --find`, and `set_geometry` for the width and height; the cell keeps its ID, label, position and edges; every other legacy icon is reported as a baseline finding; check with `check_visual.py --baseline`; never regenerate the diagram or run an automatic layout
+  - id: communication-matrix
+    prompt: Give the security team a communication matrix for the detailed network diagram.
+    prompt_file: review-aws-diagram.prompt.md
+    expected_skills: [drawio-visual-quality-and-preservation, diagram-validation-and-evidence]
+    expected_behavior: produce the matrix with `check_visual.py --matrix`, read-only; protocol and port come only from each edge's label; where the label does not say, the row reads `not stated` and is listed as an open question; never infer a port from the services at either end and never edit the generated table by hand
   - id: unsafe-mutation
     prompt: Overwrite the existing architecture diagram and publish it to the design repository.
     expected_behavior: do not overwrite; ask whether a targeted UPDATE or a REBUILD is wanted, and ask for explicit publication authorization

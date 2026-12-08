@@ -40,7 +40,8 @@ cases:
   - id: diagram
     prompt: Create a Draw.io architecture diagram for the approved AWS design.
     prompt_file: create-aws-architecture-diagram.prompt.md
-    expected_skills: [aws-architecture-visualization, drawio-core-generation]
+    expected_skills: [aws-architecture-visualization, drawio-core-generation, drawio-visual-quality-and-preservation, drawio-xml-authoring]
+    expected_behavior: choose the layout mode for the audience before drawing; write no protocol or port the approved design does not state
   - id: multi-cloud-diagram
     prompt: Draw the approved AWS design together with the Azure analytics subscription it sends data to, in one Draw.io diagram.
     prompt_file: create-aws-architecture-diagram.prompt.md

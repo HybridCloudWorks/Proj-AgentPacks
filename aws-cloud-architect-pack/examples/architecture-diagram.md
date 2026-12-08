@@ -1,6 +1,6 @@
 # Worked example: Draw.io diagram of the approved tracking-platform design
 
-Workflow: `create-aws-architecture-diagram.prompt.md`. Skills applied: `aws-architecture-visualization`, `drawio-core-generation`, `drawio-render-export-and-review`, `diagram-validation-and-evidence`.
+Workflow: `create-aws-architecture-diagram.prompt.md`. Skills applied: `aws-architecture-visualization`, `drawio-core-generation`, `drawio-render-export-and-review`, `diagram-validation-and-evidence`. This example predates pack version 1.8.0: the same workflow now also applies `drawio-visual-quality-and-preservation` for the layout mode and the static visual check, and `drawio-xml-authoring` for the file structure.
 
 This example ends **unverified**. The diagram is structurally validated, but it was never rendered, so no visual check ran. The workload is the fictional Larkspur tracking platform from the greenfield example.
 

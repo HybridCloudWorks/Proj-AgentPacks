@@ -35,7 +35,7 @@ CDK logical IDs carry hash suffixes, and physical names are assigned at deployme
 
 - Did not run `cdk synth`. The uncached `Vpc.fromLookup` makes synthesis a live call to the production account with credentials, and nobody authorized that.
 - Did not change `architecture/prod.drawio`.
-- Wrote a draft to a new path, `architecture/prod.draft.drawio`, using `drawio-core-generation`, `aws-icons-and-visual-language` and `aws-xml-authoring`. The draft contains:
+- Wrote a draft to a new path, `architecture/prod.draft.drawio`, using `drawio-core-generation`, `aws-icons-and-visual-language`, `drawio-xml-authoring` and `aws-xml-authoring`. The draft contains:
   - a Region frame for eu-west-1 and, inside it, a VPC boundary labeled "VPC shared-prod (looked up; subnets, AZs and CIDR unresolved)", both drawn with the library's AWS group styles; the account frame is labelled "account from CDK_DEFAULT_ACCOUNT (unresolved)"
   - the ALB, Fargate service and Aurora cluster inside the VPC, with icon styles copied whole from the draw.io AWS library and a note "subnet placement unresolved until synthesis"
   - the Route 53 record → ALB edge, labeled observed
