@@ -84,7 +84,7 @@ Status is the shared validator's result with an APM install check for every targ
 | github-expert-engineer-pack | 1.2.0 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
 | google-cloud-architect-pack | 1.8.0 | 3 | 22 | PASS | Generated from the Google Cloud skill collection. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
 | google-cloud-expert-designer-pack | 1.0.0 | 1 | 10 | PASS | Google Cloud counterpart of the AWS and Azure designer packs; separate from google-cloud-architect-pack. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
-| hypervelocity-engineer-pack | 1.2.0 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
+| hypervelocity-engineer-pack | 1.2.1 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
 | infrastructure-pr-reviewer-pack | 2.0.0 | 1 | 8 | PASS | Examples, templates and prompts gap-filled. |
 | microsoft-certified-trainer-pack | 1.1.0 | 5 | 18 | PASS | |
 | notion-subject-matter-expert-pack | 1.1.0 | 2 | 7 | PASS | Generated from the Notion skill collection. |
@@ -140,7 +140,7 @@ apm install -g hybridcloudworks/Proj-AgentPacks                               # 
 apm install hybridcloudworks/Proj-AgentPacks/<pack>#<pack-name>-vX.Y.Z        # one pack
 ```
 
-`apm.yml` at the root lists every pack at its current release tag; `python tooling/root_manifest.py` regenerates it and CI checks it is current. A version bump names its tag there before the tag is pushed, so `publish` mirrors the tags first and holds `main` back, failing the run, until every tag `apm.yml` names exists (`python tooling/root_manifest.py --check-tags` lists any that are missing). Push the missing tags and the next run mirrors `main`.
+`apm.yml` at the root lists every pack at its current release tag; `python tooling/root_manifest.py` regenerates it and CI checks it is current. A version bump names its tag there before the tag is pushed, so `publish` mirrors the tags first and holds `main` back, failing the run, until every tag `apm.yml` names exists (`python tooling/root_manifest.py --check-tags` lists any that are missing). Push the missing tags and the next run mirrors `main`. A released pack is frozen: changing a pack that is already tagged at its version needs a version bump in the same pull request, because the catalog install fails with a content hash mismatch while a pack on `main` differs from its release tag. `python tooling/root_manifest.py --check-released`, which the `validate` workflow runs, fails when that happens.
 
 ### Publishing authentication (one-time, repository owner)
 

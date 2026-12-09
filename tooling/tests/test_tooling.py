@@ -1649,6 +1649,48 @@ class RootManifestTagTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(root_manifest.check_tags("--output=x"), 2)
 
+    def test_a_released_pack_that_changed_is_reported(self) -> None:
+        packs = [REPO / "aws-cloud-architect-pack", REPO / "terraform-expert-engineer-pack"]
+        tags = {root_manifest.release_tag(pack) for pack in packs}
+        changed = {root_manifest.release_tag(packs[0]): ["aws-cloud-architect-pack/README.md"]}
+        drift = root_manifest.drifted_packs(packs, tags, lambda tag, name: changed.get(tag, []))
+        self.assertEqual(drift, [("aws-cloud-architect-pack", root_manifest.release_tag(packs[0]),
+                                  ["aws-cloud-architect-pack/README.md"])])
+
+    def test_a_pack_whose_tag_does_not_exist_yet_may_change(self) -> None:
+        packs = [REPO / "aws-cloud-architect-pack"]
+        drift = root_manifest.drifted_packs(packs, set(), lambda tag, name: ["anything"])
+        self.assertEqual(drift, [])
+
+    def test_check_released_fails_on_drift_and_names_the_pack(self) -> None:
+        err = io.StringIO()
+        with mock.patch.object(root_manifest, "git", return_value="\n".join(root_manifest.pinned_tags(root_manifest.render()))), \
+                mock.patch.object(root_manifest, "changed_since",
+                                  side_effect=lambda tag, name: ["x/README.md"] if name.startswith("hypervelocity") else []), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(root_manifest.check_released(), 1)
+        self.assertIn("hypervelocity-engineer-pack differs from hypervelocity-engineer-v", err.getvalue())
+
+    def test_check_released_passes_when_nothing_changed(self) -> None:
+        with mock.patch.object(root_manifest, "git", return_value="\n".join(root_manifest.pinned_tags(root_manifest.render()))), \
+                mock.patch.object(root_manifest, "changed_since", return_value=[]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(root_manifest.check_released(), 0)
+
+    def test_check_released_fails_in_a_clone_without_tags(self) -> None:
+        with mock.patch.object(root_manifest, "git", return_value=""), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(root_manifest.check_released(), 1)
+
+    def test_changed_since_counts_untracked_files(self) -> None:
+        outputs = {"diff": "p-pack/a.md\n", "ls-files": "p-pack/new.md\n"}
+        with mock.patch.object(root_manifest, "git", side_effect=lambda *args: outputs[args[0]]):
+            self.assertEqual(root_manifest.changed_since("p-v1.0.0", "p-pack"), ["p-pack/a.md", "p-pack/new.md"])
+
+    def test_validate_compares_released_packs_with_their_tags(self) -> None:
+        workflow = (REPO / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
+        self.assertIn("python tooling/root_manifest.py --check-released", workflow,
+                      "without this step a released pack can change on main and break the catalog install")
+
     def test_publish_mirrors_main_only_after_the_tag_check(self) -> None:
         workflow = (REPO / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
         check = workflow.index("root_manifest.py --check-tags refs/remotes/origin/main")

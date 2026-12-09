@@ -32,7 +32,7 @@ dependencies:
     - hybridcloudworks/Proj-AgentPacks/github-expert-engineer-pack#github-expert-engineer-v1.2.0
     - hybridcloudworks/Proj-AgentPacks/google-cloud-architect-pack#google-cloud-architect-v1.8.0
     - hybridcloudworks/Proj-AgentPacks/google-cloud-expert-designer-pack#google-cloud-expert-designer-v1.0.0
-    - hybridcloudworks/Proj-AgentPacks/hypervelocity-engineer-pack#hypervelocity-engineer-v1.2.0
+    - hybridcloudworks/Proj-AgentPacks/hypervelocity-engineer-pack#hypervelocity-engineer-v1.2.1
     - hybridcloudworks/Proj-AgentPacks/infrastructure-pr-reviewer-pack#infrastructure-pr-reviewer-v2.0.0
     - hybridcloudworks/Proj-AgentPacks/microsoft-certified-trainer-pack#microsoft-certified-trainer-v1.1.0
     - hybridcloudworks/Proj-AgentPacks/notion-subject-matter-expert-pack#notion-subject-matter-expert-v1.1.0
