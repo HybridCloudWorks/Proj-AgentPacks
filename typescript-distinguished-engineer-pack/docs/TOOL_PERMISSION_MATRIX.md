@@ -13,4 +13,4 @@
 | Install package, MCP server, skill, executable | Supply-chain mutation | No for unverified artifacts | Yes |
 | Send message, ticket, email, publish | External communication | No | Yes |
 
-The command guard (`tooling/command_guard.py`) is an advisory aid: a best-effort blocklist of known consequential command forms. It is not a sandbox, a permission system or complete protection. A command it does not recognise passes, including one wrapped in `bash -c`, a subshell or a script, so a pass is not approval. The real limits come from the host's permission settings, sandbox and credentials, and from human review.
+The command guard (`tooling/command_guard.py`) is an advisory aid: a best-effort blocklist of known consequential command forms. It is not a sandbox, a permission system or complete protection. A command it does not recognise passes, including one wrapped in `bash -c`, a command substitution or a script, so a pass is not approval. The real limits come from the host's permission settings, sandbox and credentials, and from human review.

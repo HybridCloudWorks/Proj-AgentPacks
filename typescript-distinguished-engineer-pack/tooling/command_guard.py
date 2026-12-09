@@ -7,8 +7,9 @@ host's permission settings, sandbox and credentials, and from the repository's a
 
 How it reads a command:
   - the line is split into segments at `;`, `&&`, `||`, `|` and newlines that are outside quotes, and a
-    rule only matches a command at the start of a segment (after `sudo`, `env`, `VAR=value` and the
-    `npx`, `bunx`, `pnpm exec`, `pnpm dlx` and `yarn dlx` launchers). Text that merely quotes a command,
+    rule only matches a command at the start of a segment (after `sudo`, `env`, `VAR=value`, the
+    `npx`, `bunx`, `pnpm exec`, `pnpm dlx` and `yarn dlx` launchers, an opening `(`, `{` or `!`, and
+    the shell words `then`, `do` and `else`). Text that merely quotes a command,
     such as `echo 'git push is blocked'` or `grep -rn 'npm publish' docs`, does not match;
   - command names match in any letter case; single-letter flags match case-sensitively, because `-d`
     and `-D`, or `-f` and `-F`, mean different things;
@@ -26,7 +27,8 @@ Forms it blocks:
            start of a hyphenated operation (`delete-bucket`), or a `--delete` flag
   publish  npm, pnpm or yarn publish or unpublish, with any flags in between; docker push or --push
   deploy   vercel, wrangler, firebase or netlify deploy or publish; npm, pnpm or yarn running a script
-           named deploy
+           named deploy, or one whose name continues after deploy with `:`, `-` or `.` (`deploy:prod`,
+           and so also `deploy:check`)
   requests curl with a data, form, upload or JSON flag or a write method; wget with post or body data or
            a write method; Invoke-WebRequest and Invoke-RestMethod with a write method, -Body, -InFile
            or -Form
@@ -34,8 +36,12 @@ Forms it blocks:
            bare wildcard or a top-level directory
 
 Known limits, all of which pass: a command inside `bash -c "..."`, `$(...)`, backticks, `xargs`, `eval`
-or a script file; aliases and wrappers it does not list; PowerShell `Remove-Item`; `rm -rf` on any
-deeper path; tools not named above. Exit 3 when blocked, 0 otherwise, 2 on a usage error.
+or a script file; a command after a wrapper it does not list, such as `time`, `command`, `exec` or
+`nohup`; aliases; PowerShell `Remove-Item`; `rm -rf` on any deeper path; tools not named above.
+It also blocks some harmless commands: curl and wget flags are matched inside quoted values too, so
+`curl -H 'X-Note: -d'` is blocked, and az, gcloud and aws verbs are matched as words wherever they
+stand, so the read-only `az deployment group list` is blocked.
+Exit 3 when blocked, 0 otherwise, 2 on a usage error.
 """
 from __future__ import annotations
 
@@ -83,15 +89,20 @@ WORD_RULES = [
     ("hosting deploy", r"vercel|wrangler|firebase|netlify", r"deploy\w*|publish"),
     ("docker push", r"docker|podman", r"push|--push"),
 ]
-PREFIX = re.compile(r"^(?:(?:sudo|env|npx|bunx|pnpm\s+(?:exec|dlx)|yarn\s+dlx)\s+(?:-\S+\s+)*|\w+=\S*\s+)+", re.I)
+PREFIX = re.compile(r"^(?:(?:sudo|env|npx|bunx|pnpm\s+(?:exec|dlx)|yarn\s+dlx)\s+(?:-\S+\s+)*|\w+=\S*\s+"
+                    r"|[({!]\s*|(?:then|do|else)\s+)+", re.I)
 BROAD_TARGET = re.compile(r"^(?:/|~|\$HOME|\$\{HOME\}|\.|\.\.|[A-Za-z]:)?[\\/]?\*?$|^/[^/*]+/?\*?$|^(?:~|\$HOME|\$\{HOME\}|\.\.?)/\*?$")
 
 
 def segments(command: str) -> list[str]:
-    """Split at `;`, `&&`, `||`, `|` and newlines that are outside single or double quotes."""
-    parts, current, quote = [], "", ""
+    """Split at `;`, `&&`, `||`, `|` and newlines that are outside single or double quotes.
+    A quote character after a backslash, outside single quotes, is literal and opens or closes nothing."""
+    parts, current, quote, previous = [], "", "", ""
     for char in command:
-        if quote:
+        escaped, previous = previous == "\\" and quote != "'", char
+        if escaped and char in "'\"":
+            current += char
+        elif quote:
             quote = "" if char == quote else quote
             current += char
         elif char in "'\"":

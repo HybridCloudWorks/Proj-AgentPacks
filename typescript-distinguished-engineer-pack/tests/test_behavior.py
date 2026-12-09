@@ -590,7 +590,8 @@ class CommandGuardTests(unittest.TestCase):
         "git reset origin/main --hard", "docker push registry.example.test/app:1", "docker buildx build --push .",
         "gh api -X DELETE repos/o/r/git/refs/heads/x", "gh api repos/o/r/issues -f title=x", "gh api --method POST repos/o/r/forks",
         "gh pr review 12 --approve", "rm -rf /", "rm -rf ~", "rm -rf .", "rm -r -f *", "rm -rf /etc", "rm -rf $HOME/",
-        "npm test && git push", "cd app; npm publish", "sudo rm -rf /", "CI=1 npm publish", "git status | git push",
+        "npm test && git push", "cd app; npm publish", "{ git push; }", "if true; then git push; fi", "! git push",
+        "(git push)", "for x in a; do npm publish; done", 'echo \\" && git push', "sudo rm -rf /", "CI=1 npm publish", "git status | git push",
         "aws s3 rm s3://bucket/key", "aws s3 sync . s3://bucket --delete",
     ]
     ALLOWED = ["npm test", "npx tsc --noEmit", "git status --short", "git diff --stat", "git log --oneline -5",
@@ -605,7 +606,7 @@ class CommandGuardTests(unittest.TestCase):
                "curl -X GET https://example.test/items", "Invoke-RestMethod https://example.test/items -Method Get",
                "wget -T 5 https://example.test/a.zip", "Invoke-WebRequest https://example.test/a -TimeoutSec 5",
                # Commands that only quote or contain dangerous text, and local clean-up of build output.
-               "echo 'git push is blocked'", "grep -rn 'npm publish' docs", "az group list --query \"[?name=='update-rg']\"",
+               "echo 'git push is blocked'", 'git commit -m "then git push"', 'echo "a \\" ; git push"', "grep -rn 'npm publish' docs", "az group list --query \"[?name=='update-rg']\"",
                "aws s3 ls s3://bucket/create/", "echo \"run terraform apply; then stop\"", "git log --grep='reset --hard'",
                "cat docs/deploy.md", "npm install deploy-tool", "terraform plan -destroy", "kubectl rollout status deployment/api",
                "kubectl get pods", "docker build -t app .", "gh api repos/o/r/pulls", "gh pr review 12 --comment -b ok",
