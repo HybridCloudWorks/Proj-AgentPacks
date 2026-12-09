@@ -133,6 +133,23 @@ def states_shell_limit(body: str) -> bool:
 # Agents that claimed read-only with a shell before the rule existed and do not say it yet. Their check is
 # reported as skipped, never as passed. Do not add to this set; remove a name when its body states the limit.
 SHELL_LIMIT_NOT_YET_STATED = {"apple-code-reviewer", "cloud-prepress-reviewer", "infrastructure-pr-reviewer"}
+
+
+def report_shell_limit(rep: "Report", stem: str, name: str, body: str, read_only_with_shell: bool) -> None:
+    """Report whether a read-only agent that keeps a shell says, in its body, that a shell can change things.
+    Any other agent gets no row."""
+    if not read_only_with_shell:
+        return
+    stated = states_shell_limit(body)
+    pending = not stated and name in SHELL_LIMIT_NOT_YET_STATED
+    detail = ""
+    if pending:
+        detail = "known gap: the body does not say it yet"
+    elif not stated:
+        detail = ("say in the body that a shell can write or change files and systems, so the "
+                  "limit on commands is a rule the agent follows, not an enforced one")
+    rep.add("structural", f"agent {stem}: a read-only agent with a shell says its shell can change things",
+            None if pending else stated, detail)
 # For any other agent `notion-read` would open every MCP tool while it still passed as read-only.
 NOTION_READ_AGENTS = {"notion-governance-reviewer"}
 # Frontmatter that can hand a limited agent more than its intent: tools, servers, commands or permissions.
@@ -317,14 +334,7 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
                 f"intent {sorted(intent)} goes beyond {sorted(READ_ONLY_INTENTS)}" if claims else
                 "say in the description that it is read-only, or works without editing")
             rep.add("structural", f"agent {stem}: read-only description and read-only intent go together", not why, why)
-        if claims and "shell" in intent:
-            stated = states_shell_limit(body)
-            pending = not stated and name in SHELL_LIMIT_NOT_YET_STATED
-            rep.add("structural", f"agent {stem}: a read-only agent with a shell says its shell can change things",
-                    None if pending else stated,
-                    "" if stated else ("known gap: the body does not say it yet" if pending else
-                                       "say in the body that a shell can write or change files and systems, so the "
-                                       "limit on commands is a rule the agent follows, not an enforced one"))
+        report_shell_limit(rep, stem, name, body, read_only_with_shell=bool(claims) and "shell" in intent)
         if want:
             denied[name] = want
             widening = [field for field in WIDENING_FIELDS if field in fm or field in meta]
@@ -429,6 +439,24 @@ def skill_references(value: object, malformed: list[str] | None = None) -> list[
     return found
 
 
+def report_skill_references(rep: "Report", rel: str, data: object, skills: set[str]) -> None:
+    """Report whether a test metadata file names only skills the pack ships, and fail a key it cannot check."""
+    malformed: list[str] = []
+    referenced = set(skill_references(data, malformed))
+    unknown = sorted(referenced - skills)
+    check = f"{rel} refers only to skills the pack ships"
+    if malformed:
+        rep.add("structural", check, False,
+                "a skill key or shape that cannot be checked: " + ", ".join(sorted(set(malformed))[:6])
+                + "; supported: skill (a name), skills and expected_skills (lists of names), skill_map (a mapping"
+                " keyed by name); any other key with \"skill\" in its name is reported")
+    elif not referenced:
+        # Nothing was checked, so this is not a pass: the file names skills, if at all, under a key not read here.
+        rep.add("structural", check, None, "no skill reference recognised (skill, skills, expected_skills, skill_map)")
+    else:
+        rep.add("structural", check, not unknown, ", ".join(unknown[:6]))
+
+
 def consistency(root: Path, rep: Report, info: dict[str, object]) -> None:
     """tests/*.yml and the contract instruction must agree with the real agents, skills and prompts.
     Test metadata comes in several legacy schemas, so the checks work on the strings they contain."""
@@ -468,20 +496,7 @@ def consistency(root: Path, rep: Report, info: dict[str, object]) -> None:
         if data is None:
             continue
         strings = _strings(data)
-        malformed: list[str] = []
-        referenced = set(skill_references(data, malformed))
-        unknown = sorted(referenced - skills)
-        if malformed:
-            rep.add("structural", f"{rel} refers only to skills the pack ships", False,
-                    "a skill key or shape that cannot be checked: " + ", ".join(sorted(set(malformed))[:6])
-                    + "; supported: skill (a name), skills and expected_skills (lists of names), skill_map (a mapping"
-                    " keyed by name); any other key with \"skill\" in its name is reported")
-        elif not referenced:
-            # Nothing was checked, so this is not a pass: the file names skills, if at all, under a key not read here.
-            rep.add("structural", f"{rel} refers only to skills the pack ships", None,
-                    "no skill reference recognised (skill, skills, expected_skills, skill_map)")
-        else:
-            rep.add("structural", f"{rel} refers only to skills the pack ships", not unknown, ", ".join(unknown[:6]))
+        report_skill_references(rep, rel, data, skills)
         bad = sorted({s for s in strings if s.endswith(".prompt.md")} - prompts)
         rep.add("structural", f"{rel} prompt files exist", not bad, ", ".join(bad))
         if isinstance(data, dict) and "requirements" in data:
