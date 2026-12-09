@@ -43,6 +43,16 @@ Several packs shipped prompts under the same name with different content, so ins
 | `implement-feature` | `implement-python-feature` |
 | `review-pull-request` | `review-python-pull-request` |
 
+## Testing skill, runtime references and four workflows (2026-12-08)
+
+- `python-testing` is a nineteenth skill. Before it, the test specialist was routed to the language, async and browser skills, and no skill said how to choose a test layer, a fixture scope or a test double, or how to reproduce a failure. It follows the repository's runner (pytest or unittest), adds no plugin or library without approval, and leaves browser journeys to playwright-validation and agent scoring to agent-evaluation.
+- The Python-specific skills keep their short SKILL.md. Decision detail and version-dependent facts live in one `references/` file per skill (`testing.md`, `runtime.md`, `asyncio-runtime.md`, `profiling-tools.md`), each with the date and pages it was checked against and a list of statements that were not re-checked. A skill installed alone still carries its reference, so no reference points into another skill.
+- `python-performance-analysis` has seven numbered steps instead of the template's four, because their order is the rule: baseline, reproduce, choose the tool by problem type, find the dominant cost, one targeted change, measure again on the same workload, check correctness. The read-only performance specialist measures and recommends; the primary edits.
+- DEBUG, REFACTOR, OPTIMIZE and MODERNIZE are four prompts with the same parts: `## Inputs` (with a `Required:` line), `## Workflow` with `### Method`, `### Skills`, `### Boundaries` and `### Validation`, and `## Expected output`. `refactor-python-code` and `optimize-python-performance` are new; optimization no longer shares the debug prompt.
+- The change-discipline rule (no file rewrites, no reformatting or renaming of unrelated code, no public signature change without authorization, out-of-scope edits listed in the report) is stated in full once, in the primary agent, with a path-scoped reminder in `python.instructions.md` and one sentence in the implement prompt.
+- `tests/guidance-invariants.yml` lists statements these files must keep, the order of the performance procedure, and unsafe advice that must never appear; `tooling/guidance_invariants.py` checks it and `tests/test_behavior.py` proves the checker rejects injected unsafe sentences while accepting the same words as a prohibition. It checks wording, not how a model behaves.
+- `tests/trigger-cases.yml` inputs for the skills and prompts touched here are written as a user would phrase them. Ten older cases still repeat their skill's activation sentence; the test lists them and the list may only shrink.
+
 ## Tool limits (2.4.0, 2026-12-08)
 
 An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read]`) and the performance engineer (`[read, shell]`) are limited. The performance engineer's shell can still write files and change external systems.

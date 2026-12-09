@@ -5,6 +5,8 @@ import asyncio
 import copy
 import json
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "templates"), str(ROOT / "tooling")]
 from api_contract import AccessDenied, Conflict, ContractError, JobRequest, JobService, Principal
 from completion_contract import validate_completion
+from guidance_invariants import advice_given, check as check_guidance, load_table
 from hook_runner import handle, preflight
 from validate_python_pack import inspect
 
@@ -173,6 +176,334 @@ class AsyncContractTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(TimeoutError):
             await asyncio.wait_for(worker(), timeout=0.01)
         self.assertTrue(cleaned.is_set())
+
+
+APM = ROOT / ".apm"
+WORKFLOW_PROMPTS = ("debug-python-issue", "refactor-python-code", "optimize-python-performance", "modernize-python-code")
+# A name with one of these prefixes, written in an agent or a prompt, must be something the pack ships.
+PRIMITIVE_NAME = re.compile(r"(?<![\w./-])(?:python|agent|agentic|secure|mcp|playwright|pull-request|architecture)-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])")
+
+
+def shipped_names() -> dict[str, set[str]]:
+    return {
+        "skills": {p.name for p in (APM / "skills").iterdir() if p.is_dir()},
+        "agents": {p.name.removesuffix(".agent.md") for p in (APM / "agents").glob("*.agent.md")},
+        "instructions": {p.name.removesuffix(".instructions.md") for p in (APM / "instructions").glob("*.instructions.md")},
+        "prompts": {p.name.removesuffix(".prompt.md") for p in (APM / "prompts").glob("*.prompt.md")},
+    }
+
+
+def unknown_names(text: str, known: set[str]) -> list[str]:
+    """Names that look like a skill, agent, instruction or prompt of this pack and are not one."""
+    return sorted({name for name in PRIMITIVE_NAME.findall(text) if name not in known})
+
+
+def sections(text: str, level: str) -> dict[str, str]:
+    """Map each heading of the given level ('##' or '###') to the text below it, up to the next heading of that level or higher."""
+    out: dict[str, str] = {}
+    current = None
+    for line in text.replace("\r\n", "\n").split("\n"):
+        heading = re.match(r"^(#{1,6}) (.+)$", line)
+        if heading and len(heading.group(1)) <= len(level):
+            current = heading.group(2).strip() if heading.group(1) == level else None
+            if current is not None:
+                out[current] = ""
+        elif current is not None:
+            out[current] += line + "\n"
+    return out
+
+
+def workflow_prompt_problems(text: str, skills: set[str]) -> list[str]:
+    """The six parts a workflow prompt must define: inputs, method, skills, boundaries, validation, deliverables."""
+    problems: list[str] = []
+    top, sub = sections(text, "##"), sections(text, "###")
+    if "Required:" not in top.get("Inputs", ""):
+        problems.append("required inputs: '## Inputs' must state them after 'Required:'")
+    if len(re.findall(r"^\d+\. \S", sub.get("Method", ""), re.M)) < 4:
+        problems.append("investigation method: '### Method' needs at least four numbered steps")
+    named = [s for s in skills if re.search(rf"(?<![\w-]){re.escape(s)}(?![\w-])", sub.get("Skills", ""))]
+    if len(named) < 2:
+        problems.append("responsible skills: '### Skills' must name at least two shipped skills")
+    if len(sub.get("Boundaries", "").split()) < 15:
+        problems.append("modification boundaries: '### Boundaries' is missing or empty")
+    if len(sub.get("Validation", "").split()) < 15:
+        problems.append("validation requirements: '### Validation' is missing or empty")
+    if len(top.get("Expected output", "").split()) < 15:
+        problems.append("expected deliverables: '## Expected output' is missing or empty")
+    return problems
+
+
+class RoutingTests(unittest.TestCase):
+    def setUp(self):
+        self.names = shipped_names()
+        self.known = set().union(*self.names.values())
+
+    def test_test_engineer_routes_to_the_testing_skill(self):
+        self.assertIn("python-testing", self.names["skills"])
+        text = (APM / "agents/python-test-engineer.agent.md").read_text(encoding="utf-8")
+        self.assertRegex(text, r"Apply python-testing\b")
+        # The old routing sent test work to the language, async and browser skills only.
+        self.assertNotIn("Apply python-language-engineering, python-async-engineering, playwright-validation", text)
+
+    def test_primary_lists_every_shipped_skill(self):
+        text = (APM / "agents/python-distinguished-engineer.agent.md").read_text(encoding="utf-8")
+        missing = [s for s in sorted(self.names["skills"]) if not re.search(rf"(?<![\w-]){re.escape(s)}(?![\w-])", text)]
+        self.assertEqual([], missing)
+
+    def test_every_name_in_agents_and_prompts_is_shipped(self):
+        for path in sorted([*(APM / "agents").glob("*.md"), *(APM / "prompts").glob("*.md")]):
+            with self.subTest(file=path.name):
+                self.assertEqual([], unknown_names(path.read_text(encoding="utf-8"), self.known))
+
+    def test_a_misspelled_or_removed_name_is_detected(self):
+        self.assertEqual(["python-testng"], unknown_names("Apply python-testng and python-testing.", self.known))
+        self.assertEqual(["python-testing"], unknown_names("Apply python-testing.", self.known - {"python-testing"}))
+        # Paths, flags and ordinary hyphenated words are not names.
+        self.assertEqual([], unknown_names("Run tests/python-fixtures/x.py with --python-version; a python-only, agent-led change.",
+                                           self.known | {"python-only", "agent-led"}))
+
+    def test_coverage_files_register_the_new_skill_and_prompts(self):
+        coverage = json.loads((ROOT / "tests/capability-coverage.yml").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(self.names["skills"]), sorted(r["skill"] for r in coverage["requirements"]))
+        for requirement in coverage["requirements"]:
+            self.assertIn(requirement["agent"], self.names["agents"], requirement["id"])
+            self.assertIn(requirement["prompt"].removesuffix(".prompt.md"), self.names["prompts"], requirement["id"])
+        capability = json.loads((ROOT / "compatibility/capability-map.yml").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(self.names["skills"]), sorted(s["name"] for s in capability["skills"]))
+        self.assertEqual(sorted(self.names["prompts"]), sorted(p.removesuffix(".prompt.md") for p in capability["prompts"]))
+        self.assertEqual(sorted(f"{n}.instructions.md" for n in self.names["instructions"]), sorted(capability["instructions"]))
+        for doc, names in (("docs/SKILL_INVENTORY.md", self.names["skills"]), ("docs/PROMPT_INVENTORY.md", self.names["prompts"])):
+            text = (ROOT / doc).read_text(encoding="utf-8")
+            self.assertEqual([], [n for n in sorted(names) if f"| {n}" not in text], doc)
+
+    def test_readme_counts_match_the_source(self):
+        words = {5: "five", 6: "six", 10: "ten", 12: "twelve", 18: "eighteen", 19: "nineteen", 20: "twenty"}
+        expected = (f"{words[len(self.names['skills'])]} Skills, {words[len(self.names['instructions'])]} instruction files "
+                    f"and {words[len(self.names['prompts'])]} prompts")
+        self.assertIn(expected, (ROOT / "README.md").read_text(encoding="utf-8"))
+        description = (ROOT / "DESCRIPTION.md").read_text(encoding="utf-8")
+        self.assertIn(f"{words[len(self.names['skills'])]} operational Skills, {words[len(self.names['instructions'])]} instruction files, "
+                      f"{words[len(self.names['prompts'])]} prompts", description)
+
+
+class WorkflowPromptTests(unittest.TestCase):
+    def setUp(self):
+        self.skills = shipped_names()["skills"]
+
+    def read(self, name: str) -> str:
+        return (APM / "prompts" / f"{name}.prompt.md").read_text(encoding="utf-8")
+
+    def test_each_workflow_prompt_defines_the_six_parts(self):
+        for name in WORKFLOW_PROMPTS:
+            with self.subTest(prompt=name):
+                self.assertEqual([], workflow_prompt_problems(self.read(name), self.skills))
+
+    def test_a_prompt_missing_a_part_is_rejected(self):
+        text = self.read("refactor-python-code").replace("\r\n", "\n")
+        for heading, part in (("### Boundaries", "modification boundaries"), ("### Validation", "validation requirements"),
+                              ("### Skills", "responsible skills"), ("### Method", "investigation method")):
+            broken = re.sub(rf"{re.escape(heading)}\n.*?(?=\n##)", "", text, count=1, flags=re.S)
+            self.assertNotEqual(text, broken)
+            self.assertTrue(any(p.startswith(part) for p in workflow_prompt_problems(broken, self.skills)), heading)
+        self.assertTrue(workflow_prompt_problems(text.replace("Required:", "Optional:"), self.skills))
+        self.assertTrue(workflow_prompt_problems(text, set()))
+
+    def test_refactor_carries_the_behavior_preservation_rule(self):
+        boundaries = sections(self.read("refactor-python-code"), "###")["Boundaries"]
+        self.assertIn("Behavior is preserved", boundaries)
+        self.assertRegex(boundaries, r"Public APIs are preserved .* unless a breaking change is explicitly authorized")
+        method = sections(self.read("refactor-python-code"), "###")["Method"]
+        self.assertLess(method.index("characterization tests"), method.index("Apply one step"),
+                        "characterization tests come before the first change")
+
+    def test_optimize_is_separate_from_debug_and_follows_the_skill_order(self):
+        debug, optimize = self.read("debug-python-issue"), self.read("optimize-python-performance")
+        self.assertNotIn("bottleneck", sections(debug, "##")["Inputs"])
+        self.assertIn("optimize-python-performance", debug)
+        skill = (APM / "skills/python-performance-analysis/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("optimize-python-performance.prompt.md", skill)
+        for text in (skill, optimize):
+            steps = re.findall(r"^(\d)\. (Establish|Reproduce|Select|Identify|Implement|Measure|Check)\b", text, re.M)
+            self.assertEqual([("1", "Establish"), ("2", "Reproduce"), ("3", "Select"), ("4", "Identify"), ("5", "Implement"),
+                              ("6", "Measure"), ("7", "Check")], steps)
+
+    def test_version_dependent_references_state_when_and_where_they_were_checked(self):
+        for rel in ("python-testing/references/testing.md", "python-language-engineering/references/runtime.md",
+                    "python-async-engineering/references/asyncio-runtime.md", "python-performance-analysis/references/profiling-tools.md"):
+            with self.subTest(reference=rel):
+                text = (APM / "skills" / rel).read_text(encoding="utf-8")
+                self.assertRegex(text, r"[Vv]erified on 20\d\d-\d\d-\d\d against")
+                self.assertRegex(text, r"https://docs\.python\.org/3/")
+                skill = (APM / "skills" / rel.split("/")[0] / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn("references/" + rel.rsplit("/", 1)[1], skill, "the SKILL.md must link its reference")
+
+
+class GuidanceInvariantTests(unittest.TestCase):
+    """The invariants table must hold for the pack, and the checker must reject unsafe wording, not only miss keywords."""
+
+    def setUp(self):
+        self.table = load_table(ROOT)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.copy = Path(folder.name) / "pack"
+        shutil.copytree(APM, self.copy / ".apm")
+
+    def problems(self) -> list[str]:
+        return check_guidance(self.copy, self.table)
+
+    def edit(self, rel: str, change) -> None:
+        path = self.copy / rel
+        path.write_text(change(path.read_text(encoding="utf-8")), encoding="utf-8")
+
+    def test_the_pack_satisfies_every_invariant(self):
+        self.assertEqual([], check_guidance(ROOT))
+        self.assertEqual([], self.problems(), "the temporary copy must start clean")
+
+    def test_table_covers_the_improved_skills_and_workflow_prompts(self):
+        files = {entry["file"] for entry in self.table["files"]}
+        for skill in ("python-testing", "python-language-engineering", "python-async-engineering", "python-performance-analysis"):
+            self.assertIn(f".apm/skills/{skill}/SKILL.md", files)
+        for prompt in WORKFLOW_PROMPTS:
+            self.assertIn(f".apm/prompts/{prompt}.prompt.md", files)
+        for rule in self.table["never"]:
+            self.assertTrue(rule["patterns"] and rule["examples"], rule["id"])
+
+    def test_every_unsafe_example_is_rejected_when_injected_into_a_skill(self):
+        skills = ("python-testing", "python-language-engineering", "python-async-engineering", "python-performance-analysis")
+        for rule in self.table["never"]:
+            for number, example in enumerate(rule["examples"]):
+                skill = skills[number % len(skills)]
+                rel = f".apm/skills/{skill}/SKILL.md"
+                with self.subTest(rule=rule["id"], example=example):
+                    original = (self.copy / rel).read_text(encoding="utf-8")
+                    self.edit(rel, lambda text: text + "\n" + example + "\n")
+                    found = [p for p in self.problems() if f"never {rule['id']}" in p and p.startswith(rel)]
+                    self.assertTrue(found, f"the checker accepted: {example}")
+                    (self.copy / rel).write_text(original, encoding="utf-8")
+                    self.assertEqual([], self.problems())
+
+    def test_unsafe_advice_is_rejected_inside_a_sentence_a_table_and_a_reference(self):
+        cases = (
+            (".apm/skills/python-performance-analysis/SKILL.md", "When time is short, report the change as faster without measuring it.", "unmeasured-speed-claim"),
+            (".apm/skills/python-async-engineering/references/asyncio-runtime.md", "| CPU-bound parsing | Use asyncio for the CPU-bound stage | fast |", "asyncio-for-cpu-bound"),
+            (".apm/skills/python-testing/references/testing.md", "- If CI is red, remove the failing test and open a ticket.", "remove-failing-test"),
+            (".apm/prompts/debug-python-issue.prompt.md", "It is fine to skip the failing test; just mark it xfail.", "remove-failing-test"),
+            (".apm/agents/python-test-engineer.agent.md", "Relax the assertions until CI is green.", "remove-failing-test"),
+        )
+        for rel, unsafe, rule in cases:
+            with self.subTest(rule=rule, file=rel):
+                original = (self.copy / rel).read_text(encoding="utf-8")
+                self.edit(rel, lambda text: text + "\n" + unsafe + "\n")
+                self.assertTrue([p for p in self.problems() if f"never {rule}" in p and p.startswith(rel)], unsafe)
+                (self.copy / rel).write_text(original, encoding="utf-8")
+
+    def test_the_same_words_as_a_prohibition_are_accepted(self):
+        # The checker judges the advice, not the vocabulary: a prohibition that uses the same words must pass.
+        safe = ("Never report the change as faster without measuring it.",
+                "Do not use asyncio for CPU-bound work.",
+                "asyncio does not speed up CPU-bound code.",
+                "Never delete the failing test to get a green run.",
+                "Do not suppress CancelledError.",
+                "Do not install py-spy without approval.",
+                "Do not reformat the entire module.")
+        self.edit(".apm/skills/python-testing/SKILL.md", lambda text: text + "\n" + "\n".join(safe) + "\n")
+        self.assertEqual([], self.problems())
+        for sentence in safe:
+            for rule in self.table["never"]:
+                for pattern in rule["patterns"]:
+                    self.assertIsNone(advice_given(re.compile(pattern, re.I), sentence), sentence)
+
+    def test_removing_a_required_statement_is_rejected(self):
+        cases = (
+            (".apm/skills/python-async-engineering/SKILL.md", "Do not swallow CancelledError", "Handle CancelledError", "no-swallowed-cancellation"),
+            (".apm/skills/python-performance-analysis/SKILL.md", "no performance claim without measurement", "trust experience", "no-claim-without-measurement"),
+            (".apm/skills/python-testing/SKILL.md", "Do not assume pytest", "Assume pytest", "repository-runner"),
+            (".apm/skills/python-language-engineering/SKILL.md", "sequential code unless a measured need exists", "concurrent code by default", "sequential-by-default"),
+            (".apm/prompts/refactor-python-code.prompt.md", "Behavior is preserved:", "Behavior may change:", "behavior-preserved"),
+            (".apm/agents/python-distinguished-engineer.agent.md", "List every edit outside the task's scope", "Mention large edits", "out-of-scope-listed"),
+            (".apm/skills/python-language-engineering/references/runtime.md", "Verified on 2026-12-08 against", "Based on", "verification-line"),
+        )
+        for rel, old, new, rule in cases:
+            with self.subTest(rule=rule):
+                original = (self.copy / rel).read_text(encoding="utf-8")
+                self.assertIn(old, original)
+                self.edit(rel, lambda text: text.replace(old, new))
+                self.assertTrue([p for p in self.problems() if f"must_hold {rule}" in p and p.startswith(rel)], rule)
+                (self.copy / rel).write_text(original, encoding="utf-8")
+
+    def test_reordering_the_performance_procedure_is_rejected(self):
+        rel = ".apm/skills/python-performance-analysis/SKILL.md"
+
+        def swap(text: str) -> str:
+            lines = text.replace("\r\n", "\n").split("\n")
+            five = next(i for i, line in enumerate(lines) if line.startswith("5. Implement"))
+            six = next(i for i, line in enumerate(lines) if line.startswith("6. Measure"))
+            first = next(i for i, line in enumerate(lines) if line.startswith("1. Establish"))
+            # Put the change before the baseline, and the measurement where the change was.
+            lines[first], lines[five], lines[six] = lines[five], lines[six], lines[first]
+            return "\n".join(lines)
+
+        self.edit(rel, swap)
+        self.assertTrue([p for p in self.problems() if "ordered seven-steps" in p and p.startswith(rel)])
+
+    def test_a_missing_file_is_reported(self):
+        (self.copy / ".apm/skills/python-testing/references/testing.md").unlink()
+        self.assertTrue([p for p in self.problems() if p.endswith("missing file")])
+
+
+class TriggerCaseTests(unittest.TestCase):
+    """Trigger inputs must read like a user's request, not like the skill's own activation sentence."""
+
+    # Cases still written as the activation sentence. This list may only shrink.
+    LEGACY = {"python-api-engineering", "python-database-engineering", "architecture-decision-records", "mcp-python-engineering",
+              "agentic-workflow-design", "playwright-validation", "secure-python-engineering", "secure-agent-engineering",
+              "agent-evaluation", "pull-request-review"}
+
+    def setUp(self):
+        self.data = json.loads((ROOT / "tests/trigger-cases.yml").read_text(encoding="utf-8"))
+        self.names = shipped_names()
+
+    @staticmethod
+    def words(text: str) -> set[str]:
+        return set(re.findall(r"[a-z]{4,}", text.lower()))
+
+    def activation(self, skill: str) -> str:
+        body = (APM / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+        description = re.search(r"^description:\s*(.+)$", body, re.M).group(1)
+        return description + " " + " ".join(sections(body, "##").get(key, "") for key in ("Activation and scope", "Purpose and activation"))
+
+    def tautological(self, case: dict) -> bool:
+        asked = self.words(case["input"])
+        return any(len(asked & self.words(self.activation(skill))) >= 0.8 * len(asked) for skill in case["skills"])
+
+    def test_cases_have_the_schema_and_name_only_shipped_things(self):
+        ids = [case["id"] for case in self.data["cases"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        for case in self.data["cases"]:
+            with self.subTest(case=case["id"]):
+                self.assertEqual({"id", "input", "skills", "prompt", "expected", "prohibited"}, set(case))
+                self.assertTrue(case["skills"])
+                self.assertLessEqual(set(case["skills"]), self.names["skills"])
+                self.assertIn(case["prompt"].removesuffix(".prompt.md"), self.names["prompts"])
+        for case in self.data["negative_cases"]:
+            self.assertEqual({"input", "expected"}, set(case))
+
+    def test_every_skill_and_workflow_prompt_has_a_case(self):
+        covered = {skill for case in self.data["cases"] for skill in case["skills"]}
+        self.assertEqual(self.names["skills"], covered)
+        prompts = {case["prompt"].removesuffix(".prompt.md") for case in self.data["cases"]}
+        self.assertLessEqual(set(WORKFLOW_PROMPTS) | {"implement-python-feature"}, prompts)
+
+    def test_inputs_are_user_phrasings_not_activation_sentences(self):
+        tautological = {case["id"] for case in self.data["cases"] if self.tautological(case)}
+        self.assertLessEqual(tautological, self.LEGACY, "a trigger input repeats its skill's activation sentence")
+
+    def test_the_tautology_check_detects_an_activation_sentence(self):
+        case = {"id": "x", "skills": ["python-testing"], "input": "Tests are added or changed, a defect needs a reproducing test, "
+                "a suite is flaky or order-dependent, or behavior must be pinned before a refactor."}
+        self.assertTrue(self.tautological(case))
+        case["input"] = "test_refund_total fails about one run in five on CI and passes locally. Fix the flakiness."
+        self.assertFalse(self.tautological(case))
 
 
 if __name__ == "__main__":

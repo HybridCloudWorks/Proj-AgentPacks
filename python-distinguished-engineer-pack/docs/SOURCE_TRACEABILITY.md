@@ -14,6 +14,7 @@
 |---|---|
 | Mission/personas/discovery/operating loop | DESCRIPTION.md, primary agent, instructions and the python-engineering-contract instruction |
 | Python language/typing/async/package/API/data/DB/CLI | Eight named Python Skills and local illustrative API tests |
+| Testing, runtime behavior, profiling, and the debug, refactor, optimize and modernize workflows | python-testing and the `references/` files of three Skills, four workflow prompts, tests/guidance-invariants.yml and tests/test_behavior.py |
 | ADR, Azure/cloud/version compatibility | ADR Skill/template, integration contract, versioned sources |
 | Agents/MCP/browser/security/RAI/observability/eval/performance/review | Ten remaining Skills and worked examples |
 | Optional specialists and least privilege | Agent inventory, tool/approval/handoff matrices, generated metadata |
@@ -44,5 +45,19 @@ Checked for target design on 2026-10-18; use repository-pinned versions during a
 - [gemini-skills](https://geminicli.com/docs/cli/skills/): Workspace Skills and CLI discovery.
 - [kiro](https://kiro.dev/docs/custom-agents/): Agent files, steering and the capability tags APM requires for `tools`.
 - [apm](https://microsoft.github.io/apm/reference/targets-matrix/): What `apm install` generates for each target; verified with APM 0.33.0.
+
+## Runtime, testing and profiling facts (checked 2026-12-08)
+
+The version-dependent statements in the `references/` files of python-testing, python-language-engineering, python-async-engineering and python-performance-analysis were checked on 2026-12-08 against the pages below, which documented Python 3.15 that day. Each reference file repeats its own source list and names the statements that were not re-checked. `compatibility/vendor-sources.yml` indexes the same pages.
+
+- [multiprocessing](https://docs.python.org/3/library/multiprocessing.html): default start method by platform and version (spawn on Windows and macOS; forkserver on other POSIX platforms from 3.14, fork before), pickling and main-module rules.
+- [free threading](https://docs.python.org/3/howto/free-threading-python.html) and the [library FAQ](https://docs.python.org/3/faq/library.html): optional build since 3.13, officially supported since 3.14, not the default; which mutations are atomic.
+- [asyncio tasks](https://docs.python.org/3/library/asyncio-task.html), [runners](https://docs.python.org/3/library/asyncio-runner.html) and [development notes](https://docs.python.org/3/library/asyncio-dev.html): `TaskGroup`, `timeout` and `Runner` since 3.11, `to_thread` since 3.9, cancellation, shielding, debug mode.
+- [concurrent.futures](https://docs.python.org/3/library/concurrent.futures.html), [concurrent.interpreters](https://docs.python.org/3/library/concurrent.interpreters.html), [threading](https://docs.python.org/3/library/threading.html), [contextlib](https://docs.python.org/3/library/contextlib.html), [the import system](https://docs.python.org/3/reference/import.html) and [What's New in 3.14](https://docs.python.org/3/whatsnew/3.14.html).
+- [tarfile](https://docs.python.org/3/library/tarfile.html): extraction filters since 3.12, `data` as the default since 3.14.
+- [profiling](https://docs.python.org/3/library/profiling.html), [profile](https://docs.python.org/3/library/profile.html), [profiling.sampling](https://docs.python.org/3/library/profiling.sampling.html), [tracemalloc](https://docs.python.org/3/library/tracemalloc.html) and [timeit](https://docs.python.org/3/library/timeit.html): `profiling.tracing` and `profiling.sampling` since 3.15, `cProfile` kept as an alias, `profile` deprecated.
+- [unittest.mock](https://docs.python.org/3/library/unittest.mock.html), [pytest fixtures](https://docs.pytest.org/en/stable/reference/fixtures.html), [pytest-asyncio configuration](https://pytest-asyncio.readthedocs.io/en/stable/reference/configuration.html) and the [Hypothesis API reference](https://hypothesis.readthedocs.io/en/latest/reference/api.html). The three third-party pages stated no release number.
+
+Not checked against their own documentation: py-spy, pyperf and pytest-benchmark, which the profiling reference names only as tools to use when a repository already has them.
 
 No private repository, cloud identity, tenant policy or credential is assumed. The full attachment is not redistributed; its user requirements are mapped above. Third-party docs retain their own licensing; pack instructions are newly authored.

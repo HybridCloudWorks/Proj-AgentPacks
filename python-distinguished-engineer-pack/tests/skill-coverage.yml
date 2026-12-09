@@ -63,7 +63,7 @@
       "source": ".apm/skills/python-database-engineering/SKILL.md"
     },
     "python-language-engineering": {
-      "description": "Implement and review Python semantics, module boundaries, resource lifetime, and compatible public interfaces. Use when a Python implementation, defect, library interface, or version-sensitive change needs hands-on work.",
+      "description": "Implement and review Python semantics, module boundaries, runtime behavior (imports, memory, threads and processes), resource lifetime, and compatible public interfaces. Use when a Python implementation, defect, library interface, or version-sensitive change needs hands-on work.",
       "activation": "Use when a Python implementation, defect, library interface, or version-sensitive change needs hands-on work.",
       "source": ".apm/skills/python-language-engineering/SKILL.md"
     },
@@ -73,7 +73,7 @@
       "source": ".apm/skills/python-packaging/SKILL.md"
     },
     "python-performance-analysis": {
-      "description": "Measure Python service, worker, data and agent latency, throughput, memory and cost bottlenecks. Use when a measurable performance issue or explicit performance/cost objective exists.",
+      "description": "Measure Python service, worker, data and agent latency, throughput, memory and cost bottlenecks with a baseline, a profiler chosen by problem type and a before-and-after comparison. Use when a measurable performance issue or explicit performance/cost objective exists.",
       "activation": "Use when a measurable performance issue or explicit performance/cost objective exists.",
       "source": ".apm/skills/python-performance-analysis/SKILL.md"
     },
@@ -81,6 +81,11 @@
       "description": "Design precise Python interfaces and resolve static typing errors while keeping runtime validation explicit. Use when public API typing, model boundaries, checker errors, stub quality, or modernization is in scope.",
       "activation": "Use when public API typing, model boundaries, checker errors, stub quality, or modernization is in scope.",
       "source": ".apm/skills/python-static-typing/SKILL.md"
+    },
+    "python-testing": {
+      "description": "Design, write and repair Python tests with the repository's runner, choosing the test layer, fixtures, fakes and mocks, isolating state, and reproducing a failure before fixing it. Use when tests are added or changed, a defect needs a reproducing test, a suite is flaky or order-dependent, or behavior must be pinned before a refactor.",
+      "activation": "Use when tests are added or changed, a defect needs a reproducing test, a suite is flaky or order-dependent, or behavior must be pinned before a refactor.",
+      "source": ".apm/skills/python-testing/SKILL.md"
     },
     "secure-agent-engineering": {
       "description": "Assess and harden agentic applications written in Python or TypeScript: prompt injection, tool misuse, memory poisoning, tenant isolation, unsafe code execution, supply chain, privacy and responsible AI, plus each language's own dangerous APIs. Use when agent, retrieval, browser, model output, MCP, dependency or durable-memory boundaries are in scope.",

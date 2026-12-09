@@ -154,13 +154,13 @@
   "skills": [
     {
       "name": "python-language-engineering",
-      "description": "Implement and review Python semantics, module boundaries, resource lifetime, and compatible public interfaces.",
-      "trigger": "A Python implementation, defect, library interface, or version-sensitive change needs hands-on work.",
+      "description": "Implement and review Python semantics, module boundaries, runtime behavior (imports, memory, threads and processes), resource lifetime, and compatible public interfaces.",
+      "trigger": "A Python implementation, defect, library interface, or version-sensitive change needs hands-on work, including import, memory, thread or process behavior.",
       "inputs": "Relevant code and callers, acceptance criteria, supported interpreter range, CI commands.",
-      "dependencies": "Repository interpreter and standard library; existing formatter, linter, tests.",
-      "output": "Focused patch or located review findings; compatibility decision, tests, cleanup behavior and interface impact.",
-      "failure": "Unknown minimum interpreter, changed public contract, import side effects, resource leaks or unreproduced defect.",
-      "exclude": "Do not use to redesign unrelated modules or replace repository style tools.",
+      "dependencies": "Repository interpreter and standard library; existing formatter, linter, tests; the skill's runtime reference.",
+      "output": "Focused patch or located review findings; compatibility decision with the minimum version each new API needs, tests, cleanup behavior and interface impact.",
+      "failure": "Unknown minimum interpreter, changed public contract, import side effects, resource leaks, unguarded shared state or unreproduced defect.",
+      "exclude": "Do not use to redesign unrelated modules or replace repository style tools; event-loop design belongs to python-async-engineering and bottleneck measurement to python-performance-analysis.",
       "prompt": "implement-python-feature"
     },
     {
@@ -179,10 +179,10 @@
       "description": "Build and diagnose Python async workers and services with bounded concurrency, cancellation and deterministic cleanup.",
       "trigger": "Async I/O, worker lifecycle, task leaks, throughput, timeouts or concurrent shared state is affected.",
       "inputs": "Task/queue lifecycle, client APIs, deadlines, retry policy, capacity and shutdown requirements.",
-      "dependencies": "Supported asyncio APIs or repository concurrency framework and isolated tests.",
+      "dependencies": "Supported asyncio APIs or repository concurrency framework and isolated tests; the skill's asyncio runtime reference.",
       "output": "Lifecycle design or patch with cancellation/timeout regression tests, capacity limits and graceful-shutdown evidence.",
-      "failure": "Leaked tasks, swallowed cancellation, unbounded queues/retries, blocking I/O or inability to stop shared test workloads.",
-      "exclude": "Load tests against shared systems require scoped authorization; performance claims require measurements.",
+      "failure": "Leaked tasks, swallowed cancellation, unbounded queues/retries, blocking I/O, an API newer than the supported Python range or inability to stop shared test workloads.",
+      "exclude": "Do not convert synchronous or CPU-bound code to asyncio without a measured I/O-bound need; load tests against shared systems require scoped authorization; performance claims require measurements.",
       "prompt": "debug-python-issue"
     },
     {
@@ -239,6 +239,17 @@
       "failure": "Ambiguous delete target, shell injection, unexpected executable identity, secret output or unsafe recovery.",
       "exclude": "Do not treat shell access as permission to publish, delete or contact external systems.",
       "prompt": "implement-python-feature"
+    },
+    {
+      "name": "python-testing",
+      "description": "Design, write and repair Python tests with the repository's runner, choosing the test layer, fixtures, fakes and mocks, isolating state, and reproducing a failure before fixing it.",
+      "trigger": "Tests are added or changed, a defect needs a reproducing test, a suite is flaky or order-dependent, or behavior must be pinned before a refactor.",
+      "inputs": "Behavior or defect under test, acceptance criteria, affected code and callers, existing tests and fixtures, the test command CI runs, supported interpreter range.",
+      "dependencies": "The repository's runner (pytest or unittest), its configured plugins and fixtures, the standard library's unittest.mock, and the skill's testing reference; a new runner, plugin or library needs approval.",
+      "output": "Tests in the repository's style, the layer chosen and why, failing-then-passing evidence for a defect, exact commands with exit codes, skips and coverage gaps, and what the test doubles cannot establish.",
+      "failure": "Unknown runner, a test that cannot be made to fail, a flaky or order-dependent result, a missing test dependency, or a failing test that exposes a product defect.",
+      "exclude": "Do not use for browser journeys or agent behavior scoring, and do not change product behavior or expected values so that a test passes.",
+      "prompt": "debug-python-issue"
     },
     {
       "name": "architecture-decision-records",
@@ -330,14 +341,14 @@
     },
     {
       "name": "python-performance-analysis",
-      "description": "Measure Python service, worker, data and agent latency, throughput, memory and cost bottlenecks.",
+      "description": "Measure Python service, worker, data and agent latency, throughput, memory and cost bottlenecks with a baseline, a profiler chosen by problem type and a before-and-after comparison.",
       "trigger": "A measurable performance issue or explicit performance/cost objective exists.",
       "inputs": "Representative workload/data, environment, baseline, SLOs, resource and cost limits.",
-      "dependencies": "Configured profiler/benchmark tooling and approved isolated workload generator.",
-      "output": "Measured bottleneck, experiment/patch, before/after results and variance, trade-offs, rollback and remaining uncertainty.",
-      "failure": "No representative baseline, noisy experiment, changed workload, cost overrun or unsafe shared load.",
-      "exclude": "Do not report faster code from intuition or a single unrepresentative timing.",
-      "prompt": "debug-python-issue"
+      "dependencies": "Profiler and benchmark tooling the repository already has, then the standard library, an approved isolated workload generator, and the skill's profiling-tools reference; installing a tool needs approval.",
+      "output": "Baseline, reproduction, tool chosen and why, measured dominant cost, experiment/patch, before/after results with workload and variance, trade-offs, rollback and remaining uncertainty.",
+      "failure": "No representative baseline, bottleneck not reproduced, noisy experiment, changed workload, cost overrun or unsafe shared load.",
+      "exclude": "Do not use for a functional defect; do not report faster code from intuition or a single unrepresentative timing.",
+      "prompt": "optimize-python-performance"
     },
     {
       "name": "pull-request-review",
@@ -367,6 +378,8 @@
     "build-python-api.prompt.md",
     "build-python-mcp-server.prompt.md",
     "debug-python-issue.prompt.md",
+    "refactor-python-code.prompt.md",
+    "optimize-python-performance.prompt.md",
     "modernize-python-code.prompt.md",
     "validate-web-flow.prompt.md",
     "evaluate-agent.prompt.md"
