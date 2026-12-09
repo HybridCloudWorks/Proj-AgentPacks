@@ -22,27 +22,46 @@ folder is gone are pruned. Nothing on a remote is touched, and git worktree remo
 from __future__ import annotations
 
 import argparse
-import subprocess
+import functools
+import shutil
+import subprocess  # nosec B404 - runs git, found once at start, with argument lists and no shell
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 PROTECTED = {"main", "master"}
+WORKTREE_FIELDS = {"HEAD": "head", "branch": "branch"}
+WORKTREE_FLAGS = {"locked", "prunable"}
 
 
 class GitError(RuntimeError):
     pass
 
 
+@functools.cache
+def find_git() -> str:
+    """The absolute path of git, so every call runs the same program whatever happens to PATH later."""
+    found = shutil.which("git")
+    if not found:
+        raise GitError("git was not found on PATH")
+    return found
+
+
+def text(data: bytes) -> str:
+    return data.decode("utf-8", "replace").strip()
+
+
 def run_git(repo: Path, *args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(repo), *args], input=stdin, capture_output=True, check=False)
+    # Arguments are a list, never a shell string; they come from git's own output and this script's options.
+    return subprocess.run([find_git(), "-C", str(repo), *args],  # nosec B603
+                          input=stdin, capture_output=True, check=False)
 
 
 def git(repo: Path, *args: str) -> str:
     proc = run_git(repo, *args)
     if proc.returncode != 0:
-        raise GitError(f"git {' '.join(args)}: {proc.stderr.decode('utf-8', 'replace').strip()}")
-    return proc.stdout.decode("utf-8", "replace").strip()
+        raise GitError(f"git {' '.join(args)}: {text(proc.stderr)}")
+    return text(proc.stdout)
 
 
 @dataclass
@@ -70,65 +89,63 @@ def parse_worktrees(porcelain: str) -> list[Worktree]:
         key, _, value = line.partition(" ")
         if key == "worktree":
             trees.append(Worktree(path=value))
-        elif trees and key == "HEAD":
-            trees[-1].head = value
-        elif trees and key == "branch":
-            trees[-1].branch = value.removeprefix("refs/heads/")
-        elif trees and key == "locked":
-            trees[-1].locked = True
-        elif trees and key == "prunable":
-            trees[-1].prunable = True
+        elif trees and key in WORKTREE_FIELDS:
+            setattr(trees[-1], WORKTREE_FIELDS[key], value.removeprefix("refs/heads/"))
+        elif trees and key in WORKTREE_FLAGS:
+            setattr(trees[-1], key, True)
     return trees
 
 
-def patch_id(repo: Path, patch: bytes) -> set[str]:
-    out = run_git(repo, "patch-id", "--stable", stdin=patch).stdout.decode("utf-8", "replace")
+def patch_ids(repo: Path, patch: bytes) -> set[str]:
+    out = text(run_git(repo, "patch-id", "--stable", stdin=patch).stdout)
     return {line.split()[0] for line in out.splitlines() if line.strip()}
 
 
 def squash_merged(repo: Path, base: str, rev: str) -> bool:
     """True when the branch's whole change, as one patch, equals a commit made on the base since they split."""
     fork = git(repo, "merge-base", base, rev)
-    whole = patch_id(repo, run_git(repo, "diff", "--binary", fork, rev).stdout)
+    whole = patch_ids(repo, run_git(repo, "diff", "--binary", fork, rev).stdout)
     if not whole:
         return True  # no net change against the base
-    landed = patch_id(repo, run_git(repo, "log", "-p", "--binary", "--no-merges", f"{fork}..{base}").stdout)
+    landed = patch_ids(repo, run_git(repo, "log", "-p", "--binary", "--no-merges", f"{fork}..{base}").stdout)
     return bool(whole & landed)
+
+
+def all_commits_landed(repo: Path, base: str, rev: str) -> bool:
+    cherry = git(repo, "cherry", base, rev).splitlines()
+    return bool(cherry) and not any(line.startswith("+") for line in cherry)
 
 
 def work_in_base(repo: Path, base: str, rev: str) -> str | None:
     """Why rev's work is already in base, or None when that cannot be shown."""
     if run_git(repo, "merge-base", "--is-ancestor", rev, base).returncode == 0:
         return "merged into the base"
-    cherry = git(repo, "cherry", base, rev).splitlines()
-    if cherry and not any(line.startswith("+") for line in cherry):
+    if all_commits_landed(repo, base, rev):
         return "every commit's change is in the base"
     if squash_merged(repo, base, rev):
         return "squash-merged into the base"
     return None
 
 
-def is_dirty(path: str) -> bool:
-    return bool(git(Path(path), "status", "--porcelain"))
+def keep_reason(tree: Worktree, keep_paths: set[str]) -> str | None:
+    """Why a worktree must stay whatever its branch holds, or None. The dirty check runs last: it is the slow one."""
+    rules = ((tree.path in keep_paths, "main worktree or the one this runs in"),
+             (tree.locked, "locked"),
+             (tree.branch in PROTECTED, f"has protected branch {tree.branch} checked out"))
+    reason = next((why for hit, why in rules if hit), None)
+    if reason is None and git(Path(tree.path), "status", "--porcelain"):
+        reason = "has uncommitted or untracked changes"
+    return reason
 
 
 def judge_worktree(repo: Path, base: str, tree: Worktree, keep_paths: set[str]) -> Item:
     if tree.prunable:
         # Only the stale record goes; its branch is judged on its own, like any branch without a worktree.
         return Item("worktree", tree.path, True, "folder is gone; record pruned", pruned=True)
-    item = Item("worktree", tree.path, False, "", tree.branch)
-    if tree.path in keep_paths:
-        item.reason = "main worktree or the one this runs in"
-    elif tree.locked:
-        item.reason = "locked"
-    elif tree.branch in PROTECTED:
-        item.reason = f"has protected branch {tree.branch} checked out"
-    elif is_dirty(tree.path):
-        item.reason = "has uncommitted or untracked changes"
-    else:
-        found = work_in_base(repo, base, tree.head)
-        item.remove, item.reason = found is not None, found or "has work that is not in the base"
-    return item
+    reason = keep_reason(tree, keep_paths)
+    found = None if reason else work_in_base(repo, base, tree.head)
+    return Item("worktree", tree.path, found is not None, reason or found or "has work that is not in the base",
+                tree.branch)
 
 
 def judge_branch(repo: Path, base: str, branch: str, protected: set[str]) -> Item:
@@ -142,41 +159,33 @@ def plan(repo: Path, base: str) -> list[Item]:
     trees = parse_worktrees(git(repo, "worktree", "list", "--porcelain"))
     here = Path(git(repo, "rev-parse", "--show-toplevel")).resolve()
     keep_paths = {trees[0].path} | {t.path for t in trees if Path(t.path).resolve() == here}
-    protected = PROTECTED | {base.rsplit("/", 1)[-1]}
-    protected |= {t.branch for t in trees if t.branch and t.path in keep_paths}
     items = [judge_worktree(repo, base, t, keep_paths) for t in trees]
+    # A branch checked out in a live worktree goes with that worktree, or stays with it.
     in_trees = {t.branch for t in trees if t.branch and not t.prunable}
-    for t, item in zip(trees, items):
-        if t.branch and not item.remove:
-            protected.add(t.branch)  # a kept worktree keeps its branch
-    for branch in git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").splitlines():
-        if branch not in in_trees:
-            items.append(judge_branch(repo, base, branch, protected))
+    protected = PROTECTED | {base.rsplit("/", 1)[-1]} | {i.branch for i in items if i.branch and not i.remove}
+    branches = git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads").splitlines()
+    items += [judge_branch(repo, base, b, protected) for b in branches if b not in in_trees]
     return items
-
-
-def apply(repo: Path, items: list[Item]) -> list[str]:
-    failures: list[str] = []
-    git(repo, "worktree", "prune")  # first, so a branch that was checked out in a vanished folder can be deleted
-    for item in items:
-        if not item.remove or item.pruned:
-            continue
-        if item.kind == "worktree":
-            proc = run_git(repo, "worktree", "remove", item.name)
-            if proc.returncode != 0:
-                failures.append(f"worktree {item.name}: {proc.stderr.decode('utf-8', 'replace').strip()}")
-                continue
-            if item.branch:
-                failures += delete_branch(repo, item.branch)
-        else:
-            failures += delete_branch(repo, item.name)
-    return failures
 
 
 def delete_branch(repo: Path, branch: str) -> list[str]:
     # -D, not -d: a squash-merged branch is not an ancestor of the base, and work_in_base already proved it landed.
     proc = run_git(repo, "branch", "-D", branch)
-    return [] if proc.returncode == 0 else [f"branch {branch}: {proc.stderr.decode('utf-8', 'replace').strip()}"]
+    return [] if proc.returncode == 0 else [f"branch {branch}: {text(proc.stderr)}"]
+
+
+def remove(repo: Path, item: Item) -> list[str]:
+    if item.kind == "branch":
+        return delete_branch(repo, item.name)
+    proc = run_git(repo, "worktree", "remove", item.name)
+    if proc.returncode != 0:
+        return [f"worktree {item.name}: {text(proc.stderr)}"]
+    return delete_branch(repo, item.branch) if item.branch else []
+
+
+def apply(repo: Path, items: list[Item]) -> list[str]:
+    git(repo, "worktree", "prune")  # first, so a branch that was checked out in a vanished folder can be deleted
+    return [failure for item in items if item.remove and not item.pruned for failure in remove(repo, item)]
 
 
 def report(items: list[Item]) -> str:

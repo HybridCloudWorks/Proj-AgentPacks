@@ -7,11 +7,12 @@ from __future__ import annotations
 import contextlib
 import io
 import shutil
-import subprocess
+import subprocess  # nosec B404 - runs git with fixed arguments in a throwaway repository
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tooling"))
@@ -31,12 +32,11 @@ class CleanWorktreesTests(unittest.TestCase):
         self.commit("README.md", "base\n", "base")
 
     def tearDown(self) -> None:
-        subprocess.run(["git", "-C", str(self.repo), "worktree", "prune"], capture_output=True, check=False)
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def git(self, *args: str, cwd: Path | None = None) -> str:
-        proc = subprocess.run(["git", *IDENTITY, "-C", str(cwd or self.repo), *args], capture_output=True, text=True,
-                              check=False)
+        command = [clean_worktrees.find_git(), *IDENTITY, "-C", str(cwd or self.repo), *args]
+        proc = subprocess.run(command, capture_output=True, text=True, check=False)  # nosec B603
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return proc.stdout.strip()
 
@@ -115,7 +115,7 @@ class CleanWorktreesTests(unittest.TestCase):
         (untracked / "new.txt").write_text("new\n", encoding="utf-8")
         self.run_tool("--apply")
         self.assertTrue(dirty.exists() and untracked.exists())
-        self.assertTrue({"dirty", "untracked"} <= self.branches())
+        self.assertLessEqual({"dirty", "untracked"}, self.branches())
 
     def test_locked_worktree_is_kept(self) -> None:
         path = self.worktree("locked")
@@ -152,6 +152,16 @@ class CleanWorktreesTests(unittest.TestCase):
             code = clean_worktrees.main(["--repo", str(self.repo), "--base", "no-such-branch"])
         self.assertEqual(code, 2)
         self.assertIn("error", out.getvalue())
+
+    def test_missing_git_is_an_error(self) -> None:
+        clean_worktrees.find_git.cache_clear()
+        self.addCleanup(clean_worktrees.find_git.cache_clear)
+        err = io.StringIO()
+        with mock.patch.object(clean_worktrees.shutil, "which", return_value=None), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = clean_worktrees.main(["--repo", str(self.repo)])
+        self.assertEqual(code, 2)
+        self.assertIn("git was not found", err.getvalue())
 
 
 if __name__ == "__main__":
