@@ -389,31 +389,43 @@ def _strings(value) -> list[str]:
     return []
 
 
+def _names_list(item: object) -> list[str] | None:
+    return item if isinstance(item, list) and all(isinstance(s, str) for s in item) else None
+
+
+def _names_mapping(item: object) -> list[str] | None:
+    return list(item) if isinstance(item, dict) and all(isinstance(s, str) for s in item) else None
+
+
+# Each recognised key and how to read the skill names it holds; a reader returns None for a shape it cannot check.
+SKILL_KEYS = {
+    "skill": lambda item: [item] if isinstance(item, str) else None,
+    "skills": _names_list,
+    "expected_skills": _names_list,
+    "skill_map": _names_mapping,
+}
+
+
 def skill_references(value: object, malformed: list[str] | None = None) -> list[str]:
     """The skill names test metadata refers to, found by the key that holds them and never by how a string looks:
     `skill: name`, `skills: [names]`, `expected_skills: [names]` and the keys of a `skill_map` mapping.
     A recognised key that holds another shape, and any other key with "skill" in its name, names no skill that
     can be checked: it is added to `malformed` so the caller reports it and never passes it silently."""
-    found: list[str] = []
+    problems = malformed if malformed is not None else []
     if isinstance(value, list):
-        for item in value:
-            found += skill_references(item, malformed)
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            if key == "skill" and isinstance(item, str):
-                found.append(item)
-            elif key in ("skills", "expected_skills") and isinstance(item, list) and all(isinstance(s, str) for s in item):
-                found += item
-            elif key == "skill_map" and isinstance(item, dict) and all(isinstance(s, str) for s in item):
-                found += list(item)
-            elif key in ("skill", "skills", "expected_skills", "skill_map"):
-                if malformed is not None:
-                    malformed.append(f"{key}: {type(item).__name__}")
-            elif isinstance(key, str) and "skill" in key.lower():
-                if malformed is not None:
-                    malformed.append(f"{key}: unsupported key")
-            else:
-                found += skill_references(item, malformed)
+        return [name for item in value for name in skill_references(item, problems)]
+    if not isinstance(value, dict):
+        return []
+    found: list[str] = []
+    for key, item in value.items():
+        if key in SKILL_KEYS:
+            names = SKILL_KEYS[key](item)
+            found += names if names is not None else []
+            problems += [] if names is not None else [f"{key}: {type(item).__name__}"]
+        elif isinstance(key, str) and "skill" in key.lower():
+            problems.append(f"{key}: unsupported key")
+        else:
+            found += skill_references(item, problems)
     return found
 
 
