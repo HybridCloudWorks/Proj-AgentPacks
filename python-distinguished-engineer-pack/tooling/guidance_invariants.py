@@ -90,23 +90,36 @@ def _is_prohibition_header(text: str) -> bool:
     return bool(PROHIBITION_HEADER.match(text.strip().strip("#*_ ").rstrip(":").strip()))
 
 
+def _opens_prohibited_list(line: str) -> bool:
+    """Return True when a non-bullet line is a heading or a colon-ended line that introduces a prohibited list."""
+    if line.startswith("#"):
+        return _is_prohibition_header(line)
+    return line.endswith(":") and _is_prohibition_header(line)
+
+
+def _sentences(body: str) -> Iterator[str]:
+    """Yield the non-empty sentences of each table cell in a line body."""
+    for cell in body.split("|"):
+        yield from (sentence.strip() for sentence in SENTENCE_END.split(cell) if sentence.strip())
+
+
+def _split_bullet(line: str) -> tuple[bool, str]:
+    """Return whether the line is a list item, and the line without its bullet or number."""
+    bullet = BULLET.match(line)
+    return (True, line[bullet.end():]) if bullet else (False, line)
+
+
 def statements(text: str) -> Iterator[tuple[str, bool]]:
     """Yield each statement with True when it is an item of a list that a prohibition introduces."""
     in_prohibited_list = False
-    for raw in text.replace("\r\n", "\n").split("\n"):
-        line = raw.strip()
-        if not line:
-            continue
-        bullet = BULLET.match(line)
-        if not bullet:
-            in_prohibited_list = False
-        body = line[bullet.end():] if bullet else line
-        for cell in body.split("|"):
-            for sentence in SENTENCE_END.split(cell):
-                if sentence.strip():
-                    yield sentence.strip(), in_prohibited_list and bool(bullet)
-        if not bullet and (_is_prohibition_header(line) if line.startswith("#") else line.endswith(":") and _is_prohibition_header(line)):
-            in_prohibited_list = True
+    lines = (raw.strip() for raw in text.replace("\r\n", "\n").split("\n"))
+    for line in filter(None, lines):
+        is_item, body = _split_bullet(line)
+        listed_as_prohibited = is_item and in_prohibited_list
+        for sentence in _sentences(body):
+            yield sentence, listed_as_prohibited
+        if not is_item:
+            in_prohibited_list = _opens_prohibited_list(line)
 
 
 def clauses(statement: str) -> Iterator[tuple[str, bool]]:
@@ -126,28 +139,85 @@ def clauses(statement: str) -> Iterator[tuple[str, bool]]:
             prohibited = True
 
 
+def _is_unqualified(pattern: re.Pattern[str], clause: str, match: re.Match[str]) -> bool:
+    """Return True when no negation, guard or determiner around the match qualifies it."""
+    start = match.start("act") if "act" in pattern.groupindex else match.start()
+    before, after = clause[:start], clause[match.end():]
+    qualifiers = ((NEGATION, before), (GUARD, before), (GUARD, after), (DETERMINER, before))
+    return not any(regex.search(part) for regex, part in qualifiers)
+
+
+def _gives_advice(pattern: re.Pattern[str], statement: str) -> bool:
+    """Return True when an unqualified match of the pattern occurs in a clause no prohibition header covers."""
+    open_clauses = (clause for clause, prohibited in clauses(statement) if not prohibited)
+    return any(_is_unqualified(pattern, clause, match) for clause in open_clauses for match in pattern.finditer(clause))
+
+
 def advice_given(pattern: re.Pattern[str], text: str) -> str | None:
     """Return the first statement in which the pattern matches and is not negated, guarded or listed as prohibited."""
-    for statement, listed_as_prohibited in statements(text):
-        if listed_as_prohibited:
-            continue
-        for clause, prohibited in clauses(statement):
-            if prohibited:
-                continue
-            for match in pattern.finditer(clause):
-                start = match.start("act") if "act" in pattern.groupindex else match.start()
-                before, after = clause[:start], clause[match.end():]
-                if not (NEGATION.search(before) or GUARD.search(before) or GUARD.search(after) or DETERMINER.search(before)):
-                    return statement
-    return None
+    advised = (statement for statement, listed_as_prohibited in statements(text)
+               if not listed_as_prohibited and _gives_advice(pattern, statement))
+    return next(advised, None)
+
+
+def _is_excluded(path: Path, excluded: set[Path]) -> bool:
+    resolved = path.resolve()
+    return any(resolved == e or e in resolved.parents for e in excluded)
 
 
 def scanned_files(root: Path, table: dict) -> list[Path]:
     excluded = {(root / rel).resolve() for rel in table.get("never_scope_exclude", [])}
     files: list[Path] = []
     for pattern in table["never_scope"]:
-        files.extend(p for p in sorted(root.glob(pattern)) if not any(p.resolve() == e or e in p.resolve().parents for e in excluded))
+        files.extend(p for p in sorted(root.glob(pattern)) if not _is_excluded(p, excluded))
     return files
+
+
+def _order_problems(rel: str, ordered: dict, text: str) -> list[str]:
+    """Report the first ordered step that is missing or appears before the previous one."""
+    position = 0
+    for step in ordered["patterns"]:
+        match = re.compile(step, re.IGNORECASE).search(text, position)
+        if not match:
+            return [f"{rel}: ordered {ordered['id']}: '{step}' is missing or out of order"]
+        position = match.end()
+    return []
+
+
+def _file_problems(root: Path, entry: dict) -> list[str]:
+    """Check one table entry's must_hold and ordered rules against its file."""
+    rel = entry["file"]
+    path = root / rel
+    if not path.is_file():
+        return [f"{rel}: missing file"]
+    text = path.read_text(encoding="utf-8")
+    problems = [f"{rel}: must_hold {rule['id']}: {rule['why']}"
+                for rule in entry.get("must_hold", []) if not re.search(rule["pattern"], text, re.IGNORECASE)]
+    ordered = entry.get("ordered")
+    if ordered:
+        problems.extend(_order_problems(rel, ordered, text))
+    return problems
+
+
+def _first_advice(patterns: list[str], text: str) -> str | None:
+    """Return the statement found by the first of a rule's patterns that matches, or None."""
+    for pattern in patterns:
+        found = advice_given(re.compile(pattern, re.IGNORECASE), text)
+        if found:
+            return found
+    return None
+
+
+def _never_problems(root: Path, path: Path, rules: list[dict]) -> list[str]:
+    """Report each never rule whose unsafe wording appears in a scanned file."""
+    text = path.read_text(encoding="utf-8")
+    rel = path.relative_to(root).as_posix()
+    problems: list[str] = []
+    for rule in rules:
+        found = _first_advice(rule["patterns"], text)
+        if found:
+            problems.append(f"{rel}: never {rule['id']}: {rule['why']} Found: {found[:160]}")
+    return problems
 
 
 def check(root: Path, table: dict | None = None) -> list[str]:
@@ -155,33 +225,9 @@ def check(root: Path, table: dict | None = None) -> list[str]:
     table = load_table(root) if table is None else table
     problems: list[str] = []
     for entry in table["files"]:
-        rel = entry["file"]
-        path = root / rel
-        if not path.is_file():
-            problems.append(f"{rel}: missing file")
-            continue
-        text = path.read_text(encoding="utf-8")
-        for rule in entry.get("must_hold", []):
-            if not re.search(rule["pattern"], text, re.IGNORECASE):
-                problems.append(f"{rel}: must_hold {rule['id']}: {rule['why']}")
-        ordered = entry.get("ordered")
-        if ordered:
-            position = 0
-            for step in ordered["patterns"]:
-                match = re.compile(step, re.IGNORECASE).search(text, position)
-                if not match:
-                    problems.append(f"{rel}: ordered {ordered['id']}: '{step}' is missing or out of order")
-                    break
-                position = match.end()
+        problems.extend(_file_problems(root, entry))
     for path in scanned_files(root, table):
-        text = path.read_text(encoding="utf-8")
-        rel = path.relative_to(root).as_posix()
-        for rule in table["never"]:
-            for pattern in rule["patterns"]:
-                found = advice_given(re.compile(pattern, re.IGNORECASE), text)
-                if found:
-                    problems.append(f"{rel}: never {rule['id']}: {rule['why']} Found: {found[:160]}")
-                    break
+        problems.extend(_never_problems(root, path, table["never"]))
     return problems
 
 

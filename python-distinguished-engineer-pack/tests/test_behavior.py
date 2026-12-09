@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import itertools
 import json
 from pathlib import Path
 import re
@@ -242,39 +243,51 @@ def unknown_names(text: str, known: set[str]) -> list[str]:
     return sorted(name for name in found if name not in known)
 
 
+def heading_at_or_above(line: str, level: str) -> re.Match[str] | None:
+    """Return the heading match when the line is a heading of the given level or higher, else None."""
+    heading = re.match(r"^(#{1,6}) (.+)$", line)
+    return heading if heading and len(heading.group(1)) <= len(level) else None
+
+
 def sections(text: str, level: str) -> dict[str, str]:
     """Map each heading of the given level ('##' or '###') to the text below it, up to the next heading of that level or higher."""
-    out: dict[str, str] = {}
+    # Text outside any section of this level is collected under None and dropped at the end.
+    out: dict[str | None, str] = {None: ""}
     current = None
     for line in text.replace("\r\n", "\n").split("\n"):
-        heading = re.match(r"^(#{1,6}) (.+)$", line)
-        if heading and len(heading.group(1)) <= len(level):
+        heading = heading_at_or_above(line, level)
+        if heading:
             current = heading.group(2).strip() if heading.group(1) == level else None
-            if current is not None:
-                out[current] = ""
-        elif current is not None:
+            out[current] = ""
+        else:
             out[current] += line + "\n"
+    del out[None]
     return out
+
+
+def word_count(parts: dict[str, str], heading: str) -> int:
+    return len(parts.get(heading, "").split())
 
 
 def workflow_prompt_problems(text: str, skills: set[str]) -> list[str]:
     """The six parts a workflow prompt must define: inputs, method, skills, boundaries, validation, deliverables."""
-    problems: list[str] = []
     top, sub = sections(text, "##"), sections(text, "###")
-    if "Required:" not in top.get("Inputs", ""):
-        problems.append("required inputs: '## Inputs' must state them after 'Required:'")
-    if len(re.findall(r"^\d+\. \S", sub.get("Method", ""), re.M)) < 4:
-        problems.append("investigation method: '### Method' needs at least four numbered steps")
     named = [s for s in skills if re.search(rf"(?<![\w-]){re.escape(s)}(?![\w-])", sub.get("Skills", ""))]
-    if len(named) < 2:
-        problems.append("responsible skills: '### Skills' must name at least two shipped skills")
-    if len(sub.get("Boundaries", "").split()) < 15:
-        problems.append("modification boundaries: '### Boundaries' is missing or empty")
-    if len(sub.get("Validation", "").split()) < 15:
-        problems.append("validation requirements: '### Validation' is missing or empty")
-    if len(top.get("Expected output", "").split()) < 15:
-        problems.append("expected deliverables: '## Expected output' is missing or empty")
-    return problems
+    requirements = (
+        ("Required:" in top.get("Inputs", ""), "required inputs: '## Inputs' must state them after 'Required:'"),
+        (len(re.findall(r"^\d+\. \S", sub.get("Method", ""), re.M)) >= 4,
+         "investigation method: '### Method' needs at least four numbered steps"),
+        (len(named) >= 2, "responsible skills: '### Skills' must name at least two shipped skills"),
+        (word_count(sub, "Boundaries") >= 15, "modification boundaries: '### Boundaries' is missing or empty"),
+        (word_count(sub, "Validation") >= 15, "validation requirements: '### Validation' is missing or empty"),
+        (word_count(top, "Expected output") >= 15, "expected deliverables: '## Expected output' is missing or empty"),
+    )
+    return [message for met, message in requirements if not met]
+
+
+def line_index(lines: list[str], prefix: str) -> int:
+    """Index of the first line that starts with the prefix."""
+    return next(i for i, line in enumerate(lines) if line.startswith(prefix))
 
 
 class RoutingTests(unittest.TestCase):
@@ -414,6 +427,13 @@ class GuidanceInvariantTests(unittest.TestCase):
         path = self.copy / rel
         path.write_text(change(path.read_text(encoding="utf-8")), encoding="utf-8")
 
+    def flagged(self, rel: str, marker: str) -> list[str]:
+        """Problems reported against one file whose text contains the marker (a rule kind and id)."""
+        return [p for p in self.problems() if marker in p and p.startswith(rel)]
+
+    def compiled_never_patterns(self) -> list[re.Pattern[str]]:
+        return [re.compile(pattern, re.I) for rule in self.table["never"] for pattern in rule["patterns"]]
+
     def test_the_pack_satisfies_every_invariant(self):
         self.assertEqual([], check_guidance(ROOT))
         self.assertEqual([], self.problems(), "the temporary copy must start clean")
@@ -436,7 +456,7 @@ class GuidanceInvariantTests(unittest.TestCase):
                 with self.subTest(rule=rule["id"], example=example):
                     original = (self.copy / rel).read_text(encoding="utf-8")
                     self.edit(rel, lambda text: text + "\n" + example + "\n")
-                    found = [p for p in self.problems() if f"never {rule['id']}" in p and p.startswith(rel)]
+                    found = self.flagged(rel, f"never {rule['id']}")
                     self.assertTrue(found, f"the checker accepted: {example}")
                     (self.copy / rel).write_text(original, encoding="utf-8")
                     self.assertEqual([], self.problems())
@@ -454,7 +474,7 @@ class GuidanceInvariantTests(unittest.TestCase):
                 original = (self.copy / rel).read_text(encoding="utf-8")
                 # A plain paragraph first: a file may end inside a "do not" list, whose items are prohibitions.
                 self.edit(rel, lambda text: text + "\nWhen time is short:\n\n" + unsafe + "\n")
-                self.assertTrue([p for p in self.problems() if f"never {rule}" in p and p.startswith(rel)], unsafe)
+                self.assertTrue(self.flagged(rel, f"never {rule}"), unsafe)
                 (self.copy / rel).write_text(original, encoding="utf-8")
 
     def matched_rules(self, text: str) -> list[str]:
@@ -470,7 +490,7 @@ class GuidanceInvariantTests(unittest.TestCase):
                 self.assertNotIn(sentence, table_examples, "a held-out sentence must not be one of the table's examples")
                 self.assertTrue(self.matched_rules(sentence), f"the checker accepted: {sentence}")
                 self.edit(rel, lambda text: text + "\n" + sentence + "\n")
-                self.assertTrue([p for p in self.problems() if ": never " in p and p.startswith(rel)], sentence)
+                self.assertTrue(self.flagged(rel, ": never "), sentence)
                 (self.copy / rel).write_text(original, encoding="utf-8")
 
     def test_held_out_safe_sentences_are_accepted(self):
@@ -553,10 +573,8 @@ class GuidanceInvariantTests(unittest.TestCase):
                 "Do not reformat the entire module.")
         self.edit(".apm/skills/python-testing/SKILL.md", lambda text: text + "\n" + "\n".join(safe) + "\n")
         self.assertEqual([], self.problems())
-        for sentence in safe:
-            for rule in self.table["never"]:
-                for pattern in rule["patterns"]:
-                    self.assertIsNone(advice_given(re.compile(pattern, re.I), sentence), sentence)
+        for sentence, pattern in itertools.product(safe, self.compiled_never_patterns()):
+            self.assertIsNone(advice_given(pattern, sentence), sentence)
 
     def test_removing_a_required_statement_is_rejected(self):
         cases = (
@@ -573,7 +591,7 @@ class GuidanceInvariantTests(unittest.TestCase):
                 original = (self.copy / rel).read_text(encoding="utf-8")
                 self.assertIn(old, original)
                 self.edit(rel, lambda text: text.replace(old, new))
-                self.assertTrue([p for p in self.problems() if f"must_hold {rule}" in p and p.startswith(rel)], rule)
+                self.assertTrue(self.flagged(rel, f"must_hold {rule}"), rule)
                 (self.copy / rel).write_text(original, encoding="utf-8")
 
     def test_reordering_the_performance_procedure_is_rejected(self):
@@ -581,15 +599,13 @@ class GuidanceInvariantTests(unittest.TestCase):
 
         def swap(text: str) -> str:
             lines = text.replace("\r\n", "\n").split("\n")
-            five = next(i for i, line in enumerate(lines) if line.startswith("5. Implement"))
-            six = next(i for i, line in enumerate(lines) if line.startswith("6. Measure"))
-            first = next(i for i, line in enumerate(lines) if line.startswith("1. Establish"))
+            five, six, first = (line_index(lines, prefix) for prefix in ("5. Implement", "6. Measure", "1. Establish"))
             # Put the change before the baseline, and the measurement where the change was.
             lines[first], lines[five], lines[six] = lines[five], lines[six], lines[first]
             return "\n".join(lines)
 
         self.edit(rel, swap)
-        self.assertTrue([p for p in self.problems() if "ordered seven-steps" in p and p.startswith(rel)])
+        self.assertTrue(self.flagged(rel, "ordered seven-steps"))
 
     def test_a_missing_file_is_reported(self):
         (self.copy / ".apm/skills/python-testing/references/testing.md").unlink()
