@@ -32,6 +32,7 @@ import check_collisions  # noqa: E402
 import ci_plan  # noqa: E402
 import generate_pack  # noqa: E402
 import restructure_pack  # noqa: E402
+import root_manifest  # noqa: E402
 import skill_coverage  # noqa: E402
 import validate_pack  # noqa: E402
 
@@ -1525,6 +1526,54 @@ class LanguagePrimitiveTests(unittest.TestCase):
         self.assertNotIn("sync_shared", workflow)
         self.assertIn("python tooling/check_collisions.py --github --strict", workflow,
                       "the collision check is what keeps same-named copies identical; it must stay in CI")
+
+
+class RootManifestTagTests(unittest.TestCase):
+    """The catalog cannot install while the root manifest names a release tag that does not exist."""
+
+    def test_every_pack_in_the_generated_manifest_is_pinned_to_a_tag(self) -> None:
+        text = root_manifest.render()
+        packs = [p for p in REPO.iterdir() if p.is_dir() and p.name.endswith("-pack") and (p / "apm.yml").is_file()]
+        self.assertEqual(len(root_manifest.pinned_tags(text)), len(packs))
+        self.assertIn(f"aws-cloud-architect-v{root_manifest.pack_version(REPO / 'aws-cloud-architect-pack')}",
+                      root_manifest.pinned_tags(text))
+
+    def test_missing_tags_are_named_in_manifest_order(self) -> None:
+        text = root_manifest.render()
+        pinned = root_manifest.pinned_tags(text)
+        self.assertEqual(root_manifest.missing_tags(text, set(pinned)), [])
+        self.assertEqual(root_manifest.missing_tags(text, set(pinned[1:-1])), [pinned[0], pinned[-1]])
+
+    def test_lines_outside_the_install_location_are_not_pins(self) -> None:
+        text = "dependencies:\n  apm:\n    - other/repo/x-pack#x-v1.0.0\n    - " + root_manifest.LOCATION + "/y-pack#y-v2.0.0\n"
+        self.assertEqual(root_manifest.pinned_tags(text), ["y-v2.0.0"])
+
+    def test_check_tags_fails_and_names_the_missing_tag(self) -> None:
+        text = root_manifest.render()
+        pinned = root_manifest.pinned_tags(text)
+        with mock.patch.object(root_manifest, "git", return_value="\n".join(pinned[1:])), \
+                mock.patch.object(Path, "read_text", return_value=text):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(root_manifest.check_tags(None), 1)
+        self.assertIn(pinned[0], err.getvalue())
+
+    def test_check_tags_passes_when_every_tag_exists(self) -> None:
+        text = root_manifest.render()
+        with mock.patch.object(root_manifest, "git", return_value="\n".join(root_manifest.pinned_tags(text))), \
+                mock.patch.object(Path, "read_text", return_value=text):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(root_manifest.check_tags(None), 0)
+
+    def test_check_tags_refuses_an_option_as_a_ref(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(root_manifest.check_tags("--output=x"), 2)
+
+    def test_publish_mirrors_main_only_after_the_tag_check(self) -> None:
+        workflow = (REPO / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+        check = workflow.index("root_manifest.py --check-tags refs/remotes/origin/main")
+        self.assertLess(workflow.index("git push dist --tags"), check)
+        self.assertGreater(workflow.index("git push dist refs/remotes/origin/main:refs/heads/main"), check)
 
 
 if __name__ == "__main__":

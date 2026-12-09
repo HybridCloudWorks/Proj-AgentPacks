@@ -2,10 +2,17 @@
 
     python tooling/root_manifest.py          # rewrite apm.yml from the packs' versions
     python tooling/root_manifest.py --check  # exit 1 when apm.yml is out of date (CI)
+    python tooling/root_manifest.py --check-tags [REF]
+        # exit 1 when apm.yml at REF (default: the working tree) names a release tag this clone lacks
+
+The root manifest pins each pack to `v<version>` as soon as the version is bumped, before its release
+tag is pushed. Installing the catalog fails while any named tag is missing, so the publish workflow
+runs --check-tags against main and holds main back from the install location until every tag exists.
 """
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -37,7 +44,51 @@ def render() -> str:
     )
 
 
+PIN = re.compile(r"^\s*-\s*" + re.escape(LOCATION) + r"/[^#\s]+#(\S+)\s*$", re.M)
+
+
+def pinned_tags(manifest: str) -> list[str]:
+    """The release tags a root manifest pins, in manifest order."""
+    return PIN.findall(manifest)
+
+
+def missing_tags(manifest: str, existing: set[str]) -> list[str]:
+    """The tags the manifest pins that are not in `existing`."""
+    return [tag for tag in pinned_tags(manifest) if tag not in existing]
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+
+
+def check_tags(ref: str | None) -> int:
+    if ref is None:
+        manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")
+    else:
+        if ref.startswith("-"):
+            print(f"not a git ref: {ref}", file=sys.stderr)
+            return 2
+        manifest = git("show", f"{ref}:apm.yml")
+    pinned = pinned_tags(manifest)
+    if not pinned:
+        print("apm.yml pins no release tags", file=sys.stderr)
+        return 1
+    missing = missing_tags(manifest, set(git("tag", "--list").split()))
+    if missing:
+        print(f"apm.yml names {len(missing)} release tag(s) that do not exist yet:", file=sys.stderr)
+        for tag in missing:
+            print(f"  {tag}", file=sys.stderr)
+        print("Push each tag with its own git push (GitHub skips workflows when more than three tags "
+              "arrive in one push); the catalog cannot install until they exist.", file=sys.stderr)
+        return 1
+    print(f"all {len(pinned)} release tags named by apm.yml exist")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--check-tags" in argv:
+        rest = argv[argv.index("--check-tags") + 1:]
+        return check_tags(rest[0] if rest else None)
     text = render()
     target = ROOT / "apm.yml"
     if "--check" in argv:

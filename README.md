@@ -90,7 +90,7 @@ apm install -g hybridcloudworks/Proj-AgentPacks                               # 
 apm install hybridcloudworks/Proj-AgentPacks/<pack>#<pack-name>-vX.Y.Z        # one pack
 ```
 
-`apm.yml` at the root lists every pack at its current release tag; `python tooling/root_manifest.py` regenerates it and CI checks it is current.
+`apm.yml` at the root lists every pack at its current release tag; `python tooling/root_manifest.py` regenerates it and CI checks it is current. A version bump names its tag there before the tag is pushed, so `publish` mirrors the tags first and holds `main` back, failing the run, until every tag `apm.yml` names exists (`python tooling/root_manifest.py --check-tags` lists any that are missing). Push the missing tags and the next run mirrors `main`.
 
 ### Publishing authentication (one-time, repository owner)
 

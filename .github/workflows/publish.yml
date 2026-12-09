@@ -59,10 +59,18 @@ jobs:
           permission-contents: write
           # The mirror carries this repository's workflow files; pushing them needs this too.
           permission-workflows: write
-      - name: push main and release tags to the install location
+      # Tags go first: they are always safe to mirror, and a tag pushed later re-runs this workflow.
+      - name: push release tags to the install location
         env:
           TOKEN: ${{ steps.token.outputs.token }}
         run: |
           git remote add dist "https://x-access-token:${TOKEN}@github.com/hybridcloudworks/Proj-AgentPacks.git"
-          git push dist refs/remotes/origin/main:refs/heads/main
           git push dist --tags
+      # main's root apm.yml pins every pack to v<version> as soon as a version is bumped. Mirroring it
+      # before those tags exist breaks `apm install` and `apm update` of the whole catalog (it did on
+      # 2026-12-09), so main waits, and this run fails, until every named tag exists. Pushing the
+      # missing tags re-runs this workflow, which then mirrors main.
+      - name: hold main back until every release tag it names exists
+        run: python3 tooling/root_manifest.py --check-tags refs/remotes/origin/main
+      - name: push main to the install location
+        run: git push dist refs/remotes/origin/main:refs/heads/main

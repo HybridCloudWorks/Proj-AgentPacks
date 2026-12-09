@@ -25,6 +25,7 @@ Run from the repository root. These match the automated pipeline in `.github/wor
 ```bash
 python -m pip install "PyYAML>=6,<7"                    # one-time setup
 python tooling/root_manifest.py --check                 # is the root apm.yml up to date?
+python tooling/root_manifest.py --check-tags            # does every release tag it names exist?
 python -m unittest discover -s tooling/tests -v         # tests for the tooling itself
 python tooling/check_collisions.py --github --strict    # do any packs clash with each other?
 python tooling/validate_pack.py <pack-folder>           # validates one pack (add --install-check to try a real APM install)
