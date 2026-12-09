@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "checked_by": "tooling/check_skill_guidance.py",
+  "note": "JSON content. must_hold: one sentence must match every pattern. Hazard rules live in the checker and apply to every target.",
+  "skill_sections": [
+    "Purpose and activation",
+    "Scope and exclusions",
+    "Responsibility",
+    "Inputs",
+    "Dependencies and tools",
+    "Workflow",
+    "Output",
+    "Validation",
+    "Failure handling and escalation",
+    "Permissions and guardrails",
+    "Connection to the pack"
+  ],
+  "workflow_sections": [
+    "Inputs",
+    "Investigation method",
+    "Responsible skills",
+    "Modification boundaries",
+    "Validation",
+    "Expected output"
+  ],
+  "targets": {
+    "typescript-strict-engineering": {
+      "path": ".apm/skills/typescript-strict-engineering",
+      "required_sections": ["Purpose and activation", "Scope and exclusions", "Responsibility", "Inputs", "Dependencies and tools", "Workflow", "Output", "Validation", "Failure handling and escalation", "Permissions and guardrails", "Connection to the pack"],
+      "must_hold": [
+        {"id": "unknown-at-untrusted-boundaries", "all": ["`unknown`", "untrusted|outside"]},
+        {"id": "types-are-erased-so-validate", "all": ["erased", "run"]},
+        {"id": "schema-derives-the-static-type", "all": ["schema", "deriv", "type"]},
+        {"id": "exhaustive-never-check", "all": ["`never`", "exhaustive|forgotten variant"]},
+        {"id": "never-silence-with-any-or-ts-ignore", "all": ["never", "`any`", "@ts-ignore"]},
+        {"id": "type-parameter-must-link-positions", "all": ["type parameter|parameter", "links? two positions"]},
+        {"id": "annotate-exported-boundaries", "all": ["annotate", "exported"]},
+        {"id": "simpler-types-preferred-when", "all": ["simpler types", "when"]},
+        {"id": "no-unauthorised-public-signature-change", "all": ["do not change", "public signature", "authoris"]},
+        {"id": "no-config-rewrite-for-preference", "all": ["do not rewrite configuration"]},
+        {"id": "repository-versions-take-precedence", "all": ["repository", "supported", "version", "over|overrides"]},
+        {"id": "inputs-widen-outputs-narrow", "all": ["inputs may widen", "outputs may narrow"]},
+        {"id": "references-carry-a-verification-date", "all": ["verified on \\d{4}-\\d{2}-\\d{2}"]}
+      ]
+    },
+    "javascript-node-runtime-engineering": {
+      "path": ".apm/skills/javascript-node-runtime-engineering",
+      "required_sections": ["Purpose and activation", "Scope and exclusions", "Responsibility", "Inputs", "Dependencies and tools", "Workflow", "Output", "Validation", "Failure handling and escalation", "Permissions and guardrails", "Connection to the pack"],
+      "must_hold": [
+        {"id": "repository-versions-take-precedence", "all": ["repository's supported node\\.js and typescript versions", "over|precedence"]},
+        {"id": "every-promise-handled", "all": ["every promise", "await", "return", "rejection handler"]},
+        {"id": "all-versus-allsettled", "all": ["Promise\\.all`", "Promise\\.allSettled`"]},
+        {"id": "siblings-are-not-cancelled", "all": ["not cancelled"]},
+        {"id": "abort-signal-threaded", "all": ["AbortSignal`|`signal`", "pass|thread"]},
+        {"id": "abort-any-has-a-version", "all": ["AbortSignal\\.any", "from v\\d+"]},
+        {"id": "abort-timeout-has-a-version", "all": ["AbortSignal\\.timeout", "from v\\d+"]},
+        {"id": "listeners-removed", "all": ["remove", "listener"]},
+        {"id": "catch-as-unknown", "all": ["catch", "`unknown`"]},
+        {"id": "wrap-with-cause", "all": ["`cause`|\\{ cause \\}", "original|context"]},
+        {"id": "cancellation-is-not-failure", "all": ["cancellation", "not (as )?failure"]},
+        {"id": "finally-releases", "all": ["`finally`", "release"]},
+        {"id": "using-needs-runtime-support", "all": ["`using`", "support|provide", "runtime|repository"]},
+        {"id": "require-esm-version-table", "all": ["v20\\.19\\.0", "v22\\.12\\.0"]},
+        {"id": "top-level-await-blocks-require", "all": ["top-level `await`", "ERR_REQUIRE_ASYNC_MODULE"]},
+        {"id": "dual-package-hazard-explained", "all": ["loaded twice", "import", "require"]},
+        {"id": "types-are-erased", "all": ["types are erased"]},
+        {"id": "stripping-does-no-type-checking", "all": ["no type checking"]},
+        {"id": "enums-are-not-erasable", "all": ["`enum`", "emit|erasable|rejected"]},
+        {"id": "import-type-required", "all": ["import without the `type` modifier", "real import"]},
+        {"id": "no-shell-with-untrusted-values", "all": ["never pass untrusted", "shell"]},
+        {"id": "references-carry-a-verification-date", "all": ["verified on \\d{4}-\\d{2}-\\d{2} against"]}
+      ]
+    },
+    "performance-reliability-and-operability": {
+      "path": ".apm/skills/performance-reliability-and-operability",
+      "required_sections": ["Purpose and activation", "Scope and exclusions", "Responsibility", "Inputs", "Dependencies and tools", "Workflow", "Output", "Validation", "Failure handling and escalation", "Permissions and guardrails", "Connection to the pack"],
+      "must_hold": [
+        {"id": "no-claim-without-measurement", "all": ["no performance claim", "without a measurement"]},
+        {"id": "baseline-first", "all": ["without a baseline", "nothing to compare"]},
+        {"id": "reproduce", "all": ["reproduce", "workload"]},
+        {"id": "tool-chosen-by-problem-type", "all": ["tool", "type of problem"]},
+        {"id": "cpu-profile-named", "all": ["--cpu-prof"]},
+        {"id": "heap-snapshot-named", "all": ["heap snapshot"]},
+        {"id": "event-loop-delay-named", "all": ["monitorEventLoopDelay"]},
+        {"id": "bundle-analysis-named", "all": ["bundle", "analysis"]},
+        {"id": "dominant-cost", "all": ["dominant cost"]},
+        {"id": "remeasure-same-workload", "all": ["re-measure", "same workload"]},
+        {"id": "correctness-check", "all": ["correctness", "tests"]},
+        {"id": "variation-is-not-a-result", "all": ["variation", "not a result|no difference|no conclusion"]},
+        {"id": "snapshots-hold-secrets", "all": ["snapshot", "secrets"]},
+        {"id": "no-production-inference-from-unit-test", "all": ["do not infer production performance"]}
+      ]
+    },
+    "diagnose-failure": {
+      "path": ".apm/prompts/diagnose-failure.prompt.md",
+      "required_sections": ["Inputs", "Investigation method", "Responsible skills", "Modification boundaries", "Validation", "Expected output"],
+      "must_hold": [
+        {"id": "reproduce-first", "all": ["reproduce", "narrowest"]},
+        {"id": "one-hypothesis-at-a-time", "all": ["hypothes", "one at a time"]},
+        {"id": "no-root-cause-from-correlation", "all": ["do not claim root cause", "correlation"]},
+        {"id": "regression-test-fails-without-fix", "all": ["regression test", "fails without the fix"]},
+        {"id": "diagnose-only-changes-nothing", "all": ["diagnose-only", "no source change"]}
+      ]
+    },
+    "refactor-typescript-code": {
+      "path": ".apm/prompts/refactor-typescript-code.prompt.md",
+      "required_sections": ["Inputs", "Investigation method", "Responsible skills", "Modification boundaries", "Validation", "Expected output"],
+      "must_hold": [
+        {"id": "behaviour-preserved-unless-authorised", "all": ["preserve behaviour|nothing observable", "unless", "explicitly authorised"]},
+        {"id": "characterisation-tests-first", "all": ["characterisation tests first", "uncertain|untested"]},
+        {"id": "mechanical-separate-from-behavioural", "all": ["mechanical steps separate from behavioural"]},
+        {"id": "public-api-frozen", "all": ["public api is frozen"]},
+        {"id": "out-of-scope-edits-listed", "all": ["every out-of-scope edit"]}
+      ]
+    },
+    "optimize-typescript-performance": {
+      "path": ".apm/prompts/optimize-typescript-performance.prompt.md",
+      "required_sections": ["Inputs", "Investigation method", "Responsible skills", "Modification boundaries", "Validation", "Expected output"],
+      "must_hold": [
+        {"id": "baseline", "all": ["record a baseline"]},
+        {"id": "tool-by-problem-type", "all": ["choose the tool by the type of problem"]},
+        {"id": "dominant-cost", "all": ["dominant cost"]},
+        {"id": "remeasure-same-workload", "all": ["re-measure under the same workload"]},
+        {"id": "no-claim-without-measurement", "all": ["no performance claim without measurement"]},
+        {"id": "revert-when-no-improvement", "all": ["no improvement", "revert"]}
+      ]
+    },
+    "modernize-typescript-code": {
+      "path": ".apm/prompts/modernize-typescript-code.prompt.md",
+      "required_sections": ["Inputs", "Investigation method", "Responsible skills", "Modification boundaries", "Validation", "Expected output"],
+      "must_hold": [
+        {"id": "risks-identified", "all": ["identify compatibility and migration risks"]},
+        {"id": "release-notes-read", "all": ["release notes", "every version crossed"]},
+        {"id": "no-memory-for-version-facts", "all": ["do not rely on memory"]},
+        {"id": "breaking-for-consumers", "all": ["breaking change", "published package|plan and announce"]},
+        {"id": "rollback-per-increment", "all": ["increment", "way back|reverted"]}
+      ]
+    },
+    "implement-typescript-feature": {
+      "path": ".apm/prompts/implement-typescript-feature.prompt.md",
+      "must_hold": [
+        {"id": "no-module-rewrite-or-reformat", "all": ["do not rewrite a module", "reformat unrelated files", "rename or move unrelated", "public signature without authorisation"]},
+        {"id": "out-of-scope-edits-listed", "all": ["list every edit outside the requested scope"]}
+      ]
+    },
+    "engineering-contract": {
+      "path": ".apm/agents/typescript-distinguished-engineer.agent.md",
+      "must_hold": [
+        {"id": "decide-from-evidence", "all": ["decide from evidence"]},
+        {"id": "assumptions-stated", "all": ["state each assumption"]},
+        {"id": "minimal-modification", "all": ["smallest modification"]},
+        {"id": "no-module-rewrite", "all": ["localised change must not cause a module rewrite"]},
+        {"id": "no-reformat-rename-move", "all": ["do not reformat", "do not rename or move"]},
+        {"id": "no-public-signature-change", "all": ["do not change a public signature", "without authorisation"]},
+        {"id": "compatibility-and-security", "all": ["compatibility", "security"]},
+        {"id": "testing-and-limitations", "all": ["test in proportion", "limitations honestly"]},
+        {"id": "out-of-scope-edits-listed", "all": ["list every edit outside the requested scope"]}
+      ]
+    }
+  }
+}

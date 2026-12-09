@@ -6,5 +6,6 @@ The pack's helper tools are local and conservative:
 - `tooling/command_guard.py` rejects common push, merge, deploy, apply, delete, publish, and external-write commands.
 - `tooling/validate_engineering_report.py` checks the evidence completion contract.
 - `tooling/validate_evaluation_scenario.py` checks evaluation scenario shape.
+- `tooling/check_skill_guidance.py` checks the improved skills and workflow prompts against `tests/skill-invariants.yml`: required sections, statements that must hold, and hazardous practices that must only appear as prohibitions.
 
 They do not replace host permissions, repository policy, security review, or human approval.
