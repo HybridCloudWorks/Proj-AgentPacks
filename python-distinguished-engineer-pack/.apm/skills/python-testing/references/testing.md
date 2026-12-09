@@ -1,6 +1,6 @@
 # Python testing decisions
 
-Standard-library facts here (`unittest`, `unittest.mock`) were verified on 2026-12-08 against https://docs.python.org/3/library/unittest.mock.html, which documented Python 3.15 on that date. pytest, pytest-asyncio and Hypothesis facts were verified the same day against https://docs.pytest.org/en/stable/reference/fixtures.html, https://pytest-asyncio.readthedocs.io/en/stable/reference/configuration.html and https://hypothesis.readthedocs.io/en/latest/reference/api.html (including the built-in `ci` settings profile); those pages did not state a release number, so check the repository's pinned versions before relying on an option.
+Standard-library facts here (`unittest`, `unittest.mock`) were verified on 2026-12-08 against https://docs.python.org/3/library/unittest.mock.html, which documented Python 3.15 on that date. pytest, pytest-asyncio and Hypothesis facts were verified the same day against https://docs.pytest.org/en/stable/reference/fixtures.html, https://pytest-asyncio.readthedocs.io/en/stable/reference/configuration.html and https://hypothesis.readthedocs.io/en/latest/reference/api.html (including the built-in `ci` settings profile and when it is active); those pages did not state a release number, so check the repository's pinned versions before relying on an option.
 
 ## Find the runner first
 
@@ -36,7 +36,7 @@ Hypothesis earns its cost when the property is easy to state and the input space
 
 - Use it only where the repository already depends on Hypothesis. Adding it is a new dependency and needs approval.
 - Each generated case must be fast and isolated. Hypothesis runs many cases per test (100 by default) and applies a per-case deadline (200 milliseconds by default, none on CI), so slow fixtures and shared state cause failures that are not product defects.
-- Keep a failing input as a permanent case with `@example(...)`. Only `@example` carries a failure to CI. Locally Hypothesis replays earlier failures from its example database, a `.hypothesis/` directory by default, but its built-in `ci` profile, which is active when the `CI` environment variable is set, turns the database off and derandomizes runs, so nothing is replayed there unless the repository configures a shared database. Follow the repository's rule on whether that directory is committed or ignored.
+- Keep a failing input as a permanent case with `@example(...)`. Only `@example` carries a failure to CI. Locally Hypothesis replays earlier failures from its example database, a `.hypothesis/` directory by default, but its built-in `ci` profile, which is active by default when the `CI` environment variable is set to any value or when Hypothesis detects one of the vendor-specific CI variables it recognizes, turns the database off and derandomizes runs, so nothing is replayed there unless the repository configures a shared database. Follow the repository's rule on whether that directory is committed or ignored.
 - Follow the repository's settings profiles for CI. Do not raise the example count or remove the deadline to hide a slow or flaky property.
 
 ## Fixtures

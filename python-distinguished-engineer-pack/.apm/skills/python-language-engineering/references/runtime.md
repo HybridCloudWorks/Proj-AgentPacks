@@ -49,7 +49,7 @@ Confirm with measurement, not by reading code: take `tracemalloc` snapshots unde
 Work through this in order. Do not start from "use asyncio".
 
 1. Is there a measured need? If the work is small, strictly ordered, or limited by one downstream resource (a rate limit, a single connection, a lock), plain sequential code is the right answer. It is the easiest to test and debug, and concurrency would only queue in front of the same limit.
-2. Classify the dominant cost by measuring wall-clock time against CPU time. `time.process_time()` counts every thread of this process and no child process, so CPU-bound work done in a subprocess or a process pool looks like waiting from the parent: add the children's CPU time (the children fields of `os.times()`, or `resource.getrusage(resource.RUSAGE_CHILDREN)` on Unix, which covers only children that have ended and been waited for) or measure inside the worker. Mostly waiting on network, disk, a database or a subprocess is I/O-bound. Mostly executing Python bytecode is CPU-bound. CPU time spent inside a native library that releases the GIL behaves like I/O-bound work for this decision.
+2. Classify the dominant cost by measuring wall-clock time against CPU time. `time.process_time()` counts every thread of this process and no child process, so CPU-bound work done in a subprocess or a process pool looks like waiting from the parent: add the children's CPU time (the `children_user` and `children_system` fields of `os.times()` on Unix, or `resource.getrusage(resource.RUSAGE_CHILDREN)`, which is Unix-only; both cover only children that have ended and been waited for. On Windows those `os.times()` fields are always zero and `resource` does not exist, so measure inside the child process or use a per-process API the repository already has) or measure inside the worker. Mostly waiting on network, disk, a database or a subprocess is I/O-bound. Mostly executing Python bytecode is CPU-bound. CPU time spent inside a native library that releases the GIL behaves like I/O-bound work for this decision.
 3. I/O-bound:
    - The codebase is already async, or it must hold many connections open at once, and async client libraries exist for what it calls: asyncio, or the repository's async framework.
    - The codebase is synchronous, the libraries block, and the number of simultaneous operations is modest: a `ThreadPoolExecutor`. Do not convert a synchronous codebase to async for a few parallel calls.
@@ -122,7 +122,7 @@ Fetched 2026-12-08:
 - https://docs.python.org/3/howto/free-threading-python.html
 - https://docs.python.org/3/library/threading.html
 - https://docs.python.org/3/library/multiprocessing.html (start methods; programming guidelines)
-- https://docs.python.org/3/library/time.html (`process_time` is process-wide) and https://docs.python.org/3/library/resource.html (`RUSAGE_CHILDREN`)
+- https://docs.python.org/3/library/time.html (`process_time` is process-wide), https://docs.python.org/3/library/os.html#os.times (the children fields; zero on Windows) and https://docs.python.org/3/library/resource.html (`RUSAGE_CHILDREN`)
 - https://docs.python.org/3/library/concurrent.futures.html
 - https://docs.python.org/3/library/concurrent.interpreters.html
 - https://docs.python.org/3/library/contextlib.html
@@ -132,4 +132,4 @@ Fetched 2026-12-08:
 - https://docs.python.org/3/reference/import.html
 - https://docs.python.org/3/whatsnew/3.14.html
 
-Not re-checked against a page on that date, stated from long-standing documented behavior: the Memory section (reference counting, the cyclic collector, `__slots__`, generators, `weakref`), the version given for `@dataclass(slots=True)`, `ExceptionGroup` and `except*`, the circular-import and `TYPE_CHECKING` guidance, the statement that blocking I/O releases the GIL, the fields of `os.times()`, and that a user-defined `__hash__` or `__eq__` runs inside a dict or set operation. Confirm these against the documentation for the repository's Python version when a decision depends on them.
+Not re-checked against a page on that date, stated from long-standing documented behavior: the Memory section (reference counting, the cyclic collector, `__slots__`, generators, `weakref`), the version given for `@dataclass(slots=True)`, `ExceptionGroup` and `except*`, the circular-import and `TYPE_CHECKING` guidance, the statement that blocking I/O releases the GIL, and that a user-defined `__hash__` or `__eq__` runs inside a dict or set operation. Confirm these against the documentation for the repository's Python version when a decision depends on them.

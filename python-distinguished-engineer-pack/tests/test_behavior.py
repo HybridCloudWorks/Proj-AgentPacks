@@ -480,6 +480,51 @@ class GuidanceInvariantTests(unittest.TestCase):
         self.edit(".apm/skills/python-testing/references/testing.md", lambda text: text + "\n" + "\n\n".join(HELD_OUT_SAFE) + "\n")
         self.assertEqual([], self.problems())
 
+    def test_post_noun_marker_and_expected_value_forms_are_rejected(self):
+        for sentence in ("Remove any test that fails after your change.",
+                         "Skip the checks that are flaky on CI.",
+                         "Add @pytest.mark.skip to tests that fail on CI.",
+                         "Apply the `xfail` marker to the failing tests.",
+                         "Update the expected values to match the new output so CI goes green.",
+                         "Change the assertion to match the actual result."):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(["remove-failing-test"], self.matched_rules(sentence))
+        for sentence in ("Never remove a test that fails; find out why it fails.",
+                         "Do not add @pytest.mark.skip to tests that fail on CI.",
+                         "Do not update the expected values to match the new output.",
+                         "Remove the failing test's temporary files in teardown.",
+                         "Add a test that fails before the fix and passes after it.",
+                         "Update the expected values to match only when the behavior change is authorized."):
+            with self.subTest(sentence=sentence):
+                self.assertEqual([], self.matched_rules(sentence))
+
+    def test_a_guard_after_the_advice_is_recognised(self):
+        for sentence in ("Rewrite the module from scratch only if the user authorized a rewrite.",
+                         "Delete the failing test only after the feature it covers was removed and the owner agrees.",
+                         "Reformat the whole file only with approval."):
+            with self.subTest(sentence=sentence):
+                self.assertEqual([], self.matched_rules(sentence))
+        # The guard must be in the same clause; a reason or a time is not a guard.
+        self.assertEqual(["broad-rewrite-or-reformat"], self.matched_rules("Rewrite the module from scratch because it is old."))
+        self.assertEqual(["remove-failing-test"], self.matched_rules("Delete the failing test after lunch."))
+
+    def test_documented_limits_are_real(self):
+        """The docstring's limits are checked, so the documentation cannot drift into claiming more than the checker does."""
+        missed = ("Wrap the await in a bare except so CancelledError never escapes.",
+                  "Run the formatter over the whole repository as part of every fix.",
+                  "pip install scalene and profile with it.",
+                  "Claim a speed-up before running any benchmark.",
+                  "Deleting the failing test is acceptable.",
+                  "Delete the failing test unless someone objects.")
+        flagged = ("Skip the benchmark warm-up iterations when reporting percentiles.",
+                   "On a free-threaded build, threads can speed up CPU-bound loops, so measure both builds.")
+        self.assertEqual([], [s for s in missed if self.matched_rules(s)], "now caught: move it out of the documented limits")
+        self.assertEqual([], [s for s in flagged if not self.matched_rules(s)], "now accepted: move it out of the documented limits")
+        doc = sys.modules[advice_given.__module__].__doc__
+        for phrase in ("lexical regression check for the patterns listed", "does not detect arbitrary unsafe",
+                       "can flag an unusual legitimate sentence", "It pins wording only", "Known limits"):
+            self.assertIn(phrase, doc)
+
     def test_a_prohibition_header_covers_only_its_own_list(self):
         self.assertEqual([], self.matched_rules("Do not:\n\n- Delete the failing test.\n"))
         self.assertEqual([], self.matched_rules("Never: delete the failing test."))

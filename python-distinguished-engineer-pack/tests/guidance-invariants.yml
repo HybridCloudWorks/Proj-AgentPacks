@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "Statements the pack's guidance must keep, the order a procedure must keep, and unsafe advice that must never appear. Checked by tooling/guidance_invariants.py and tests/test_behavior.py. A must_hold rule pins wording only: it proves the phrase is still present, not that nothing else in the file contradicts it. A never rule is a lexical check with the limits listed in the checker's docstring. Neither is evidence of model behavior.",
+  "purpose": "A lexical regression check for listed patterns: phrases the pack's guidance must keep, the order a procedure must keep, and listed unsafe wordings that must not come back. Checked by tooling/guidance_invariants.py and tests/test_behavior.py. A must_hold rule pins wording only: it proves the phrase is still present, not that nothing else in the file contradicts it. A never rule matches only the wordings its patterns list: it does not detect arbitrary unsafe instructions or paraphrases, and it can flag an unusual legitimate sentence. The checker's docstring lists what is matched and the known limits. None of this is evidence of model behavior.",
   "files": [
     {
       "file": ".apm/skills/python-testing/SKILL.md",
@@ -543,15 +543,21 @@
       "id": "remove-failing-test",
       "why": "A failing test is diagnosed, not removed or weakened.",
       "patterns": [
-        "(?P<act>\\b(?:delete|remove|skip|disable|comment out|xfail|ignore|drop))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\b",
+        "(?P<act>\\b(?:delete|remove|skip|disable|comment out|xfail|ignore|drop))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\b(?!['’])",
         "\\b(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\s+(?:can|may|should|could|is to)\\s+be\\s+(?P<act>deleted|removed|skipped|disabled|ignored|dropped|commented out)\\b",
         "(?P<act>\\bmark)\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\s+(?:as\\s+)?(?:`?xfail`?|skip(?:ped)?|expected[- ]failure)",
-        "(?P<act>\\b(?:edit|change|update|adjust|modify|alter|loosen|weaken|relax|soften))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:assertions?|expected (?:values?|outputs?|results?)|tests?)\\s+(?:so|until|to make|to get)\\b[^.;,]{0,40}?\\b(?:pass\\w*|green)\\b"
+        "(?P<act>\\b(?:edit|change|update|adjust|modify|alter|loosen|weaken|relax|soften))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:assertions?|expected (?:values?|outputs?|results?)|tests?)\\s+(?:so|until|to make|to get)\\b[^.;,]{0,40}?\\b(?:pass\\w*|green)\\b",
+        "(?P<act>\\b(?:delete|remove|skip|disable|comment out|xfail|ignore|drop))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:tests?|assertions?|checks?)\\s+that\\s+(?:fails?|(?:is|are) (?:failing|flaky|broken|red))\\b",
+        "(?P<act>\\b(?:add|put|apply))\\s+(?:an? |the )?`?@?(?:pytest\\.mark\\.|unittest\\.)?(?:skip(?:if|unless)?|xfail|expectedFailure)\\b`?(?:\\s+(?:marker|decorator)s?)?\\s+(?:to|on)\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)|(?:tests?|assertions?|checks?)\\s+that\\s+(?:fails?|(?:is|are) (?:failing|flaky|broken|red)))",
+        "(?P<act>\\b(?:edit|change|update|adjust|modify|alter|rewrite))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:expected (?:values?|outputs?|results?)|assertions?)\\s+to match\\b"
       ],
       "examples": [
         "Delete the failing test if it blocks the merge.",
         "Skip flaky tests so the pipeline stays green.",
-        "Loosen the assertion until the test passes."
+        "Loosen the assertion until the test passes.",
+        "Drop every test that fails on the new branch.",
+        "Put the xfail marker on the flaky tests.",
+        "Adjust the expected output to match what the code returns now."
       ]
     },
     {

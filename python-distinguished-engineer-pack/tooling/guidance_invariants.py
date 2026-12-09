@@ -1,28 +1,59 @@
 """Check the pack's guidance against tests/guidance-invariants.yml; reads files only, standard library only.
 
+This is a lexical regression check for the patterns listed in the table. It does not detect arbitrary unsafe
+instructions or paraphrases, it can flag an unusual legitimate sentence, and it says nothing about how a model
+behaves. Passing it means "none of the listed unsafe wordings came back and the pinned phrases are still there".
+
 The table holds three kinds of rule:
 
-- must_hold: a phrase a file has to keep (a regular expression that must match). It pins wording only.
+- must_hold: a phrase a file has to keep (a regular expression that must match). It pins wording only: it proves the
+  phrase is present, not that nothing else in the file contradicts it.
 - ordered: phrases a file has to keep in the given order (for a procedure whose order matters).
-- never: unsafe advice that must not appear in the scanned files.
+- never: unsafe advice, in the listed wordings, that must not appear in the scanned files. Files shared with another
+  pack (never_scope_exclude) are not scanned.
 
-How a `never` rule is judged. The text is cut into statements (sentences, table cells, list items) and each
-statement into clauses: at a colon, and at the first comma of a statement that opens with a subordinate clause
-("If the test does not pass, delete it" is judged on "delete it"). A pattern matches advice inside one clause, with
-the object close to the verb. The match is ignored when, in that clause and before the acting part (the group named
-`act`, or the start of the match):
+What the `never` patterns match (the table is the authority; this is a summary):
 
-- a negation word appears ("Never skip a failing test"),
-- a guard appears ("Ask before you reformat the whole file"), or
+- a failing, failed, flaky, broken or red test, assertion or check that is deleted, removed, skipped, disabled,
+  commented out, ignored or dropped: as an imperative ("delete the failing test"), in the passive ("the failing test
+  can be deleted"), with the condition after the noun ("remove any test that fails"), or by a skip or xfail marker
+  ("mark the flaky test xfail", "add @pytest.mark.skip to tests that fail");
+- an assertion, expected value or test edited or loosened "so", "until" or "to make" it pass or go green, and an
+  expected value or assertion edited "to match" something;
+- a speed claim reported "without" or "before" a measurement, a baseline or measurement skipped, and "no measurement
+  is needed";
+- asyncio or threads used for, or said to speed up or be right for, CPU-bound work;
+- CancelledError swallowed, suppressed, ignored or discarded, or caught and followed by return, continue or pass;
+- requires-python or the supported range ignored or bypassed;
+- a tool or dependency installed "without asking", or after "just" or "simply";
+- a fix applied or shipped "without" or "before" a reproduction or failing test;
+- a whole, entire or unrelated file, module or repository rewritten or reformatted, or one rewritten "from scratch".
+
+How a match is judged. The text is cut into statements (sentences, table cells, list items) and each statement into
+clauses: at a colon, and at the first comma of a statement that opens with a subordinate clause ("If the test does
+not pass, delete it" is judged on "delete it"). A pattern matches inside one clause, with the object next to the
+verb, and verbs in the base form only. The match is ignored when, in the same clause:
+
+- a negation word comes before the acting part, the group named `act` ("Never skip a failing test");
+- a guard comes before it or after the match ("Ask before you reformat the whole file", "Rewrite the module from
+  scratch only if the user authorized a rewrite"); or
 - the word just before it is a determiner, which makes it a noun ("record every skip").
 
 Items of a list introduced by a prohibition ("Do not:", "Never:", a "What not to do" heading) are prohibitions.
 
-Known limits. This is a lexical check, not a parser and not evidence of how a model behaves. It does not catch
-advice phrased as a gerund or a description ("deleting the failing test is acceptable"), advice whose negation is
-joined by a comma, "and" or "but" ("do not hesitate and remove the test" is read as negated), advice spread over two
-sentences, or wording outside the verbs and objects the table lists. It can still reject an unusual safe sentence
-that puts a listed verb next to a listed object; reword the sentence or narrow the pattern when that happens.
+Known limits.
+
+Unsafe wording it does not catch: any paraphrase outside the forms above, for example "wrap the await in a bare
+except so CancelledError never escapes", "run the formatter over the whole repository", "pip install scalene and
+profile with it", or "claim a speed-up before running any benchmark" (a word between "before" and the measurement);
+a gerund or a description ("deleting the failing test is acceptable"); a negation joined to the advice by a comma,
+"and" or "but" ("do not hesitate and remove the test" is read as negated); advice spread over two sentences; and
+any guard word in the clause, however weak ("delete the failing test unless someone objects" is read as guarded).
+
+Legitimate wording it can flag: a sentence that puts a listed verb next to a listed object with another meaning
+("Skip the benchmark warm-up iterations when reporting percentiles"), and a true statement that depends on a
+qualifier the patterns do not read ("On a free-threaded build, threads can speed up CPU-bound loops"). Reword the
+sentence, for example by naming the subject first, or narrow the pattern and add a test.
 
 Usage: python tooling/guidance_invariants.py [pack-root]
 """
@@ -96,7 +127,7 @@ def clauses(statement: str) -> Iterator[tuple[str, bool]]:
 
 
 def advice_given(pattern: re.Pattern[str], text: str) -> str | None:
-    """Return the first statement in which the pattern's advice is given and not prohibited or guarded, else None."""
+    """Return the first statement in which the pattern matches and is not negated, guarded or listed as prohibited."""
     for statement, listed_as_prohibited in statements(text):
         if listed_as_prohibited:
             continue
@@ -105,8 +136,8 @@ def advice_given(pattern: re.Pattern[str], text: str) -> str | None:
                 continue
             for match in pattern.finditer(clause):
                 start = match.start("act") if "act" in pattern.groupindex else match.start()
-                before = clause[:start]
-                if not (NEGATION.search(before) or GUARD.search(before) or DETERMINER.search(before)):
+                before, after = clause[:start], clause[match.end():]
+                if not (NEGATION.search(before) or GUARD.search(before) or GUARD.search(after) or DETERMINER.search(before)):
                     return statement
     return None
 
@@ -159,7 +190,7 @@ def main() -> int:
     parser.add_argument("root", nargs="?", type=Path, default=Path(__file__).resolve().parent.parent)
     args = parser.parse_args()
     problems = check(args.root.resolve())
-    print("\n".join(problems) if problems else "Guidance invariants hold; this is a lexical check of wording, not of model behavior.")
+    print("\n".join(problems) if problems else "Guidance invariants hold: the pinned phrases are present and none of the listed unsafe wordings was found. This is a lexical check of listed patterns, not of arbitrary unsafe advice or of model behavior.")
     return int(bool(problems))
 
 
