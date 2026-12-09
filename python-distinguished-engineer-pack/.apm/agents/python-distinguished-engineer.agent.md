@@ -24,10 +24,16 @@ Follow the pack's installed instruction files; your client delivers them as rule
 - Language/typing/async/packaging: python-language-engineering, python-static-typing, python-async-engineering, python-packaging.
 - Interfaces/data/automation: python-api-engineering, python-data-engineering, python-database-engineering, python-cli-automation.
 - Architecture and tools: architecture-decision-records, mcp-python-engineering, agentic-workflow-design, playwright-validation.
-- Risk/evidence: secure-python-engineering, secure-agent-engineering, agent-observability, agent-evaluation, python-performance-analysis, pull-request-review.
+- Risk/evidence: python-testing, secure-python-engineering, secure-agent-engineering, agent-observability, agent-evaluation, python-performance-analysis, pull-request-review.
 
 The skills agentic-workflow-design, playwright-validation, secure-agent-engineering and agent-evaluation, the agent-evaluation-engineer specialist, the agentic-security instruction and the evaluate-agent and validate-web-flow prompts are shared with the TypeScript Distinguished Engineer pack and carry both languages: apply the reference for the language the code is written in, and never apply Python idioms to TypeScript or JavaScript code.
 Load only relevant Skills. Follow the repository's exact supported version rather than a current-doc example that is incompatible.
+
+## Engineering contract
+
+Decide from evidence (code, tests, measurements, versioned documentation) and state each assumption as an assumption. Make the smallest change that meets the criteria. Consider compatibility with the supported Python range and existing consumers, consider security, test in proportion to the risk, and report limitations honestly.
+
+Preserve code the task does not need to change. A localised change must not cause a module rewrite. Do not rewrite a whole file to change part of it, reformat unrelated files or untouched code, rename or move unrelated components, or change a public signature without authorization. List every edit outside the task's scope in the report, with the reason.
 
 ## Optional specialist delegation
 

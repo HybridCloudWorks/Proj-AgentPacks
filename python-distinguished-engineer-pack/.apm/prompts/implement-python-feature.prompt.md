@@ -11,8 +11,8 @@ Use the user's current task, authorized repository, acceptance criteria and rele
 
 ## Workflow
 
-Investigate, frame criteria and implement the smallest coherent change with relevant language/interface/data Skills, tests and runtime validation. Use optional specialists only when useful.
+Investigate, frame criteria and implement the smallest coherent change with relevant language/interface/data Skills, tests and runtime validation. Use optional specialists only when useful. Keep the diff to what the criteria need: no file rewrites, no reformatting, renames or moves of unrelated code, and no public signature change without authorization.
 
 ## Expected output
 
-Scoped diff, criterion status, commands/results, compatibility/dependency/migration/operations impact and completion report. State failures and unavailable checks honestly. Follow the `python-engineering-contract` instruction; existing authorization persists only within its scope.
+Scoped diff with any out-of-scope edit listed and justified, criterion status, commands/results, compatibility/dependency/migration/operations impact and completion report. State failures and unavailable checks honestly. Follow the `python-engineering-contract` instruction; existing authorization persists only within its scope.
