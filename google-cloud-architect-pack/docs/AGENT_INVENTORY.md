@@ -4,14 +4,14 @@
 |---|---|---|---|
 | google-cloud-architect | Requirements-driven Google Cloud solution design, landing zones, decision records, Well-Architected reviews, migration and DR planning, and plan-only infrastructure validation. Owns integration and completion. | User-facing primary (`user-invocable: true`) | read, edit, shell, web, delegate |
 | gcp-security-reviewer | Independent read-only review of designs, IaC and plan output for IAM, exposure, data protection, perimeters and supply chain. | Optional specialist (`user-invocable: false`) | read |
-| gcp-estate-inspector | Read-only discovery of a named organization, folder or project with cloud CLIs; returns a compact, cited inventory. | Optional specialist (`user-invocable: false`) | read, shell |
+| gcp-estate-inspector | Discovery of a named organization, folder or project with read-only cloud CLI commands; returns a compact, cited inventory. | Optional specialist (`user-invocable: false`) | handoff, read, shell |
 
 ## Why these specialists exist
 
 The prompt's section 3 allows a specialist only where separate expertise, context, permissions or independent review adds concrete value.
 
 - gcp-security-reviewer adds independence and a genuinely narrower permission set: no shell, no edit and no web, so it cannot touch the systems or files it reviews.
-- gcp-estate-inspector adds context isolation and separation of privilege: large CLI inventories stay out of the primary's context, and it is meant to run under a separate impersonated viewer identity. It holds a shell, and a shell can change things; its boundary is the read-only cloud identity and the host's approval settings, which the agent body states openly.
+- gcp-estate-inspector adds context isolation and separation of privilege: large CLI inventories stay out of the primary's context, and it is meant to run under a separate impersonated viewer identity. It holds edit tools, for its own handoff and evidence files, and a shell, and both can change things; its boundary is the read-only cloud identity and the host's approval settings, which the agent body states openly.
 
 No specialist was created per pillar or per product. The pillar and platform skills give the primary the same depth without an organization-chart hierarchy.
 

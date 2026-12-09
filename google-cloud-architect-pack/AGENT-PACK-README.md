@@ -1,10 +1,10 @@
-# google-cloud-architect 1.7.1: artifact catalog
+# google-cloud-architect 1.8.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
 | ARTIFACT NAME | PURPOSE | LOCATION |
 |---|---|---|
-| gcp-estate-inspector.agent.md | Canonical agent: Read-only discovery of a named Google Cloud organization, folder or project with gcloud, bq and kubectl; returns a compact, cited inventory and evidence without changing anything. | .apm/agents/gcp-estate-inspector.agent.md |
+| gcp-estate-inspector.agent.md | Canonical agent: Discovery of a named Google Cloud organization, folder or project with gcloud, bq and kubectl, using only Level 1 inspection commands; returns a compact, cited inventory and evidence, changes no cloud resource, and writes only its own handoff and evidence files. | .apm/agents/gcp-estate-inspector.agent.md |
 | gcp-security-reviewer.agent.md | Canonical agent: Independent read-only review of Google Cloud designs and infrastructure changes for IAM, network exposure, data protection, perimeter and supply-chain risk; returns located findings. | .apm/agents/gcp-security-reviewer.agent.md |
 | google-cloud-architect.agent.md | Canonical agent: Google Cloud architect for requirements-driven solution design, landing zones, decision records, Well-Architected reviews, migration and DR planning, and plan-only infrastructure validation. | .apm/agents/google-cloud-architect.agent.md |
 | gcp-cli-scripts.instructions.md | Canonical instruction: Safety rules for scripts and runbooks that call gcloud, bq, gcloud storage, gsutil or kubectl: explicit scope, validated syntax, previews and no hidden mutations. | .apm/instructions/gcp-cli-scripts.instructions.md |

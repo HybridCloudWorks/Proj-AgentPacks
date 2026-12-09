@@ -13,7 +13,7 @@ A measurable performance issue or explicit performance/cost objective exists. Do
 
 - Inputs: Representative workload/data, environment, baseline, SLOs, resource and cost limits.
 - Dependencies: Profiler and benchmark tooling the repository already has, then the standard library, and an approved isolated workload generator; [references/profiling-tools.md](references/profiling-tools.md) selects the tool by problem type. Installing a profiler or benchmark tool needs approval.
-- Owner: the primary Python Distinguished Engineer; use a specialist only when its isolated evidence helps the task. A read-only performance specialist measures and recommends; the primary changes code.
+- Owner: the primary Python Distinguished Engineer; use a specialist only when its isolated evidence helps the task. A performance specialist, which writes only its own handoff and measurement output, measures and recommends; the primary changes code.
 
 ## Workflow
 
@@ -23,7 +23,7 @@ Follow the steps in this order; do not skip one or change code before step 5.
 2. Reproduce the bottleneck in an isolated, repeatable harness on that workload. If it does not reproduce, report that and stop before changing code.
 3. Select the profiling tool by the type of problem: a deterministic CPU profile, a sampling profiler for a live process, allocation tracking, a micro-benchmark, wall-clock against CPU time, or database and query time. Prefer a tool the repository already has, then the standard library.
 4. Identify the dominant cost from the profile and state its share of the total. Test the usual suspects against that evidence: algorithm and allocation, serialization, network and database round trips (N+1), pooling, batching, queueing, event-loop blocking and saturation. For agent workloads count redundant retrieval, model and tool calls and measure context length, caching correctness and invalidation, and whether budgets are bounded.
-5. Implement one targeted improvement to the dominant cost when code changes are authorized. For a measurement-only request, or as the read-only specialist, change nothing: stop here and return the recommendation with its evidence, and report steps 6 and 7 as not run, unless the primary supplies an applied candidate to measure. Do not trade correctness, isolation, security or cache validity for speed or cost.
+5. Implement one targeted improvement to the dominant cost when code changes are authorized. For a measurement-only request, or as the performance specialist, change nothing: stop here and return the recommendation with its evidence, and report steps 6 and 7 as not run, unless the primary supplies an applied candidate to measure. Do not trade correctness, isolation, security or cache validity for speed or cost.
 6. Measure the result under the same workload, environment and method as the baseline, with the profiler detached, and report before and after with repetitions and variance. A difference inside the run-to-run variation is not an improvement.
 7. Check correctness and regressions: run the tests and security checks that cover the changed path, compare outputs with the baseline run, and state how far the workload represents production. Shared-system load or capacity changes need scoped approval.
 

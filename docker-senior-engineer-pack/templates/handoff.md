@@ -20,10 +20,11 @@ For people who want to see a handoff written out; the binding rules are in the a
 
 ## Authority and limits
 
-- Specialist: container-security-reviewer (read only) or container-build-verifier (read and shell, no edits)
+- Specialist: container-security-reviewer (read only) or container-build-verifier (read, shell and edit, limited to its own handoff and evidence files)
 - Commands or command classes allowed (verifier only):
 - Tag prefix or Compose project name, and cleanup expected (verifier only):
-- Prohibited actions (always: edits for the verifier, any command for the reviewer, login, push, sign, prune, engine changes):
+- Handoff and evidence path (the only files the verifier may write; verifier only):
+- Prohibited actions (always: edits to repository files for the verifier, any command for the reviewer, login, push, sign, prune, engine changes):
 - Approval state:
 - Secrets shared: none. Credentials and secret values are never part of a handoff.
 

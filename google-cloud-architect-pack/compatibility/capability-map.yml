@@ -15,13 +15,13 @@
     },
     {
       "name": "gcp-estate-inspector",
-      "description": "Read-only discovery of a named Google Cloud organization, folder or project with gcloud, bq and kubectl; returns a compact, cited inventory and evidence without changing anything.",
-      "tools": ["read", "search", "execute"],
+      "description": "Discovery of a named Google Cloud organization, folder or project with gcloud, bq and kubectl, using only Level 1 inspection commands; returns a compact, cited inventory and evidence, changes no cloud resource, and writes only its own handoff and evidence files.",
+      "tools": ["read", "search", "edit", "execute"],
       "user_invocable": false,
-      "claude_tools": ["Read", "Grep", "Glob", "Bash"],
-      "gemini_tools": ["read_file", "grep_search", "run_shell_command"],
-      "kiro_tools": ["read", "shell"],
-      "note": "A shell can mutate; the read-only boundary is the impersonated viewer identity and host approvals, not the prompt."
+      "claude_tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+      "gemini_tools": ["read_file", "grep_search", "write_file", "replace", "run_shell_command"],
+      "kiro_tools": ["read", "write", "shell"],
+      "note": "Intent handoff: Write and Edit are only for its own handoff and evidence files, and web, delegation and MCP stay denied by disallowedTools. Edit tools and a shell can still write other files and change cloud resources; its real boundary is the read-only viewer identity and host approvals, so that limit is a rule the agent follows unless the host sandboxes this profile. The agent body states this openly."
     },
     {
       "name": "gcp-security-reviewer",

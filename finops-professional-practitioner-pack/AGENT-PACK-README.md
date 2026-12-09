@@ -1,10 +1,10 @@
-# finops-professional-practitioner 1.1.0: artifact catalog
+# finops-professional-practitioner 1.2.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
 | ARTIFACT NAME | PURPOSE | LOCATION |
 |---|---|---|
-| finops-data-analyst.agent.md | Canonical agent: Run scoped, read-only queries and data-health checks over assigned billing data (FOCUS or provider-native) and return aggregated results with the exact queries, filters, row counts and caveats. | .apm/agents/finops-data-analyst.agent.md |
+| finops-data-analyst.agent.md | Canonical agent: Run scoped queries and data-health checks over assigned billing data (FOCUS or provider-native) and return aggregated results with the exact queries, filters, row counts and caveats; writes only its own handoff and evidence files. | .apm/agents/finops-data-analyst.agent.md |
 | finops-evidence-reviewer.agent.md | Canonical agent: Independently review cost figures, savings claims, forecasts, allocations and commitment recommendations against the evidence supplied, and return located findings without editing or querying. | .apm/agents/finops-evidence-reviewer.agent.md |
 | finops-professional-practitioner.agent.md | Canonical agent: FinOps practitioner for cloud and SaaS cost visibility, allocation, anomalies, forecasting, unit economics, usage and rate optimization, and practice governance, grounded in FOCUS billing data and evidence-labelled reporting. | .apm/agents/finops-professional-practitioner.agent.md |
 | billing-data-files.instructions.md | Canonical instruction: Handling rules for billing export files in a workspace: inspect schema and metadata before rows, read samples before full files, aggregate instead of echoing rows, and keep exports out of commits and external services. | .apm/instructions/billing-data-files.instructions.md |

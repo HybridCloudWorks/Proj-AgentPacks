@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: python-distinguished-engineer 2.5.0
+Pack: python-distinguished-engineer 2.6.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 243  Passed: 243  Failed: 0  Skipped: 0
+Checks: 242  Passed: 242  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -89,9 +89,8 @@ Checks: 243  Passed: 243  Failed: 0  Skipped: 0
 | structural | agent python-performance-engineer: frontmatter is a YAML mapping | pass |  |
 | structural | agent python-performance-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent python-performance-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent python-performance-engineer: handoff is not undone by another intent | pass |  |
 | structural | agent python-performance-engineer: disallowedTools matches the declared intent | pass |  |
-| structural | agent python-performance-engineer: read-only description and read-only intent go together | pass |  |
-| structural | agent python-performance-engineer: a read-only agent with a shell says its shell can change things | pass |  |
 | structural | agent python-performance-engineer: a limited agent sets no field that widens it | pass |  |
 | structural | agent python-performance-engineer: description within 1024 characters | pass |  |
 | structural | agent python-performance-engineer: body within 300 lines | pass |  |

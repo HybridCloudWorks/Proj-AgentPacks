@@ -6,19 +6,19 @@ Official, source-controlled agent packs for Code Workflow and Code Conductor. Ea
 
 A pack is an APM package. Its canonical source is `apm.yml` plus the `.apm/` folder: `agents/*.agent.md`, `skills/<name>/SKILL.md`, `instructions/*.instructions.md`, `prompts/*.prompt.md`. Everything a client reads is generated from that source, by APM or by the Code Workflow installer. Packs carry no hand-built vendor folders and no committed archives.
 
-Agents declare no `tools` field. What each may do is written as intents in `compatibility/tool-permissions.yml`, and an agent whose intent has no `edit` (and is not `inherit`) also carries the matching `disallowedTools` line; `validate_pack.py` fails when they differ and prints the line it expects. One agent, the Notion governance reviewer, declares `notion-read`: it keeps MCP so it can read Notion, is denied Notion's write tools by name, and keeps every other server's tools. Claude Code 2.1.178 or later enforces it while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry no tool limit, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121). Claude Code has two exceptions of its own: a teammate in an agent team keeps `SendMessage` and the task tools whatever the line says, and before 2.1.326 some cloud sessions still offered the artifact tools. A kept shell can still write files and change external systems, so an agent that keeps one needs the host's sandbox or a read-only identity. On macOS and Linux, Claude Code searches through the shell, so a limited agent without one has no search tool there and works from the file paths the primary gives it.
+Agents declare no `tools` field. What each may do is written as intents in `compatibility/tool-permissions.yml`, and an agent whose intent has no `edit` (and is not `inherit`) also carries the matching `disallowedTools` line; `validate_pack.py` fails when they differ and prints the line it expects. Only clear reviewers are read-only. A specialist that is not a reviewer but must write its own handoff and evidence files declares `handoff` instead of `edit`: its line drops only Write, Edit and NotebookEdit, so web, delegation and MCP stay denied, and which files it writes is a rule it follows, not one the host enforces. One agent, the Notion governance reviewer, declares `notion-read`: it keeps MCP so it can read Notion, is denied Notion's write tools by name, and keeps every other server's tools. Claude Code 2.1.178 or later enforces it while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry no tool limit, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121). Claude Code has two exceptions of its own: a teammate in an agent team keeps `SendMessage` and the task tools whatever the line says, and before 2.1.326 some cloud sessions still offered the artifact tools. A kept shell can still write files and change external systems, so an agent that keeps one needs the host's sandbox or a read-only identity. On macOS and Linux, Claude Code searches through the shell, so a limited agent without one has no search tool there and works from the file paths the primary gives it.
 
 Install one pack into a project with APM:
 
 ```bash
-apm install hybridcloudworks/Proj-AgentPacks/python-distinguished-engineer-pack#python-distinguished-engineer-v2.5.0
+apm install hybridcloudworks/Proj-AgentPacks/python-distinguished-engineer-pack#python-distinguished-engineer-v2.6.0
 ```
 
 Code Workflow installs packs into the user profile so they work in every repository; see that project's docs.
 
 ## Packs
 
-Status is the shared validator's result with an APM install check for every target, run on 2026-12-08. Every pack meets the standard.
+Status is the shared validator's result with an APM install check for every target, run on 2026-12-08 (2026-12-09 for the Docker, FinOps, Google Cloud Architect and Python packs); each pack's `VALIDATION_REPORT.md` has its date. Every pack meets the standard.
 
 | Pack | Version | Agents | Skills | Status | Notes |
 |---|---|---|---|---|---|
@@ -31,16 +31,16 @@ Status is the shared validator's result with an APM install check for every targ
 | cloud-documentation-archivist-pack | 1.2.0 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
 | cloud-prepress-reviewer-pack | 2.0.0 | 1 | 15 | PASS | Leaked copy of the AWS agent removed. Examples, templates and prompts gap-filled. |
 | cloudflare-subject-matter-expert-pack | 1.1.0 | 3 | 11 | PASS | Generated from the CloudFlare skill collection. |
-| docker-senior-engineer-pack | 1.1.0 | 3 | 6 | PASS | Generated from the Docker skill collection. |
-| finops-professional-practitioner-pack | 1.1.0 | 3 | 8 | PASS | Generated from the FinOps skill collection. |
+| docker-senior-engineer-pack | 1.2.0 | 3 | 6 | PASS | Generated from the Docker skill collection. |
+| finops-professional-practitioner-pack | 1.2.0 | 3 | 8 | PASS | Generated from the FinOps skill collection. |
 | github-expert-engineer-pack | 1.2.0 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
-| google-cloud-architect-pack | 1.4.0 | 3 | 20 | PASS | Generated from the Google Cloud skill collection. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| google-cloud-architect-pack | 1.8.0 | 3 | 20 | PASS | Generated from the Google Cloud skill collection. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
 | google-cloud-expert-designer-pack | 1.0.0 | 1 | 10 | PASS | Google Cloud counterpart of the AWS and Azure designer packs; separate from google-cloud-architect-pack. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
 | hypervelocity-engineer-pack | 1.2.0 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
 | infrastructure-pr-reviewer-pack | 2.0.0 | 1 | 8 | PASS | Examples, templates and prompts gap-filled. |
 | microsoft-certified-trainer-pack | 1.1.0 | 5 | 18 | PASS | |
 | notion-subject-matter-expert-pack | 1.1.0 | 2 | 7 | PASS | Generated from the Notion skill collection. |
-| python-distinguished-engineer-pack | 2.5.0 | 5 | 19 | PASS | Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the TypeScript pack. |
+| python-distinguished-engineer-pack | 2.6.0 | 5 | 19 | PASS | Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the TypeScript pack. |
 | terraform-expert-engineer-pack | 1.2.0 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
 | typescript-distinguished-engineer-pack | 1.6.0 | 4 | 20 | PASS | Primary set explicitly; review verdicts defined. Examples, templates and prompts gap-filled. Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the Python pack. |
 
@@ -62,7 +62,7 @@ This repository is public, so GitHub-hosted runners are free. Model usage is not
 
 Generated packs always arrive as pull requests on a `pack/<name>` branch; merging one is the approval. Locally, `python tooling/generate_pack.py publish staging/<name>` does the same.
 
-To release a pack: `git tag -a python-distinguished-engineer-v2.5.0 -m "python-distinguished-engineer-pack 2.5.0" && git push origin python-distinguished-engineer-v2.5.0`. Tag a commit on `main`: a tag runs the release and publish workflows as they are in the tagged commit. Push each release tag with its own `git push`: GitHub starts no workflow for tags when more than three are pushed at once, so a batch push creates no releases.
+To release a pack: `git tag -a python-distinguished-engineer-v2.6.0 -m "python-distinguished-engineer-pack 2.6.0" && git push origin python-distinguished-engineer-v2.6.0`. Tag a commit on `main`: a tag runs the release and publish workflows as they are in the tagged commit. Push each release tag with its own `git push`: GitHub starts no workflow for tags when more than three are pushed at once, so a batch push creates no releases.
 
 ## Working on packs
 

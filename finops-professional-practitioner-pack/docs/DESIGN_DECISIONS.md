@@ -32,7 +32,7 @@ Version 1.0.0, built to agent-pack-prompt v2.3 on 2026-10-18. The brief allowed 
 
 13. **One primary.** `finops-professional-practitioner` is the only user-invocable agent and can run every workflow alone.
 14. **Two specialists, each justified by section 3 of the prompt.**
-    - `finops-data-analyst`: separate context. Billing exports are large and exploratory querying floods a context window; the analyst returns aggregates, queries and checks. It also has narrower permissions (read and shell, no edit, no delegation).
+    - `finops-data-analyst`: separate context. Billing exports are large and exploratory querying floods a context window; the analyst returns aggregates, queries and checks. It also has narrower permissions (read, shell and handoff-only edit, no delegation).
     - `finops-evidence-reviewer`: independent review. Savings claims, forecasts and commitment recommendations are high-stakes with Finance and leadership, and the person who produced a number is the worst placed to audit it. Read-only.
     A commitments analyst, an allocation architect or a Kubernetes specialist were considered and rejected: they would reproduce an organization chart without separate context, permissions or independence.
 15. **No tools field.** Agents declare no `tools`; intents are in `compatibility/tool-permissions.yml`.
@@ -73,8 +73,12 @@ Version 1.0.0, built to agent-pack-prompt v2.3 on 2026-10-18. The brief allowed 
 
 ## Tool limits (1.1.0, 2026-12-08)
 
-An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The evidence reviewer (`[read]`) and the data analyst (`[read, shell]`) are limited. The analyst's shell can still write files and change external systems.
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The evidence reviewer (`[read]`) is limited. The data analyst (`[read, shell]`) was limited too in 1.1.0; it no longer is (see 1.2.0 below).
 
 Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121).
 
 The evidence reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.
+
+## Data analyst may write its handoff (1.2.0, 2026-12-09)
+
+A specialist that cannot write a file cannot produce the durable handoff file that Code Workflow's controller requires, so a workflow that delegated to it stayed blocked (observed on 2026-12-09 with a read-only reviewer). The rule is now: an agent is read-only only when it is a clear reviewer. The ten reviewers keep their read-only intent and `disallowedTools` line. `finops-data-analyst` now declares `[handoff, read, shell]`. The `handoff` intent lifts only Write, Edit and NotebookEdit, so it keeps a `disallowedTools` line that still denies web, delegation, MCP and the other tools it does not declare. It may write only its own handoff and evidence files at the path the assignment gives it; it still never edits repository source or configuration, or changes cloud state, and that limit is behavioural, as its shell already was. `finops-evidence-reviewer` stays `[read]`.

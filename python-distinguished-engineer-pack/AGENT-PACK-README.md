@@ -1,4 +1,4 @@
-# python-distinguished-engineer 2.5.0: artifact catalog
+# python-distinguished-engineer 2.6.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
@@ -6,7 +6,7 @@ Every file in this pack, with its purpose and location. Contents are in the file
 |---|---|---|
 | agent-evaluation-engineer.agent.md | Canonical agent: Evaluation specialist for agentic systems written in Python or TypeScript; designs and runs scoped outcome and process evaluations, safety cases, rubrics, cost checks and human-review gates. | .apm/agents/agent-evaluation-engineer.agent.md |
 | python-distinguished-engineer.agent.md | Canonical agent: Hands-on Distinguished Engineer for enterprise Python design, implementation, repository discovery and evidence-based delivery. | .apm/agents/python-distinguished-engineer.agent.md |
-| python-performance-engineer.agent.md | Canonical agent: Measure Python and agent performance/cost bottlenecks with representative before-and-after evidence, without editing source files. | .apm/agents/python-performance-engineer.agent.md |
+| python-performance-engineer.agent.md | Canonical agent: Measure Python and agent performance/cost bottlenecks with representative before-and-after evidence; writes only its own handoff and measurement output and leaves source files unchanged. | .apm/agents/python-performance-engineer.agent.md |
 | python-security-reviewer.agent.md | Canonical agent: Inspect Python and agent trust boundaries, identity, secrets, dependency integrity and privacy; return located security findings without editing files. | .apm/agents/python-security-reviewer.agent.md |
 | python-test-engineer.agent.md | Canonical agent: Implement focused Python unit, contract, integration, browser and regression tests using repository conventions. | .apm/agents/python-test-engineer.agent.md |
 | agentic-security.instructions.md | Canonical instruction: Security boundaries for agents, MCP tools and AI workflows in Python and TypeScript: untrusted content, authorization outside the model, approvals, tenant isolation, limits, redaction and each language's dangerous APIs. | .apm/instructions/agentic-security.instructions.md |

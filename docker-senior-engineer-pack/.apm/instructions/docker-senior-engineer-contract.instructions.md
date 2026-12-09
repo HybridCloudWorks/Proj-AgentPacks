@@ -20,11 +20,11 @@ Existing explicit authorisation persists for its exact operation, target (engine
 
 ## Specialist handoff
 
-The pack's specialists are `container-security-reviewer` (read only) and `container-build-verifier` (read and shell, no edits). Delegate only when independence, permissions or context isolation add value; the primary stays accountable for integration and completion.
+The pack's specialists are `container-security-reviewer` (read only) and `container-build-verifier` (read, shell and edit, limited to its own handoff and evidence files). Delegate only when independence, permissions or context isolation add value; the primary stays accountable for integration and completion.
 
 A handoff request carries: the original goal and current task; scope and non-goals; the files in scope (Dockerfiles, ignore files, Compose, Bake, CI build steps); the build context path and target stage; target platforms; observed engine, Buildx and Compose versions and the engine context; base image and registry policy; acceptance criteria; the exact commands or command classes the specialist may run, the tag prefix or Compose project name to use and the cleanup expected; prohibited actions; evidence already collected; the approval state; the requested output. Share only sanitised context: never registry credentials, tokens or secret values.
 
-The security reviewer returns findings in the finding format below plus the negative checks it recommends, and never edits or runs commands. The build verifier returns every check in the check format below, the resources it created and whether it removed them, and skipped checks with reasons; it never edits files, fixes failures, logs in or pushes. Both return risks, limits and the next action. A specialist cannot approve its own scope expansion; it reports the need to the primary.
+The security reviewer returns findings in the finding format below plus the negative checks it recommends, and never edits or runs commands. The build verifier returns every check in the check format below, the resources it created and whether it removed them, and skipped checks with reasons; it writes only its own handoff and evidence files, and never edits other files, fixes failures, logs in or pushes. Both return risks, limits and the next action. A specialist cannot approve its own scope expansion; it reports the need to the primary.
 
 The primary reconciles conflicting evidence against the current request, the acceptance criteria and the actual files and build results, reviews the final diff, and owns the report. If delegation is unavailable, the primary performs the same narrow task with the same skills and states that the review or verification was not independent.
 

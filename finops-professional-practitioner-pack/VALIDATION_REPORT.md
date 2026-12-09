@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: finops-professional-practitioner 1.1.0
+Pack: finops-professional-practitioner 1.2.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 172  Passed: 172  Failed: 0  Skipped: 0
+Checks: 174  Passed: 174  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -69,8 +69,8 @@ Checks: 172  Passed: 172  Failed: 0  Skipped: 0
 | structural | agent finops-data-analyst: frontmatter is a YAML mapping | pass |  |
 | structural | agent finops-data-analyst: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent finops-data-analyst: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent finops-data-analyst: handoff is not undone by another intent | pass |  |
 | structural | agent finops-data-analyst: disallowedTools matches the declared intent | pass |  |
-| structural | agent finops-data-analyst: read-only description and read-only intent go together | pass |  |
 | structural | agent finops-data-analyst: a limited agent sets no field that widens it | pass |  |
 | structural | agent finops-data-analyst: description within 1024 characters | pass |  |
 | structural | agent finops-data-analyst: body within 300 lines | pass |  |
@@ -182,8 +182,10 @@ Checks: 172  Passed: 172  Failed: 0  Skipped: 0
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
 | structural | tests/capability-coverage.yml names every skill exactly once | pass | 8 requirements for 8 skills |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |

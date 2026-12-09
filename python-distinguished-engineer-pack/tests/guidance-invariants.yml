@@ -233,7 +233,7 @@
         {
           "id": "specialist-measures",
           "pattern": "measures and recommends; the primary changes code",
-          "why": "The read-only specialist does not edit."
+          "why": "The specialist does not edit source; it writes only its own handoff and measurement output."
         },
         {
           "id": "variance",
@@ -248,7 +248,7 @@
         {
           "id": "measurement-only-stops",
           "pattern": "when code changes are authorized.*measurement-only request.*return the recommendation",
-          "why": "A measurement-only request and the read-only specialist stop at a recommendation."
+          "why": "A measurement-only request and the performance specialist stop at a recommendation."
         }
       ],
       "ordered": {
@@ -389,13 +389,13 @@
         },
         {
           "id": "specialist-measures",
-          "pattern": "measures and recommends without editing files; the primary applies the change",
-          "why": "The read-only specialist does not edit."
+          "pattern": "measures and recommends without editing source files, writing only its own handoff and measurement output; the primary applies the change",
+          "why": "The specialist does not edit source; it writes only its own handoff and measurement output."
         },
         {
           "id": "measurement-only-stops",
           "pattern": "when code changes are authorized.*measurement-only request.*return the recommendation",
-          "why": "A measurement-only request and the read-only specialist stop at a recommendation."
+          "why": "A measurement-only request and the performance specialist stop at a recommendation."
         }
       ],
       "ordered": {

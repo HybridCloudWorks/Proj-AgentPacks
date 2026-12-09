@@ -21,13 +21,13 @@ Follow these steps in order, as python-performance-analysis defines them.
 2. Reproduce the bottleneck in an isolated, repeatable harness. If it does not reproduce, stop and report.
 3. Select the profiling tool by the type of problem: CPU profile, sampling of a live process, allocation tracking, micro-benchmark, wall-clock against CPU time, or database and query time.
 4. Identify the dominant cost and its share of the total.
-5. Implement one targeted improvement to that cost when code changes are authorized. For a measurement-only request, or when the read-only specialist is doing the work, change nothing: stop here and return the recommendation with its evidence, and report steps 6 and 7 as not run, unless the primary supplies an applied candidate to measure.
+5. Implement one targeted improvement to that cost when code changes are authorized. For a measurement-only request, or when the performance specialist is doing the work, change nothing: stop here and return the recommendation with its evidence, and report steps 6 and 7 as not run, unless the primary supplies an applied candidate to measure.
 6. Measure the result under the same workload, environment and method as the baseline.
 7. Check correctness and regressions.
 
 ### Skills
 
-python-performance-analysis for the method and tool selection; python-async-engineering when the event loop or concurrency limits are the cost; python-database-engineering for query time; python-data-engineering for pipelines and memory; agent-observability for agent run cost and traces; python-testing for the regression checks. The python-performance-engineer specialist measures and recommends without editing files; the primary applies the change.
+python-performance-analysis for the method and tool selection; python-async-engineering when the event loop or concurrency limits are the cost; python-database-engineering for query time; python-data-engineering for pipelines and memory; agent-observability for agent run cost and traces; python-testing for the regression checks. The python-performance-engineer specialist measures and recommends without editing source files, writing only its own handoff and measurement output; the primary applies the change.
 
 ### Boundaries
 

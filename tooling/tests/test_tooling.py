@@ -104,6 +104,35 @@ class ValidatorTests(unittest.TestCase):
         self.assertIn(old, text)
         agent.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+    def make_read_only_with_shell(self, name: str) -> None:
+        """Give an agent of the temporary pack the shape the shell-statement rule is about: a read-only claim, the
+        read and shell intents, the deny line that matches them, and a body that says its shell can change things.
+        As of 2026-12-09 no agent in the repository has that shape and says so, because only clear reviewers are
+        read-only and the three that keep a shell are listed in SHELL_LIMIT_NOT_YET_STATED. The performance engineer
+        starts as a handoff agent: [handoff, read, shell] and the deny line for that."""
+        perms = self.pack / "compatibility" / "tool-permissions.yml"
+        text = perms.read_text(encoding="utf-8")
+        old_intent = f"{name}:\n    intent: [handoff, read, shell]"
+        self.assertIn(old_intent, text)
+        perms.write_text(text.replace(old_intent, f"{name}:\n    intent: [read, shell]", 1), encoding="utf-8")
+        agent = self.pack / ".apm" / "agents" / f"{name}.agent.md"
+        body = agent.read_text(encoding="utf-8")
+        deny = ", ".join(validate_pack.denied_tools({"read", "shell"}))
+        handoff_deny = ", ".join(validate_pack.denied_tools({"handoff", "read", "shell"}))
+        replacements = (
+            ("; writes only its own handoff and measurement output and leaves source files unchanged.",
+             ", without editing source files."),
+            (f"disallowedTools: {handoff_deny}\n", f"disallowedTools: {deny}\n"),
+            ("It has file-editing tools and a shell so that it can write its handoff and measurement output; "
+             "both can modify files and systems, so these limits are rules you follow, not ones the host enforces.",
+             "It has no file-editing tools, but it has a shell, and a shell can still modify files and systems, "
+             "so the limit on commands is a rule you follow, not one the host enforces."),
+        )
+        for old, new in replacements:
+            self.assertIn(old, body)
+            body = body.replace(old, new, 1)
+        agent.write_text(body, encoding="utf-8")
+
     def test_tool_list_left_without_its_key_fails(self) -> None:
         self.edit_agent("python-security-reviewer", "\ndisallowedTools:", "\n  - Read\n  - Grep\ndisallowedTools:")
         self.assertTrue(any("every frontmatter line is a key: value pair" in c for c in failed_checks(self.pack)))
@@ -173,6 +202,25 @@ class ValidatorTests(unittest.TestCase):
         self.assertNotIn("Bash", runner)
         self.assertNotIn("mcp__*", runner)
         self.assertIn("Edit", runner)
+
+    def test_handoff_lifts_only_the_file_writing_tools(self) -> None:
+        handoff = validate_pack.denied_tools({"handoff", "read", "shell"})
+        reader = validate_pack.denied_tools({"read", "shell"})
+        self.assertEqual(handoff, [tool for tool in reader if tool not in ("Write", "Edit", "NotebookEdit")])
+        for tool in ("Agent", "SendMessage", "CronCreate", "RemoteTrigger", "WebFetch", "WebSearch", "mcp__*", "EnterWorktree"):
+            self.assertIn(tool, handoff)
+        self.assertNotIn("Bash", handoff)
+        # edit or inherit beside handoff lifts every limit, so the validator reports the clash.
+        self.assertEqual(validate_pack.denied_tools({"handoff", "edit", "read"}), [])
+
+    def test_handoff_beside_edit_fails(self) -> None:
+        perms = self.pack / "compatibility" / "tool-permissions.yml"
+        text = perms.read_text(encoding="utf-8")
+        old = "python-performance-engineer:\n    intent: [handoff, read, shell]"
+        self.assertIn(old, text)
+        perms.write_text(text.replace(old, "python-performance-engineer:\n    intent: [edit, handoff, read, shell]", 1),
+                         encoding="utf-8")
+        self.assertIn("agent python-performance-engineer: handoff is not undone by another intent", failed_checks(self.pack))
 
     def test_notion_read_denies_notion_writes_and_keeps_reads(self) -> None:
         denied = validate_pack.denied_tools({"read", "notion-read"})
@@ -309,6 +357,7 @@ class ValidatorTests(unittest.TestCase):
 
     def test_read_only_agent_with_a_shell_that_does_not_say_so_fails(self) -> None:
         check = "agent python-performance-engineer: a read-only agent with a shell says its shell can change things"
+        self.make_read_only_with_shell("python-performance-engineer")
         rows = {row[1]: row[2] for row in validate_pack.validate(self.pack, False, False)[0].rows}
         self.assertEqual(rows.get(check), "pass")
         self.edit_agent("python-performance-engineer", "a shell can still modify files and systems", "it runs commands")
@@ -322,6 +371,7 @@ class ValidatorTests(unittest.TestCase):
 
     def test_known_gap_in_the_shell_statement_is_skipped_never_passed(self) -> None:
         check = "agent python-performance-engineer: a read-only agent with a shell says its shell can change things"
+        self.make_read_only_with_shell("python-performance-engineer")
         self.edit_agent("python-performance-engineer", "a shell can still modify files and systems", "it runs commands")
         with mock.patch.object(validate_pack, "SHELL_LIMIT_NOT_YET_STATED", {"python-performance-engineer"}):
             rows = {row[1]: row[2] for row in validate_pack.validate(self.pack, False, False)[0].rows}
@@ -1526,6 +1576,36 @@ class LanguagePrimitiveTests(unittest.TestCase):
         self.assertNotIn("sync_shared", workflow)
         self.assertIn("python tooling/check_collisions.py --github --strict", workflow,
                       "the collision check is what keeps same-named copies identical; it must stay in CI")
+
+
+class AgentAuthorityTests(unittest.TestCase):
+    """Repository rule since 2026-12-09: only clear reviewers are read-only. A specialist that must write its own
+    handoff but is no reviewer declares `handoff`, which lifts only the file-writing tools."""
+
+    def agents(self) -> list[tuple[str, str, set[str]]]:
+        found = []
+        for perms in sorted(REPO.glob("*-pack/compatibility/tool-permissions.yml")):
+            for name, intent in validate_pack.declared_intents(perms.read_text(encoding="utf-8")).items():
+                found.append((perms.parts[-3], name, intent))
+        self.assertTrue(found)
+        return found
+
+    def test_only_reviewers_and_handoff_agents_are_limited(self) -> None:
+        for pack, name, intent in self.agents():
+            if validate_pack.denied_tools(intent) and "handoff" not in intent:
+                with self.subTest(pack=pack, agent=name):
+                    self.assertIn("reviewer", name, f"{name} is limited but is neither a reviewer nor a handoff agent")
+
+    def test_handoff_agents_still_deny_delegation_web_and_mcp(self) -> None:
+        handoff = [(pack, name) for pack, name, intent in self.agents() if "handoff" in intent]
+        self.assertTrue(handoff)
+        for pack, name in handoff:
+            with self.subTest(pack=pack, agent=name):
+                meta, _ = validate_pack.frontmatter(REPO / pack / ".apm" / "agents" / f"{name}.agent.md")
+                denied = {tool.strip() for tool in str(meta.get("disallowedTools", "")).split(",")}
+                for tool in ("Agent", "SendMessage", "CronCreate", "RemoteTrigger", "WebFetch", "WebSearch", "mcp__*"):
+                    self.assertIn(tool, denied)
+                self.assertFalse(denied & {"Write", "Edit"})
 
 
 class RootManifestTagTests(unittest.TestCase):

@@ -1,6 +1,6 @@
 {
   "name": "python-distinguished-engineer",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "primary": "python-distinguished-engineer",
   "agents": [
     {
@@ -94,10 +94,11 @@
     },
     {
       "name": "python-performance-engineer",
-      "description": "Measure Python and agent performance/cost bottlenecks with representative before-and-after evidence, without editing source files.",
+      "description": "Measure Python and agent performance/cost bottlenecks with representative before-and-after evidence; writes only its own handoff and measurement output and leaves source files unchanged.",
       "tools": [
         "read",
         "search",
+        "edit",
         "execute"
       ],
       "user_invocable": false,
@@ -105,18 +106,23 @@
         "Read",
         "Grep",
         "Glob",
+        "Edit",
+        "Write",
         "Bash"
       ],
       "gemini_tools": [
         "read_file",
         "grep_search",
+        "write_file",
+        "replace",
         "run_shell_command"
       ],
       "kiro_tools": [
         "read",
+        "write",
         "shell"
       ],
-      "note": "tools lists the declared intent as Copilot aliases; claude_tools, gemini_tools and kiro_tools are the vendor translations an installer applies. The canonical agent file declares no tools."
+      "note": "tools lists the declared intent as Copilot aliases; claude_tools, gemini_tools and kiro_tools are the vendor translations an installer applies. The canonical agent file declares no tools. Intent handoff: Write and Edit are only for its own handoff and evidence files, and web, delegation and MCP stay denied by disallowedTools. Edit tools and a shell can still write other files; leaving source files unchanged is part of that rule, so that limit is a rule the agent follows unless the host sandboxes this profile. The agent body states this openly."
     },
     {
       "name": "agent-evaluation-engineer",

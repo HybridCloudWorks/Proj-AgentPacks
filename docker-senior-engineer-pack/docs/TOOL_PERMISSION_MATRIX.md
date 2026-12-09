@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | docker-senior-engineer | Authorised repository and engine metadata | Workspace files | Level 0 and Level 1 Docker commands; Level 2 only with exact authority | Official documentation and public image metadata, no source or secrets in queries | The two specialists | Only an explicitly authorised exact action |
 | container-security-reviewer | Assigned files and supplied evidence | None | None | None | None | None |
-| container-build-verifier | Assigned files | None (behavioural; a shell can write) | Assigned Level 1 commands only | None | None | None |
+| container-build-verifier | Assigned files | Its own handoff and evidence files only (behavioural) | Assigned Level 1 commands only | None | None | None |
 
 ## Tool contracts
 

@@ -11,7 +11,7 @@ Pack 1.0.0, generated 2026-10-18 to agent-pack-prompt v2.3 without the ability t
 ## Agents
 
 4. One user-facing primary, `docker-senior-engineer`, can do every workflow alone.
-5. Two specialists, justified under section 3 of the prompt: `container-security-reviewer` adds independence with narrower permissions (read only); `container-build-verifier` adds execution evidence produced by someone other than the author and keeps long build and scan output out of the primary's context (read and shell). No specialist was created for Compose, CI or diagnosis, because those need the same permissions and context as the primary.
+5. Two specialists, justified under section 3 of the prompt: `container-security-reviewer` adds independence with narrower permissions (read only); `container-build-verifier` adds execution evidence produced by someone other than the author and keeps long build and scan output out of the primary's context (read, shell and handoff-only edit; see 1.2.0 below). No specialist was created for Compose, CI or diagnosis, because those need the same permissions and context as the primary.
 6. The verifier has a shell but must not edit. A shell can write files, so the agent body, tool-permission file and capability map all say the no-edit rule is behavioural unless the host sandboxes the profile, rather than presenting it as enforced.
 7. Agents declare no `tools` field. Intents live in `compatibility/tool-permissions.yml`; vendor translations in `compatibility/capability-map.yml`.
 8. The primary has a `web` intent so it can confirm current documentation, base image tags and platform manifests. Gemini CLI's verified built-in tools include no web tool, so that intent has no Gemini translation; recorded rather than invented.
@@ -45,8 +45,12 @@ Pack 1.0.0, generated 2026-10-18 to agent-pack-prompt v2.3 without the ability t
 
 ## Tool limits (1.1.0, 2026-12-08)
 
-An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read]`) and the build verifier (`[read, shell]`) are limited. The verifier's shell can still write files and change external systems.
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read]`) is limited. The build verifier (`[read, shell]`) was limited too in 1.1.0; it no longer is (see 1.2.0 below).
 
 Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121).
 
 The security reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.
+
+## Build verifier may write its handoff (1.2.0, 2026-12-09)
+
+A specialist that cannot write a file cannot produce the durable handoff file that Code Workflow's controller requires, so a workflow that delegated to it stayed blocked (observed on 2026-12-09 with a read-only reviewer). The rule is now: an agent is read-only only when it is a clear reviewer. The ten reviewers keep their read-only intent and `disallowedTools` line. `container-build-verifier` now declares `[handoff, read, shell]`. The `handoff` intent lifts only Write, Edit and NotebookEdit, so it keeps a `disallowedTools` line that still denies web, delegation, MCP and the other tools it does not declare. It may write only its own handoff and evidence files at the path the assignment gives it; it still never edits repository source, configuration or engine state, and that limit is behavioural, as its shell already was. `container-security-reviewer` stays `[read]`.

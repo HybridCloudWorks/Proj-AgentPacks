@@ -72,8 +72,9 @@ NOT_ESTABLISHED = [
 # Claude and Copilot files and leaves it out of the Codex and Kiro files.
 # Tool names and the `mcp__*` pattern: https://code.claude.com/docs/en/tools-reference and .../sub-agents.
 # DesignSync and ReadMcpResourceDirTool are not on that page; Claude Code 2.1.339 reports them.
-DENY_ALWAYS = ["Write", "Edit", "NotebookEdit", "EnterWorktree", "ExitWorktree", "Artifact", "DesignSync", "PushNotification",
-               "ShareOnboardingGuide"]
+# The file-writing tools, lifted by both `edit` and `handoff`.
+FILE_WRITES = ["Write", "Edit", "NotebookEdit"]
+DENY_ALWAYS = FILE_WRITES + ["EnterWorktree", "ExitWorktree", "Artifact", "DesignSync", "PushNotification", "ShareOnboardingGuide"]
 # Denied unless the declared intent includes the key.
 DENY_UNLESS = {
     "shell": ["Bash", "PowerShell", "Monitor", "REPL", "TaskStop"],
@@ -99,7 +100,12 @@ NOTION_WRITE_TOOLS = [
     "update-comment", "update-data-source", "update-enabled-skills", "update-folder", "update-page",
     "update-page-favorites", "update-sidebar-tabs", "update-skill-settings", "update-view", "upload-skill",
 ]
-INTENTS = {"read", "edit", "shell", "web", "delegate", "todo", "mcp", "notion-read", "inherit"}
+INTENTS = {"read", "edit", "handoff", "shell", "web", "delegate", "todo", "mcp", "notion-read", "inherit"}
+# `handoff` is for a specialist that is not a reviewer but must still write its own handoff and evidence files.
+# It lifts only FILE_WRITES; every other limit stays, so web, delegation and MCP are denied unless declared.
+# Which files it writes is a rule the agent follows: no tool limit scopes Write or Edit to a path.
+# `edit` and `inherit` lift every limit, so either one beside `handoff` would undo it.
+HANDOFF_UNDONE_BY = {"edit", "inherit"}
 # The most an agent that calls itself read-only may declare: delegate and mcp reach tools that write.
 # `notion-read` is the one exception, and it only closes Notion's writes.
 # `shell` stays here although a shell can write files and change systems: no tool limit makes a shell read-only,
@@ -157,15 +163,17 @@ WIDENING_FIELDS = ("memory", "mcpServers", "hooks", "permissionMode")
 
 
 def denied_tools(intent: set[str]) -> list[str]:
-    """The tools an agent with this declared intent is denied; none when it may edit or inherits."""
+    """The tools an agent with this declared intent is denied; none when it may edit or inherits.
+    A `handoff` agent keeps the file-writing tools and is denied the rest, as a read-only agent would be."""
     if not intent or intent & {"edit", "inherit"}:
         return []
+    always = [tool for tool in DENY_ALWAYS if tool not in FILE_WRITES] if "handoff" in intent else DENY_ALWAYS
     kept = set(intent)
     writes: list[str] = []
     if "notion-read" in intent:
         kept.add("mcp")
         writes = [f"mcp__{server}__notion-{tool}" for server in NOTION_SERVERS for tool in NOTION_WRITE_TOOLS]
-    return DENY_ALWAYS + [tool for need, tools in DENY_UNLESS.items() if need not in kept for tool in tools] + writes
+    return always + [tool for need, tools in DENY_UNLESS.items() if need not in kept for tool in tools] + writes
 
 
 def declared_intents(text: str) -> dict[str, set[str]]:
@@ -314,6 +322,10 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
         mixed = "inherit" in intent and len(intent) > 1
         rep.add("structural", f"agent {stem}: intent uses known words, with inherit only on its own", not unknown_intent and not mixed,
                 f"unknown: {unknown_intent}" if unknown_intent else ("inherit mixed with others" if mixed else ""))
+        if "handoff" in intent:
+            clash = sorted(intent & HANDOFF_UNDONE_BY)
+            rep.add("structural", f"agent {stem}: handoff is not undone by another intent", not clash,
+                    f"remove {clash}" if clash else "")
         if "notion-read" in intent:
             # delegate would let it hand a Notion write to an agent that has no limit.
             clash = sorted(intent & {"edit", "mcp", "delegate", "inherit"})

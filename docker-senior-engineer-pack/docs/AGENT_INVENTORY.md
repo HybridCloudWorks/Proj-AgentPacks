@@ -4,12 +4,12 @@
 |---|---|---|---|
 | docker-senior-engineer | Owns every workflow: containerising, optimising and hardening images, Compose environments, multi-platform builds and supply chain, runtime diagnosis and change review. Integrates specialist results and owns the completion report. | User-facing primary (`user-invocable: true`) | read, edit, shell, web, delegate |
 | container-security-reviewer | Independent, read-only security review of Dockerfiles, Compose files, engine settings and image supply chain; returns located findings and negative checks. | Optional specialist (`user-invocable: false`) | read |
-| container-build-verifier | Runs the builds, static checks, scans and disposable smoke tests the handoff assigns, and returns commands, environments, exit codes and evidence; cleans up only what it created. | Optional specialist (`user-invocable: false`) | read, shell |
+| container-build-verifier | Runs the builds, static checks, scans and disposable smoke tests the handoff assigns, and returns commands, environments, exit codes and evidence; cleans up only what it created. | Optional specialist (`user-invocable: false`) | handoff, read, shell |
 
 ## Why these specialists exist
 
 - The security reviewer gives an independent opinion with genuinely narrower permissions: no edit, no shell, no network. An author reviewing their own image is the failure it prevents.
-- The build verifier gives execution evidence produced by someone other than the author, and keeps long build, scan and log output out of the primary's context. It has a shell but no edit permission; a shell can write files, so that restriction is behavioural unless the host sandboxes the profile, and the agent body says so.
+- The build verifier gives execution evidence produced by someone other than the author, and keeps long build, scan and log output out of the primary's context. It has a shell and edit permission so that it can write its own handoff and evidence files; it must not edit repository source, configuration or cloud state, and that restriction is behavioural unless the host sandboxes the profile, which the agent body says.
 
 No specialist exists for Compose, CI or diagnosis: those need the same permissions and context as the primary, so a separate profile would add handoff cost without independence.
 

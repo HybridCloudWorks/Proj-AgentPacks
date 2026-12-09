@@ -1,5 +1,5 @@
 name: docker-senior-engineer
-version: 1.1.0
+version: 1.2.0
 description: Senior Docker engineering for images, Dockerfiles, Compose, image builds and supply chain, runtime diagnosis and container change review, with evidence-based completion.
 author: saulpatinojr
 license: MIT

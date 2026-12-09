@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: google-cloud-architect 1.7.1
+Pack: google-cloud-architect 1.8.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 216  Passed: 216  Failed: 0  Skipped: 0
+Checks: 218  Passed: 218  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -69,8 +69,8 @@ Checks: 216  Passed: 216  Failed: 0  Skipped: 0
 | structural | agent gcp-estate-inspector: frontmatter is a YAML mapping | pass |  |
 | structural | agent gcp-estate-inspector: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent gcp-estate-inspector: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent gcp-estate-inspector: handoff is not undone by another intent | pass |  |
 | structural | agent gcp-estate-inspector: disallowedTools matches the declared intent | pass |  |
-| structural | agent gcp-estate-inspector: read-only description and read-only intent go together | pass |  |
 | structural | agent gcp-estate-inspector: a limited agent sets no field that widens it | pass |  |
 | structural | agent gcp-estate-inspector: description within 1024 characters | pass |  |
 | structural | agent gcp-estate-inspector: body within 300 lines | pass |  |
@@ -226,8 +226,10 @@ Checks: 216  Passed: 216  Failed: 0  Skipped: 0
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
 | structural | tests/capability-coverage.yml names every skill exactly once | pass | 22 requirements for 22 skills |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |

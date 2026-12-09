@@ -1,6 +1,6 @@
 {
   "name": "finops-professional-practitioner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "primary": "finops-professional-practitioner",
   "agents": [
     {
@@ -15,13 +15,13 @@
     },
     {
       "name": "finops-data-analyst",
-      "description": "Run scoped, read-only queries and data-health checks over assigned billing data (FOCUS or provider-native) and return aggregated results with the exact queries, filters, row counts and caveats.",
-      "tools": ["read", "search", "execute"],
+      "description": "Run scoped queries and data-health checks over assigned billing data (FOCUS or provider-native) and return aggregated results with the exact queries, filters, row counts and caveats; writes only its own handoff and evidence files.",
+      "tools": ["read", "search", "edit", "execute"],
       "user_invocable": false,
-      "claude_tools": ["Read", "Grep", "Glob", "Bash"],
-      "gemini_tools": ["read_file", "grep_search", "glob", "run_shell_command"],
-      "kiro_tools": ["read", "shell"],
-      "note": "Shell access can write files; the no-edit rule is behavioural. Pair with read-only cloud credentials."
+      "claude_tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+      "gemini_tools": ["read_file", "grep_search", "glob", "write_file", "replace", "run_shell_command"],
+      "kiro_tools": ["read", "write", "shell"],
+      "note": "Intent handoff: Write and Edit are only for its own handoff and evidence files, and web, delegation and MCP stay denied by disallowedTools. Edit tools and a shell can still write other files and call cloud command-line tools; pair it with read-only cloud credentials, so that limit is a rule the agent follows unless the host sandboxes this profile. The agent body states this openly."
     },
     {
       "name": "finops-evidence-reviewer",
