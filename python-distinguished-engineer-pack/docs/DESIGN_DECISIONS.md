@@ -55,8 +55,12 @@ Several packs shipped prompts under the same name with different content, so ins
 
 ## Tool limits (2.4.0, 2026-12-08)
 
-An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read]`) and the performance engineer (`[read, shell]`) are limited. The performance engineer's shell can still write files and change external systems.
+An agent whose intent in `compatibility/tool-permissions.yml` has no `edit` now carries a matching `disallowedTools` line, and the shared validator fails when the two differ. Before this, the read-only rule was text only: APM-installed agents had every tool. A `tools` allow list stays ruled out because APM fails the install on Kiro. The security reviewer (`[read]`) is limited. The performance engineer (`[read, shell]`) was limited too in 2.4.0; it no longer is (see 2.6.0 below).
 
 Claude Code enforces the limit while the work runs as that agent (a subagent, or `claude --agent`); a skill or slash command used from another session keeps that session's tools. Codex and Kiro agent files carry none, APM writes no Gemini agents, and Copilot CLI ignores the line with a warning (tried on 1.0.121).
 
 The security reviewer has no shell, so on macOS and Linux, where Claude Code searches through the shell, it also has no search tool (documented, not run). Its instructions tell it to ask the primary for file paths. From the pack's side only a `tools` list would restore search, which is ruled out above.
+
+## Performance engineer may write its handoff (2.6.0, 2026-12-09)
+
+A specialist that cannot write a file cannot produce the durable handoff file that Code Workflow's controller requires, so a workflow that delegated to it stayed blocked (observed on 2026-12-09 with a read-only reviewer). The rule is now: an agent is read-only only when it is a clear reviewer. The ten reviewers keep their read-only intent and `disallowedTools` line. `python-performance-engineer` now declares `[edit, read, shell]` and no longer carries a `disallowedTools` line. It may write only its own handoff and measurement output; it still proposes patches rather than editing source, and that limit is behavioural, as its shell already was. `python-security-reviewer` stays `[read]`.

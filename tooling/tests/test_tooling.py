@@ -104,6 +104,27 @@ class ValidatorTests(unittest.TestCase):
         self.assertIn(old, text)
         agent.write_text(text.replace(old, new, 1), encoding="utf-8")
 
+    def make_read_only_with_shell(self, name: str) -> None:
+        """Give an agent of the temporary pack the shape the shell-statement rule is about: a read-only claim, the
+        read and shell intents, the deny line that matches them, and a body that says its shell can change things.
+        As of 2026-12-09 no agent in the repository has that shape and says so, because only clear reviewers are
+        read-only and the three that keep a shell are listed in SHELL_LIMIT_NOT_YET_STATED."""
+        perms = self.pack / "compatibility" / "tool-permissions.yml"
+        text = perms.read_text(encoding="utf-8")
+        old_intent = f"{name}:\n    intent: [edit, read, shell]"
+        self.assertIn(old_intent, text)
+        perms.write_text(text.replace(old_intent, f"{name}:\n    intent: [read, shell]", 1), encoding="utf-8")
+        agent = self.pack / ".apm" / "agents" / f"{name}.agent.md"
+        body = agent.read_text(encoding="utf-8")
+        deny = ", ".join(validate_pack.denied_tools({"read", "shell"}))
+        for old, new in (("; writes only its own handoff and measurement output and leaves source files unchanged.", ", without editing source files."),
+                         ("user-invocable: false\n", f"user-invocable: false\ndisallowedTools: {deny}\n"),
+                         ("It has file-editing tools and a shell so that it can write its handoff and measurement output; both can modify files and systems, so these limits are rules you follow, not ones the host enforces.",
+                          "It has no file-editing tools, but it has a shell, and a shell can still modify files and systems, so the limit on commands is a rule you follow, not one the host enforces.")):
+            self.assertIn(old, body)
+            body = body.replace(old, new, 1)
+        agent.write_text(body, encoding="utf-8")
+
     def test_tool_list_left_without_its_key_fails(self) -> None:
         self.edit_agent("python-security-reviewer", "\ndisallowedTools:", "\n  - Read\n  - Grep\ndisallowedTools:")
         self.assertTrue(any("every frontmatter line is a key: value pair" in c for c in failed_checks(self.pack)))
@@ -309,6 +330,7 @@ class ValidatorTests(unittest.TestCase):
 
     def test_read_only_agent_with_a_shell_that_does_not_say_so_fails(self) -> None:
         check = "agent python-performance-engineer: a read-only agent with a shell says its shell can change things"
+        self.make_read_only_with_shell("python-performance-engineer")
         rows = {row[1]: row[2] for row in validate_pack.validate(self.pack, False, False)[0].rows}
         self.assertEqual(rows.get(check), "pass")
         self.edit_agent("python-performance-engineer", "a shell can still modify files and systems", "it runs commands")
@@ -322,6 +344,7 @@ class ValidatorTests(unittest.TestCase):
 
     def test_known_gap_in_the_shell_statement_is_skipped_never_passed(self) -> None:
         check = "agent python-performance-engineer: a read-only agent with a shell says its shell can change things"
+        self.make_read_only_with_shell("python-performance-engineer")
         self.edit_agent("python-performance-engineer", "a shell can still modify files and systems", "it runs commands")
         with mock.patch.object(validate_pack, "SHELL_LIMIT_NOT_YET_STATED", {"python-performance-engineer"}):
             rows = {row[1]: row[2] for row in validate_pack.validate(self.pack, False, False)[0].rows}

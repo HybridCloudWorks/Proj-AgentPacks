@@ -5,11 +5,12 @@
 # intents into each client's tool names (see capability-map.yml).
 # The estate inspector's shell is for read-only cloud CLI commands. A shell can still change things,
 # so its real limit is the read-only cloud identity it runs as and the host's approval settings.
+# Its edit intent is only for its own handoff and evidence files.
 version: 1
 agents:
   google-cloud-architect:
     intent: [delegate, edit, read, shell, web]
   gcp-estate-inspector:
-    intent: [read, shell]
+    intent: [edit, read, shell]
   gcp-security-reviewer:
     intent: [read]

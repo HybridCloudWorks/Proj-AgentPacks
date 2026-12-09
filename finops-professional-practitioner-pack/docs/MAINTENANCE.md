@@ -1,6 +1,6 @@
 # Maintenance, versioning and governance
 
-Pack version 1.1.0 follows agent-pack-prompt v2.3. The `.apm/` folder is the only source for installed content; vendor files are generated at install time and never edited by hand.
+Pack version 1.2.0 follows agent-pack-prompt v2.3. The `.apm/` folder is the only source for installed content; vendor files are generated at install time and never edited by hand.
 
 ## Changing the pack
 

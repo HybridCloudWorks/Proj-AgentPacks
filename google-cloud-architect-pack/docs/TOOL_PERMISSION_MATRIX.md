@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | google-cloud-architect | Workspace and supplied material | Design documents, decision records and IaC in the approved workspace | Local validators, `terraform plan`, read-only cloud CLI commands on a named scope | Official documentation | gcp-security-reviewer, gcp-estate-inspector | Only an explicitly approved, exact Level 2 action |
 | gcp-security-reviewer | Assigned documents, IaC, plan output and sanitized inventory | None | None | None | None | None |
-| gcp-estate-inspector | Assigned scope's CLI output | None | Read-only cloud CLI commands only | None | None | None |
+| gcp-estate-inspector | Assigned scope's CLI output | Its own handoff and evidence files only | Read-only cloud CLI commands only | None | None | None |
 
 ## Tool contracts
 

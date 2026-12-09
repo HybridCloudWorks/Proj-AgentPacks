@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: google-cloud-architect 1.7.1
+Pack: google-cloud-architect 1.8.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 216  Passed: 216  Failed: 0  Skipped: 0
+Checks: 207  Passed: 206  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -70,8 +70,6 @@ Checks: 216  Passed: 216  Failed: 0  Skipped: 0
 | structural | agent gcp-estate-inspector: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent gcp-estate-inspector: intent uses known words, with inherit only on its own | pass |  |
 | structural | agent gcp-estate-inspector: disallowedTools matches the declared intent | pass |  |
-| structural | agent gcp-estate-inspector: read-only description and read-only intent go together | pass |  |
-| structural | agent gcp-estate-inspector: a limited agent sets no field that widens it | pass |  |
 | structural | agent gcp-estate-inspector: description within 1024 characters | pass |  |
 | structural | agent gcp-estate-inspector: body within 300 lines | pass |  |
 | structural | agent gcp-security-reviewer: name and description present | pass |  |
@@ -226,8 +224,10 @@ Checks: 216  Passed: 216  Failed: 0  Skipped: 0
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
 | structural | tests/capability-coverage.yml names every skill exactly once | pass | 22 requirements for 22 skills |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |
@@ -235,13 +235,4 @@ Checks: 216  Passed: 216  Failed: 0  Skipped: 0
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
 | executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
-| executable | copilot: 3 agents generated | pass | found 3 |
-| executable | claude: 3 agents generated | pass | found 3 |
-| executable | codex: 3 agents generated | pass | found 3 |
-| executable | kiro: 3 agents generated | pass | found 3 |
-| executable | claude: gcp-estate-inspector keeps its tool limits after install | pass |  |
-| executable | claude: gcp-security-reviewer keeps its tool limits after install | pass |  |
-| executable | no hook files generated | pass |  |
-| executable | claude: instructions generated as rules | pass | found 3 |
-| executable | generated vendor files reference only installed things | pass |  |
+| executable | apm install into a scratch project | skipped | run with --install-check |

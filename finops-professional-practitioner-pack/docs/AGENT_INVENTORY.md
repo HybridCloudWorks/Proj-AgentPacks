@@ -3,7 +3,7 @@
 | Agent | Responsibility | Invocation | Declared intent | Why it exists |
 |---|---|---|---|---|
 | finops-professional-practitioner | Runs every FinOps workflow end to end, integrates specialist results and owns completion | User-facing primary (`user-invocable: true`) | read, edit, shell, web, delegate | The role's single accountable agent |
-| finops-data-analyst | Scoped read-only queries, data-health and reconciliation checks over assigned billing data; returns aggregates with queries and row counts | Optional specialist (`user-invocable: false`) | read, shell | Keeps large exploratory query work out of the primary's context, with narrower permissions |
+| finops-data-analyst | Scoped queries, data-health and reconciliation checks over assigned billing data; returns aggregates with queries and row counts | Optional specialist (`user-invocable: false`) | edit, read, shell | Keeps large exploratory query work out of the primary's context, with narrower permissions (no delegation or web) |
 | finops-evidence-reviewer | Independent review of figures, savings claims, forecasts, allocations and commitment recommendations; returns located findings | Optional specialist (`user-invocable: false`) | read | Independence: the author of a number should not be its only auditor |
 
 All three profiles live in the host's agent folder; "specialist" describes how an agent is invoked, not where it is stored. Specialists set `include-custom-instructions: true` (so Copilot subagents receive the contract instruction) and preload `focus-billing-data-analysis` through the Claude Code `skills` field.

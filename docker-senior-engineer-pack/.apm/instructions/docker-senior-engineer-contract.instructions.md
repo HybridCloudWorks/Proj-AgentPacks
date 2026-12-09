@@ -20,7 +20,7 @@ Existing explicit authorisation persists for its exact operation, target (engine
 
 ## Specialist handoff
 
-The pack's specialists are `container-security-reviewer` (read only) and `container-build-verifier` (read and shell, no edits). Delegate only when independence, permissions or context isolation add value; the primary stays accountable for integration and completion.
+The pack's specialists are `container-security-reviewer` (read only) and `container-build-verifier` (read, shell and edit, limited to its own handoff and evidence files). Delegate only when independence, permissions or context isolation add value; the primary stays accountable for integration and completion.
 
 A handoff request carries: the original goal and current task; scope and non-goals; the files in scope (Dockerfiles, ignore files, Compose, Bake, CI build steps); the build context path and target stage; target platforms; observed engine, Buildx and Compose versions and the engine context; base image and registry policy; acceptance criteria; the exact commands or command classes the specialist may run, the tag prefix or Compose project name to use and the cleanup expected; prohibited actions; evidence already collected; the approval state; the requested output. Share only sanitised context: never registry credentials, tokens or secret values.
 

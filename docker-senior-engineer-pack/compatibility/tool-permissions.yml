@@ -3,12 +3,12 @@
 # canonical agents omit `tools`. An agent whose intent has no `edit` (and is not `inherit`)
 # carries a matching `disallowedTools` line, which Claude Code enforces. Installers that generate
 # vendor files themselves map these intents: read, edit, shell, web, delegate.
-# container-build-verifier has shell without edit; a shell can still write files, so its
-# no-edit rule is behavioural unless the host sandboxes it.
+# container-build-verifier has edit and shell so that it can write its own handoff and evidence files; its rule
+# not to edit repository source, configuration or cloud state is behavioural unless the host sandboxes it.
 version: 1
 agents:
   container-build-verifier:
-    intent: [read, shell]
+    intent: [edit, read, shell]
   container-security-reviewer:
     intent: [read]
   docker-senior-engineer:

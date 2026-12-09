@@ -12,7 +12,7 @@ Results or located findings with evidence (query text, filters, period, row coun
 
 | Specialist | Must not | Returns in addition |
 |---|---|---|
-| finops-data-analyst | Edit files, change cloud state, add sources, run unbounded scans | Queries exactly as executed |
+| finops-data-analyst | Edit files other than its own handoff and evidence files, change cloud state, add sources, run unbounded scans | Queries exactly as executed |
 | finops-evidence-reviewer | Edit, run commands or queries, use data it was not given | Findings with severity, location, evidence, impact, correction and blocking flag; recomputed arithmetic; named checks for gaps |
 
 ## Reconciliation

@@ -27,7 +27,7 @@ Follow these steps in order, as python-performance-analysis defines them.
 
 ### Skills
 
-python-performance-analysis for the method and tool selection; python-async-engineering when the event loop or concurrency limits are the cost; python-database-engineering for query time; python-data-engineering for pipelines and memory; agent-observability for agent run cost and traces; python-testing for the regression checks. The python-performance-engineer specialist measures and recommends without editing files; the primary applies the change.
+python-performance-analysis for the method and tool selection; python-async-engineering when the event loop or concurrency limits are the cost; python-database-engineering for query time; python-data-engineering for pipelines and memory; agent-observability for agent run cost and traces; python-testing for the regression checks. The python-performance-engineer specialist measures and recommends without editing source files, writing only its own handoff and measurement output; the primary applies the change.
 
 ### Boundaries
 

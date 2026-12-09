@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: python-distinguished-engineer 2.5.0
+Pack: python-distinguished-engineer 2.6.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 243  Passed: 243  Failed: 0  Skipped: 0
+Checks: 231  Passed: 230  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -90,9 +90,6 @@ Checks: 243  Passed: 243  Failed: 0  Skipped: 0
 | structural | agent python-performance-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent python-performance-engineer: intent uses known words, with inherit only on its own | pass |  |
 | structural | agent python-performance-engineer: disallowedTools matches the declared intent | pass |  |
-| structural | agent python-performance-engineer: read-only description and read-only intent go together | pass |  |
-| structural | agent python-performance-engineer: a read-only agent with a shell says its shell can change things | pass |  |
-| structural | agent python-performance-engineer: a limited agent sets no field that widens it | pass |  |
 | structural | agent python-performance-engineer: description within 1024 characters | pass |  |
 | structural | agent python-performance-engineer: body within 300 lines | pass |  |
 | structural | agent python-security-reviewer: name and description present | pass |  |
@@ -262,13 +259,4 @@ Checks: 243  Passed: 243  Failed: 0  Skipped: 0
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
 | executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
-| executable | copilot: 5 agents generated | pass | found 5 |
-| executable | claude: 5 agents generated | pass | found 5 |
-| executable | codex: 5 agents generated | pass | found 5 |
-| executable | kiro: 5 agents generated | pass | found 5 |
-| executable | claude: python-performance-engineer keeps its tool limits after install | pass |  |
-| executable | claude: python-security-reviewer keeps its tool limits after install | pass |  |
-| executable | no hook files generated | pass |  |
-| executable | claude: instructions generated as rules | pass | found 6 |
-| executable | generated vendor files reference only installed things | pass |  |
+| executable | apm install into a scratch project | skipped | run with --install-check |

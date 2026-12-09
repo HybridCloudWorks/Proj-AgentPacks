@@ -1,6 +1,6 @@
 {
   "name": "python-distinguished-engineer",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "primary": "python-distinguished-engineer",
   "agents": [
     {

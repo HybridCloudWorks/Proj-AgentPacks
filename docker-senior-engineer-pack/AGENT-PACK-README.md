@@ -1,10 +1,10 @@
-# docker-senior-engineer 1.1.0: artifact catalog
+# docker-senior-engineer 1.2.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
 | ARTIFACT NAME | PURPOSE | LOCATION |
 |---|---|---|
-| container-build-verifier.agent.md | Canonical agent: Runs assigned container builds, static checks, scans and disposable smoke tests in isolation and returns exact commands, environments, exit codes and evidence; never edits files, logs in or publishes. | .apm/agents/container-build-verifier.agent.md |
+| container-build-verifier.agent.md | Canonical agent: Runs assigned container builds, static checks, scans and disposable smoke tests in isolation and returns exact commands, environments, exit codes and evidence; writes only its own handoff and evidence files, and does not log in or publish. | .apm/agents/container-build-verifier.agent.md |
 | container-security-reviewer.agent.md | Canonical agent: Read-only reviewer of container image, Dockerfile, Compose, engine and image supply-chain security; returns located, evidence-backed findings without editing files or running commands. | .apm/agents/container-security-reviewer.agent.md |
 | docker-senior-engineer.agent.md | Canonical agent: Senior Docker engineer for container images, Dockerfiles, Compose environments, multi-platform builds and image supply chain, runtime diagnosis and container change review, delivered with build and runtime evidence. | .apm/agents/docker-senior-engineer.agent.md |
 | compose.instructions.md | Canonical instruction: Docker Compose file changes: Compose Specification semantics, health-gated startup, scoped networks and ports, file-based secrets, task-scoped validation. | .apm/instructions/compose.instructions.md |

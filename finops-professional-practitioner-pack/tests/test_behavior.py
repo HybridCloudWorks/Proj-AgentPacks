@@ -315,7 +315,8 @@ class PackConsistencyTests(unittest.TestCase):
         self.assertEqual(agents, set(intents))
         self.assertTrue(all(set(v) <= {"read", "edit", "shell", "web", "delegate", "todo"} for v in intents.values()))
         self.assertEqual(["read"], intents["finops-evidence-reviewer"])
-        self.assertNotIn("edit", intents["finops-data-analyst"])
+        # 1.2.0: only clear reviewers are read-only. The analyst may edit, to write its own handoff and evidence files.
+        self.assertEqual(["edit", "read", "shell"], sorted(intents["finops-data-analyst"]))
         self.assertNotIn("delegate", intents["finops-data-analyst"])
 
     def test_coverage_and_trigger_cases_name_every_skill(self):

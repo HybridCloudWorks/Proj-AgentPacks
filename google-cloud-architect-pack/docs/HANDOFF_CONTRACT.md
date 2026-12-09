@@ -11,7 +11,7 @@ The original goal and current task; scope and non-goals; the functional and non-
 Findings tied to locations and evidence; every command run, with its target and result; commands deliberately not run, with the reason; risks and limitations; and the suggested next step.
 
 - gcp-security-reviewer reads only: it does not edit, run commands or call cloud APIs.
-- gcp-estate-inspector runs read-only Level 1 commands, changes nothing in the cloud, and hands any Level 2 command back as a proposal.
+- gcp-estate-inspector runs read-only Level 1 commands, changes nothing in the cloud, writes only its own handoff and evidence files, and hands any Level 2 command back as a proposal.
 - Neither can widen its own assignment.
 
 ## Who decides

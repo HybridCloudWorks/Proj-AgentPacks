@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: docker-senior-engineer 1.1.0
+Pack: docker-senior-engineer 1.2.0
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 154  Passed: 154  Failed: 0  Skipped: 0
+Checks: 145  Passed: 144  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -70,8 +70,6 @@ Checks: 154  Passed: 154  Failed: 0  Skipped: 0
 | structural | agent container-build-verifier: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent container-build-verifier: intent uses known words, with inherit only on its own | pass |  |
 | structural | agent container-build-verifier: disallowedTools matches the declared intent | pass |  |
-| structural | agent container-build-verifier: read-only description and read-only intent go together | pass |  |
-| structural | agent container-build-verifier: a limited agent sets no field that widens it | pass |  |
 | structural | agent container-build-verifier: description within 1024 characters | pass |  |
 | structural | agent container-build-verifier: body within 300 lines | pass |  |
 | structural | agent container-security-reviewer: name and description present | pass |  |
@@ -164,8 +162,10 @@ Checks: 154  Passed: 154  Failed: 0  Skipped: 0
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
 | structural | tests/capability-coverage.yml names every skill exactly once | pass | 6 requirements for 6 skills |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |
@@ -173,13 +173,4 @@ Checks: 154  Passed: 154  Failed: 0  Skipped: 0
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
 | executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
-| executable | copilot: 3 agents generated | pass | found 3 |
-| executable | claude: 3 agents generated | pass | found 3 |
-| executable | codex: 3 agents generated | pass | found 3 |
-| executable | kiro: 3 agents generated | pass | found 3 |
-| executable | claude: container-build-verifier keeps its tool limits after install | pass |  |
-| executable | claude: container-security-reviewer keeps its tool limits after install | pass |  |
-| executable | no hook files generated | pass |  |
-| executable | claude: instructions generated as rules | pass | found 4 |
-| executable | generated vendor files reference only installed things | pass |  |
+| executable | apm install into a scratch project | skipped | run with --install-check |

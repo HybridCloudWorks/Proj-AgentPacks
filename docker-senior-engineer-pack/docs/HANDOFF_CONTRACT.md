@@ -9,7 +9,7 @@ Carry the original goal and current task; scope and non-goals; files in scope (D
 ## Specialist return
 
 - container-security-reviewer: findings with severity, confidence, location, evidence, impact, recommended change and blocking flag; the negative checks that would prove each fix; evidence it could not obtain and the command that would settle it; residual risk. It never edits, runs commands or contacts the network.
-- container-build-verifier: every check with command, exit code, status, environment and evidence; resources created and whether they were removed; skipped checks with reasons; observations such as cache misses, warnings, image size and runtime user. It never edits files, fixes failures, prunes, logs in, pushes or signs.
+- container-build-verifier: every check with command, exit code, status, environment and evidence; resources created and whether they were removed; skipped checks with reasons; observations such as cache misses, warnings, image size and runtime user. It writes only its own handoff and evidence files at the path the assignment gives it, and never edits repository files, fixes failures, prunes, logs in, pushes or signs.
 
 ## Reconciliation
 

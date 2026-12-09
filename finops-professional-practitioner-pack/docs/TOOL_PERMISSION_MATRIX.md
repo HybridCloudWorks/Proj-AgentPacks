@@ -3,7 +3,7 @@
 | Agent | Read and search | Edit | Shell | Web | Delegate | Cloud and billing systems | Communication |
 |---|---|---|---|---|---|---|---|
 | finops-professional-practitioner | Assigned workspace and data | Workspace files (Level 1) | Local checks and bounded read-only queries (Level 1) | Public documentation and pricing only | To the two specialists | Read-only; every change is Level 2 | Drafts only; sending is Level 2 |
-| finops-data-analyst | Assigned data and files | None by instruction | Local query engines, read-only credentials | None | None | Read-only queries within the assigned scope and scan bound | None |
+| finops-data-analyst | Assigned data and files | Its own handoff and evidence files only, by instruction | Local query engines, read-only credentials | None | None | Read-only queries within the assigned scope and scan bound | None |
 | finops-evidence-reviewer | Supplied material only | None | None | None | None | None | None |
 
 ## Tool contracts
