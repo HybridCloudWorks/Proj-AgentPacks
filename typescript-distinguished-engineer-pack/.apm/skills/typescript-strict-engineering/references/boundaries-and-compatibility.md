@@ -66,7 +66,7 @@ Rules that go with it:
 - Put limits in the schema: string length, array length, numeric range. A shape check alone still lets an oversized payload through.
 - Decide whether unknown keys are rejected or dropped, and say so in the schema.
 - Convert a validation failure into the boundary's error in one place, without echoing secrets or the whole payload back.
-- `JSON.parse` returns a value the compiler does not check. Assign its result to `unknown` straight away so nothing uses it before the schema does.
+- `JSON.parse` returns `any`. Assign its result to `unknown` straight away so nothing uses it before the schema does.
 - Validate what you send across a boundary too, when the other side depends on the contract.
 
 Trade-off: parsing costs time on every call and derived types make noisier hovers. Keep validation at boundaries, not in inner loops, and measure before removing it for speed.
@@ -87,7 +87,8 @@ The public API of a TypeScript package is every type and value reachable from it
 | Widen a return type, for example `string` to `string \| undefined` | Yes | Consumers must handle a case they did not have |
 | Narrow an accepted parameter type | Yes | Some existing arguments are rejected |
 | Add a member to a union or enum that consumers receive | Yes for anyone who switches exhaustively | Their `never` check fails, or their runtime default branch runs |
-| Make an input property `readonly`, or an output property optional | Yes | Mutating or unconditional reads stop compiling |
+| Make an output property optional | Yes | Unconditional reads stop compiling |
+| Make an input property `readonly` | Usually no | `readonly` does not affect assignability, so existing arguments still fit; only code that mutates a value annotated with the type stops compiling |
 | Change the number, order, constraint or default of type parameters | Yes | Explicit type arguments and inference both change |
 | Replace a class with an interface or a type alias | Yes | The runtime value, `instanceof` and `new` disappear |
 | Replace an `enum` with a union of literals | Yes | The runtime object and its member names disappear |

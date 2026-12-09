@@ -13,4 +13,4 @@
 | Install package, MCP server, skill, executable | Supply-chain mutation | No for unverified artifacts | Yes |
 | Send message, ticket, email, publish | External communication | No | Yes |
 
-Command guard tools are deny-by-default for known delivery and destructive commands. They do not replace host permissions or human review.
+The command guard is a best-effort blocklist of known delivery and destructive command forms, not deny-by-default: a command it does not recognise passes. It does not replace host permissions or human review.

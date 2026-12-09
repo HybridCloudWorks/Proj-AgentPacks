@@ -36,8 +36,8 @@ The Node.js versions the repository supports, read from `engines`, the version f
 1. Inspect `package.json` exports, `type`, `engines`, the lockfile, the runtime version, the loader or bundler, and ESM/CommonJS boundaries before changing imports. Verify the actual supported runtime; do not assume current Node.js behaviour or silently mix module systems. The repository's supported Node.js and TypeScript versions take precedence over the references in this skill: an API that a reference marks as available from a later version is not available to this repository.
 2. Trace the asynchronous path of the change. For each operation that waits, answer: who awaits it, what cancels it, what bounds its time, how many run at once, and what happens to its error. An operation with no answer to one of these is a defect to fix or report.
 3. Handle every promise: await it, return it, or attach a rejection handler. Choose `Promise.all` when every result is required and `Promise.allSettled` when partial success is meaningful, and bound concurrency over large inputs.
-4. Thread an `AbortSignal` from the caller through every awaited operation, add a deadline, and remove listeners when the operation settles.
-5. Catch errors as `unknown`, wrap them with `cause` when adding context, and map them to the boundary's error type in one place. Never swallow an error, and treat cancellation as cancellation, not as failure.
+4. Thread an `AbortSignal` from the caller through each new or changed operation that can outlive its caller, add a deadline, and remove listeners when the operation settles. Where an existing signature takes no signal, report the gap; do not change a public signature without authorisation.
+5. Catch errors as `unknown`, wrap them with `cause` when adding context, and map them to the boundary's error type in one place. Never swallow an error, and treat cancellation as cancellation, not as failure: only the caller's abort is cancellation, and a timeout from a local deadline is a failure to wrap and count.
 6. Release what was acquired on every path with `finally`, or with `using` and `await using` only where the repository's runtime and compiler support them. Clean up sockets, timers, streams, child processes and files.
 7. Design HTTP and worker processes with explicit configuration, secret separation, bounded resource use, graceful shutdown, health and readiness semantics, timeouts, abort signals and cleanup. Use secure path and process handling and avoid shell interpolation with untrusted values.
 8. When a change crosses a module boundary, decide from the rules in the modules reference, and confirm by loading the built package the way each consumer does.
@@ -50,7 +50,7 @@ The Node.js versions the repository supports, read from `engines`, the version f
 |---|---|---|
 | Several independent calls | `Promise.all` with a shared abort, or a bounded pool for large inputs | Promises |
 | Results wanted even if some fail | `Promise.allSettled`, then inspect every status | Promises |
-| A call that might hang | A deadline with `AbortSignal.timeout`, combined with the caller's signal | Cancellation |
+| A call that might hang | A deadline with `AbortSignal.timeout`, combined with the caller's signal; the caller's abort is cancellation, a deadline expiry is a failure | Cancellation |
 | Something acquired | `try`/`finally`; `await using` only where supported | Resource cleanup |
 | CPU work on a request path | Measure loop delay first; worker thread when it is heavy and cannot be split | Event loop |
 | `require` of an ES module fails | Check the Node.js version and top-level `await` before restructuring | Modules |

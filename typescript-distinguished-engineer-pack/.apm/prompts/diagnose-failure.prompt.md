@@ -20,8 +20,8 @@ Discover missing local facts from the repository before asking. Ask when the tri
 2. Reproduce with the narrowest safe command, and reduce it until removing anything more makes the failure disappear. If it does not reproduce, record each attempt and what differed from the reported environment.
 3. Record the exact error, trigger, environment, dependency versions, expected behaviour, observed behaviour and evidence.
 4. Trace the path through configuration, the boundary where data enters, the code path, telemetry and recovery behaviour. Read the stack trace from the first frame in the repository's own code, and follow `cause` chains to the original error.
-5. State hypotheses that would each explain every observation, and test them one at a time with a check that can fail. Change one thing per test and undo it afterwards.
-6. Classify the failure, because the class decides the tool: a type error that the compiler reports, a runtime exception, wrong output, a hang, a crash on an unhandled rejection, a leak, a module-resolution error, an intermittent test, or slowness. For slowness, switch to the optimize-typescript-performance prompt.
+5. Classify the failure, because the class decides the tool: a type error that the compiler reports, a runtime exception, wrong output, a hang, a crash on an unhandled rejection, a leak, a module-resolution error, an intermittent test, or slowness. For slowness, switch to the optimize-typescript-performance prompt.
+6. State hypotheses that would each explain every observation, and test them one at a time with a check that can fail. Change one thing per test and undo it afterwards.
 7. Name the cause only when a test shows that removing it removes the failure and restoring it brings the failure back. Do not claim root cause from correlation alone.
 
 ## Responsible skills
@@ -41,8 +41,9 @@ Discover missing local facts from the repository before asking. Ask when the tri
 
 ## Validation
 
-- The reproduction fails before the fix and passes after it, with the same command.
-- A regression test fails without the fix and passes with it. State which test and at which layer.
+- For analysis only: the reproduction is recorded with its command, and the cause is marked confirmed or unconfirmed with the test that shows it.
+- When a fix was requested, the reproduction fails before the fix and passes after it, with the same command.
+- When a fix was requested, a regression test fails without the fix and passes with it. State which test and at which layer.
 - The repository's type-check, lint and related tests pass, or each failure is reported.
 - For an intermittent failure, state how many runs were made and what that does and does not show.
 

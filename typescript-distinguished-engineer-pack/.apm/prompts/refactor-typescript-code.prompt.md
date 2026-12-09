@@ -31,7 +31,7 @@ Discover the public surface and existing test coverage from the repository befor
 ## Modification boundaries
 
 - Preserve behaviour. A refactor changes structure and nothing observable, unless a behaviour change is explicitly authorised; an authorised change is made in its own step with its own test.
-- Keep mechanical steps separate from behavioural ones. A rename, move, extraction or signature-preserving rewrite goes in one commit; anything that changes what the code does goes in another. Do not mix a move with an edit to the moved code.
+- Keep mechanical steps separate from behavioural ones. A rename, move, extraction or signature-preserving rewrite goes in its own step, and its own commit where committing is authorised; anything that changes what the code does goes in another. Do not mix a move with an edit to the moved code.
 - The public API is frozen: no change to exported names, signatures, types, entry points or module format. If the refactor cannot finish without one, stop and ask.
 - Stay inside the stated scope. Do not reformat files the refactor does not touch, rename or move unrelated components, or upgrade dependencies.
 - Do not delete or weaken a test because the new structure makes it awkward. Move the test with the behaviour it protects.
@@ -39,7 +39,7 @@ Discover the public surface and existing test coverage from the repository befor
 
 ## Validation
 
-- The characterisation and existing tests pass after every step, with no change to their expectations.
+- The characterisation and existing tests pass after every step, with no change to their expectations except in the test of an authorised behaviour change.
 - The type-check and lint pass.
 - For a package, the emitted declarations are the same before and after, or every difference is listed and classified.
 - The diff of each mechanical step can be reviewed as mechanical: a move shows as a move.

@@ -72,5 +72,42 @@ class PostReviewHookTests(unittest.TestCase):
         self.assertEqual(self.run_hook().returncode, 2)
 
 
+@unittest.skipUnless(PWSH, "pwsh is not on PATH; the PowerShell hook was not run")
+class PreReviewHookTests(unittest.TestCase):
+    PRE_REVIEW = ROOT / "hooks" / "pre-engineering-review.ps1"
+    COMPLETION = "Pre-review complete."
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="ts-hook-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1",
+                        PATH=os.pathsep.join([str(Path(sys.executable).parent), os.environ.get("PATH", "")]))
+        if not shutil.which("python", path=self.env["PATH"]):
+            self.skipTest("no `python` command on PATH; the hook calls it by that name")
+
+    def run_hook(self, target: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(self.PRE_REVIEW), target],
+                              cwd=self.tmp.name, env=self.env, capture_output=True, text=True, timeout=120)
+
+    def test_a_valid_directory_exits_zero_and_prints_the_completion_line(self):
+        (Path(self.tmp.name) / "package.json").write_text("{}", encoding="utf-8")
+        result = self.run_hook(self.tmp.name)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('"package.json"', result.stdout)
+        self.assertIn(self.COMPLETION, result.stdout)
+
+    def test_a_missing_directory_exits_non_zero_without_the_completion_line(self):
+        result = self.run_hook(str(Path(self.tmp.name) / "absent"))
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn(self.COMPLETION, result.stdout)
+
+    def test_a_file_path_exits_non_zero_without_the_completion_line(self):
+        target = Path(self.tmp.name) / "package.json"
+        target.write_text("{}", encoding="utf-8")
+        result = self.run_hook(str(target))
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn(self.COMPLETION, result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

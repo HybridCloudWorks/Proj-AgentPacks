@@ -75,7 +75,7 @@ Source: https://nodejs.org/api/globals.html and https://nodejs.org/api/events.ht
 
 A promise cannot be cancelled. Cancellation is cooperative: the caller owns an `AbortController`, and each operation watches its `signal`.
 
-- Every function that waits takes an optional `signal` and passes it to whatever it awaits: `fetch`, `timersPromises.setTimeout` (the `signal` option, from v15.0.0), `events.once` (from v15.0.0), `pipeline` from `node:stream/promises`, and the repository's own clients.
+- A new or changed function that waits, and whose work can outlive its caller, takes an optional `signal` and passes it to whatever it awaits: `fetch`, `timersPromises.setTimeout` (the `signal` option, from v15.0.0), `events.once` (from v15.0.0), `pipeline` from `node:stream/promises`, and the repository's own clients. Where an existing function takes no `signal`, report the gap; adding the parameter to a public signature needs authorisation.
 - `AbortSignal.timeout(ms)` gives a deadline (from v17.3.0 and v16.14.0).
 - `AbortSignal.any(signals)` combines the caller's signal with a local deadline (from v20.3.0 and v18.17.0).
 - `signal.throwIfAborted()` checks between steps of a loop (from v17.3.0 and v16.17.0).
@@ -121,7 +121,7 @@ function waitForDrain(queue: EventEmitter, signal: AbortSignal): Promise<void> {
 
 `events.once(queue, 'drain', { signal })` does the same in one call. `events.addAbortListener(signal, listener)` returns a disposable that removes the listener (from v20.5.0 and v18.18.0; stable from v24.0.0 and v22.16.0).
 
-**Cancellation is not failure.** When the signal is aborted, rethrow; do not retry, do not count it against an error budget, and do not log it as an error.
+**Cancellation is not failure, and a deadline is not cancellation.** Only the caller's signal being aborted is cancellation: rethrow, do not retry, do not count it against an error budget, and do not log it as an error. A `TimeoutError` from the local deadline means the operation failed: wrap it with context, count it, and retry it only within the retry budget. After combining the two signals, test the caller's own signal to tell them apart, as the example under Error propagation does.
 
 ## Error propagation
 
@@ -133,11 +133,16 @@ function waitForDrain(queue: EventEmitter, signal: AbortSignal): Promise<void> {
 - **`uncaughtException` is for last words.** The documentation states that it is not safe to resume normal operation after it (https://nodejs.org/api/process.html). Log synchronously and exit.
 
 ```ts
-try {
-  return await repository.load(id, { signal });
-} catch (error: unknown) {
-  if (signal.aborted) throw error;
-  throw new OrderLoadError(`could not load order ${id}`, { cause: error });
+async function loadOrder(id: string, caller: AbortSignal): Promise<Order> {
+  const signal = AbortSignal.any([caller, AbortSignal.timeout(2_000)]);
+  try {
+    return await repository.load(id, { signal });
+  } catch (error: unknown) {
+    // The caller cancelled: pass it on unchanged. It is not a failure of this operation.
+    if (caller.aborted) throw error;
+    // Everything else is a failure, including a TimeoutError from the local deadline.
+    throw new OrderLoadError(`could not load order ${id}`, { cause: error });
+  }
 }
 ```
 

@@ -45,7 +45,7 @@ TypeScript accepts `require()` of ES modules under `--module nodenext` from 5.8 
 ### `exports` and its conditions
 
 - `exports` (from v12.7.0) defines the package's public entry points and hides everything else. Adding it to a package that had none stops deep imports from working, which is a breaking change.
-- Node.js matches conditions in the order the keys are written, so order is part of the contract: put `"types"` first and `"default"` last.
+- Node.js matches conditions in the order the keys are written, so order is part of the contract: within each condition put `"types"` first and `"default"` last.
 - Conditions Node.js implements: `"node-addons"`, `"node"`, `"import"`, `"require"`, `"module-sync"` and `"default"`. `"import"` and `"require"` are mutually exclusive. `"module-sync"` matches either loader and expects an ES module without top-level `await`. `"types"`, `"browser"`, `"development"` and `"production"` are community conditions that tools read and Node.js ignores by default.
 
 ```json
@@ -53,16 +53,15 @@ TypeScript accepts `require()` of ES modules under `--module nodenext` from 5.8 
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
     },
     "./package.json": "./package.json"
   }
 }
 ```
 
-A declaration file describes one module format. A package that ships both formats with a single `.d.ts` can type-check for one kind of consumer and fail at runtime for the other; give each format its own declarations when their shapes differ.
+A declaration file describes one module format. A package that ships both formats with a single `.d.ts` can type-check for one kind of consumer and fail at runtime for the other; so the example nests a `"types"` entry under each of `"import"` and `"require"`, with `.d.ts` for the ES module build and `.d.cts` for the CommonJS build.
 
 ### Dual-package hazard
 

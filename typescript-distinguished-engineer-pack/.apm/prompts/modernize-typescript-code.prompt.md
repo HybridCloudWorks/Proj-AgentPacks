@@ -23,7 +23,7 @@ Read the supported versions from `engines`, the version file, CI, container imag
    - modules: `type` and `exports` changes, mandatory file extensions, `require` of ES modules, the dual-package hazard, type-only imports;
    - consumers: a raised minimum Node.js or TypeScript version, a changed module format, or changed exported types, each of which is a breaking change for a published package;
    - tooling: test runner, bundler, linter and editor support for the target.
-4. Try the target cheaply before committing to it: run the type-check and tests on the new version in a branch or a throwaway environment, and count the failures by cause.
+4. Try the target cheaply before committing to it: once installing the target version in a throwaway environment is approved, run the type-check and tests on the new version there, and count the failures by cause. Without that approval, stop at the risks found by reading and label them as not executed.
 5. Plan increments that can each be released and reverted on their own, with the order that reduces risk: tooling that works on both versions first, then compatibility fixes that are valid on the old version, then the switch, then removal of old workarounds.
 
 ## Responsible skills
@@ -38,7 +38,7 @@ Read the supported versions from `engines`, the version file, CI, container imag
 ## Modification boundaries
 
 - Change only what the migration needs. Adopting new syntax everywhere because it is now available is a separate task.
-- Keep mechanical changes, such as codemod output or an extension rewrite, in their own commits, apart from manual fixes.
+- Keep mechanical changes, such as codemod output or an extension rewrite, in their own steps, and their own commits where committing is authorised, apart from manual fixes.
 - Do not raise a supported-version floor, change a package's module format or alter exported types without authorisation: each is a breaking change to plan and announce.
 - Do not silence new compiler errors with suppressions or by lowering strictness to finish sooner. Fix them, or leave the option at its previous value explicitly and record why.
 - Do not install or upgrade packages without approval, and preserve the lockfile's integrity.

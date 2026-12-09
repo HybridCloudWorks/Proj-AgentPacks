@@ -1,7 +1,7 @@
 {
   "version": 1,
   "checked_by": "tooling/check_skill_guidance.py",
-  "note": "JSON content. must_hold: one sentence must match every pattern. Hazard rules live in the checker and apply to every target.",
+  "note": "JSON content. must_hold: one sentence must match every `all` pattern, no `none` pattern, and carry no weakening phrase (the checker lists them). Hazard rules live in the checker and apply to every target. Lexical checks, not proof of model behaviour.",
   "skill_sections": [
     "Purpose and activation",
     "Scope and exclusions",
@@ -34,7 +34,7 @@
         {"id": "exhaustive-never-check", "all": ["`never`", "exhaustive|forgotten variant"]},
         {"id": "never-silence-with-any-or-ts-ignore", "all": ["never", "`any`", "@ts-ignore"]},
         {"id": "type-parameter-must-link-positions", "all": ["type parameter|parameter", "links? two positions"]},
-        {"id": "annotate-exported-boundaries", "all": ["annotate", "exported"]},
+        {"id": "annotate-exported-boundaries", "all": ["annotate (at the )?exported (boundary|parameters)"], "none": ["\\b(no|not|never)\\b[^.]{0,20}annotate"]},
         {"id": "simpler-types-preferred-when", "all": ["simpler types", "when"]},
         {"id": "no-unauthorised-public-signature-change", "all": ["do not change", "public signature", "authoris"]},
         {"id": "no-config-rewrite-for-preference", "all": ["do not rewrite configuration"]},
@@ -109,7 +109,7 @@
         {"id": "behaviour-preserved-unless-authorised", "all": ["preserve behaviour|nothing observable", "unless", "explicitly authorised"]},
         {"id": "characterisation-tests-first", "all": ["characterisation tests first", "uncertain|untested"]},
         {"id": "mechanical-separate-from-behavioural", "all": ["mechanical steps separate from behavioural"]},
-        {"id": "public-api-frozen", "all": ["public api is frozen"]},
+        {"id": "public-api-frozen", "all": ["public api is frozen: no change to exported names, signatures, types"]},
         {"id": "out-of-scope-edits-listed", "all": ["every out-of-scope edit"]}
       ]
     },

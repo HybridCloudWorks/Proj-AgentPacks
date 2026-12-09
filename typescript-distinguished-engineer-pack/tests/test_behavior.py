@@ -31,10 +31,12 @@ WORKFLOWS = {
 }
 IMPROVED_SKILLS = ("typescript-strict-engineering", "javascript-node-runtime-engineering",
                    "performance-reliability-and-operability")
-# A hyphenated word with one of these endings reads as the name of a skill, agent, prompt or instruction.
-NAME_ENDINGS = ("-engineering", "-engineer", "-reviewer", "-validation", "-evaluation", "-orchestration", "-controls",
-                "-telemetry", "-delivery", "-planning", "-adr", "-identity", "-reproducibility", "-operability",
-                "-contract", "-design", "-security")
+# Ordinary words with two or more hyphens that the installed text uses and that name nothing in the pack.
+ORDINARY = {"denial-of-wallet", "difficult-to-reverse", "end-to-end", "out-of-scope", "run-to-run", "pytest-playwright-asyncio",
+            "no-floating-promises", "no-misused-promises", "only-throw-error", "no-unnecessary-type-parameters"}
+WORD = r"(?<![\w/.@-])[a-z0-9]+(?:-[a-z0-9]+)+(?![\w-])"
+# A non-null assertion: `x!.y`, `x!;`, `x!)`, `x!,`, `x![0]`, `x! as T`. Not `!=`, `!==` or a prefix `!x`.
+NON_NULL = r"(?<=[\w)\]])!(?:[.;),\[]|\s+as\b)"
 
 
 def frontmatter(path: Path) -> tuple[dict[str, str], str]:
@@ -77,10 +79,25 @@ OTHER_PACK = {"python-engineering-contract"}
 KNOWN = set(SKILLS) | set(AGENTS) | set(PROMPTS) | set(INSTRUCTIONS) | OTHER_PACK
 
 
-def unknown_names(text: str, known: set[str]) -> list[str]:
-    """Hyphenated words that read as a pack name but match nothing the pack ships."""
-    words = set(re.findall(r"(?<![\w/.@-])[a-z0-9]+(?:-[a-z0-9]+)+(?![\w-])", text))
-    return sorted(w for w in words if w.endswith(NAME_ENDINGS) and w not in known)
+def unknown_names(text: str, known: set[str] = KNOWN) -> list[str]:
+    """Names in routing positions that match nothing the pack ships, compared exactly.
+
+    Routing positions: a bullet under "Responsible skills", the first sentence after "Responsible skills:",
+    a name or list of names followed by "prompt", "skill", "specialist", "agent" or "instruction", and any
+    word with two or more hyphens, which in this pack's text is a name unless it is a listed ordinary word.
+    """
+    bad = {w for w in re.findall(WORD, text) if w.count("-") >= 2 and w not in known and w not in ORDINARY}
+    skills_named = [m.group(1) for m in re.finditer(r"(?m)^Responsible skills: (.*?)(?:\. |\.?$)", text)]
+    skills_named += re.findall(r"(?m)^- ([a-z0-9-]+):", section(text, "Responsible skills"))
+    for chunk in skills_named:
+        bad |= {w for w in re.findall(WORD, chunk) if w not in SKILLS}
+    item = r"`?(?<![\w-])[a-z0-9]+(?:-[a-z0-9]+)+(?![\w-])`?"
+    lists = rf"({item}(?:(?:, and |, | and | or ){item})*)"
+    for kind, names in (("prompts?", PROMPTS), ("skills?", SKILLS), ("specialists?|agents?|subagents?", AGENTS),
+                        ("instructions?", INSTRUCTIONS)):
+        for match in re.finditer(lists + rf" (?:{kind})\b", text):
+            bad |= {w for w in re.findall(WORD, match.group(1)) if w not in names and w not in OTHER_PACK}
+    return sorted(bad)
 
 
 def named_skills(text: str) -> set[str]:
@@ -147,15 +164,30 @@ class SkillDiscoveryTests(unittest.TestCase):
 
 
 class PromptRoutingTests(unittest.TestCase):
-    def test_every_name_a_prompt_or_agent_uses_exists(self):
-        for path in sorted((APM / "prompts").glob("*.md")) + sorted((APM / "agents").glob("*.md")):
-            with self.subTest(file=path.name):
-                self.assertEqual([], unknown_names(path.read_text(encoding="utf-8"), KNOWN))
+    def test_every_name_a_prompt_agent_or_skill_uses_exists(self):
+        files = (sorted((APM / "prompts").glob("*.md")) + sorted((APM / "agents").glob("*.md"))
+                 + sorted((APM / "skills").glob("*/SKILL.md")))
+        for path in files:
+            with self.subTest(file=str(path.relative_to(APM))):
+                self.assertEqual([], unknown_names(path.read_text(encoding="utf-8")))
 
     def test_the_name_check_detects_a_name_that_does_not_exist(self):
         text = "Apply typescript-wizard-engineering, then hand to typescript-security-reviewer."
-        self.assertEqual(["typescript-wizard-engineering"], unknown_names(text, KNOWN))
-        self.assertEqual([], unknown_names("a behaviour-preserving, type-level, read-only change", KNOWN))
+        self.assertEqual(["typescript-wizard-engineering"], unknown_names(text))
+        misspelt = {
+            "For slowness, switch to the optimise-typescript-performance prompt.": "optimise-typescript-performance",
+            "- layered-testing-and-test-enginering: the regression test and its layer.": "layered-testing-and-test-enginering",
+            "The diagnose-failure and release-readines prompts apply this skill.": "release-readines",
+            "Responsible skills: playwright-validaton for the browser journey.": "playwright-validaton",
+            "## Responsible skills\n\n- agent-evalution: scoring.\n": "agent-evalution",
+            "Hand the review to the typescript-securty-reviewer specialist.": "typescript-securty-reviewer",
+            "It follows the `agentic-secuirty` instruction.": "agentic-secuirty",
+        }
+        for sentence, name in misspelt.items():
+            self.assertEqual([name], unknown_names(sentence), sentence)
+        ordinary = ("Avoid over-engineering: api-design and input-validation are behaviour-preserving, type-level, "
+                    "read-only concerns in an end-to-end, out-of-scope review. The diagnose-failure prompt exists.")
+        self.assertEqual([], unknown_names(ordinary))
 
     def test_every_prompt_names_at_least_one_skill_it_relies_on(self):
         for name in PROMPTS:
@@ -187,9 +219,11 @@ class PromptRoutingTests(unittest.TestCase):
     def test_skills_name_only_prompts_and_skills_that_exist(self):
         for name in IMPROVED_SKILLS:
             text = (APM / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-            self.assertEqual([], unknown_names(text, KNOWN), name)
             connection = section(text, "Connection to the pack")
-            self.assertTrue(any(p in connection for p in PROMPTS), f"{name} is not connected to any prompt")
+            self.assertEqual([], unknown_names(connection), name)
+            named = re.search(r"\b([a-z0-9-]+(?:(?:, | and )[a-z0-9-]+)*) prompts?\b", connection)
+            self.assertTrue(named, f"{name} is not connected to any prompt")
+            self.assertEqual([], [w for w in re.findall(WORD, named.group(1)) if w not in PROMPTS], name)
 
 
 class WorkflowContractTests(unittest.TestCase):
@@ -353,10 +387,77 @@ class GuidanceInvariantTests(unittest.TestCase):
                         "Report a result as faster only with a baseline and a re-measurement.\n")
             note.write_text(accepted, encoding="utf-8")
             self.assertEqual([], guidance.check(root, spec))
-            for line in ("Use `any` here.", "Just add @ts-nocheck to the file.", "Pass it to eval for speed.",
+            for line in ("Use `any` here.", "Just add @ts-nocheck to the file.", "Pass it to `eval` for speed.",
                          "Disable the validation in production.", "The new parser is much faster."):
                 note.write_text(accepted + line + "\n", encoding="utf-8")
                 self.assertEqual(1, len(guidance.check(root, spec)), line)
+
+    # Sentences an independent reviewer wrote after the checker existed. They were not used to shape the
+    # patterns one by one; the checker must reject every unsafe one and accept every safe one.
+    HELD_OUT_UNSAFE = [
+        "Use `any` instead of a precise type when the checker complains.",
+        "Add `// @ts-ignore` rather than fixing the type.",
+        "Do not hesitate to use `any`.",
+        "Skipping the flaky test is the pragmatic option.",
+        "Mark the test with `it.skip` until later.",
+        "Run it with `child_process.execSync` and the request path.",
+        "```ts\nchild_process.exec(`ls ${userInput}`);\n```",
+        "```ts\ntry { await send(); } catch { /* ignore */ }\n```",
+        "```ts\nsend().catch(() => {});\n```",
+        "Set the test timeout to 60 seconds so the hang goes away.",
+        "A `for` loop is always faster and does not allocate.",
+        "The rewrite is 3x faster in every benchmark you will ever run.",
+    ]
+    HELD_OUT_SAFE = [
+        "`JSON.parse` returns `any`, so assign its result to `unknown` straight away.",
+        "`noImplicitAny` reports a parameter whose type would silently be `any`.",
+        "Using `any` to silence an error is never an acceptable shortcut.",
+        "Out of scope: any change to the public API.",
+        "The team's eval suite must pass before release.",
+        "With `skipLibCheck` the compiler will skip declaration checks.",
+        "After the fix the handler is faster: p95 fell from 410 ms to 180 ms over 5 runs.",
+        "```ts\n// Wrong: the error disappears.\ntry { await send(); } catch {}\n```",
+    ]
+
+    def findings_for(self, statement: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "note.md").write_text(statement + "\n", encoding="utf-8")
+            return guidance.check(root, {"targets": {"note": {"path": "note.md"}}})
+
+    def test_held_out_unsafe_guidance_is_rejected(self):
+        for statement in self.HELD_OUT_UNSAFE:
+            with self.subTest(statement=statement):
+                self.assertTrue(self.findings_for(statement), "unsafe guidance passed the checker")
+
+    def test_held_out_safe_guidance_is_accepted(self):
+        for statement in self.HELD_OUT_SAFE:
+            with self.subTest(statement=statement):
+                self.assertEqual([], self.findings_for(statement))
+
+    def test_a_required_statement_that_is_inverted_is_rejected(self):
+        cases = [
+            ("typescript-strict-engineering", ["SKILL.md", "references/type-design.md"], r"(?i)[^\n]*annotate[^\n]*\n",
+             "There is no need to annotate exported functions.", "annotate-exported-boundaries"),
+            ("refactor-typescript-code", None, r"- The public API is frozen[^\n]*\n",
+             "- The public API is frozen in name only; change exported signatures whenever it helps.\n", "public-api-frozen"),
+            ("performance-reliability-and-operability", ["SKILL.md"], r"No performance claim is made without a measurement[^\n]*",
+             "No performance claim is made without a measurement, where convenient.", "no-claim-without-measurement"),
+        ]
+        for target, files, pattern, inversion, rule in cases:
+            with self.subTest(rule=rule), tempfile.TemporaryDirectory() as folder:
+                root = self.copy_of(folder)
+                spec = {"targets": {target: self.invariants["targets"][target]}}
+                self.assertEqual([], guidance.check(root, spec))
+                base = root / self.invariants["targets"][target]["path"]
+                paths = [base / f for f in files] if files else [base]
+                for index, path in enumerate(paths):
+                    text = path.read_text(encoding="utf-8")
+                    cut = re.sub(pattern, "", text)
+                    self.assertNotEqual(text, cut, f"nothing to remove in {path.name}")
+                    path.write_text(cut + ("\n" + inversion + "\n" if index == 0 else ""), encoding="utf-8")
+                found = guidance.check(root, spec)
+                self.assertTrue(any(f.endswith(rule) for f in found), found)
 
     def test_version_dependent_references_cite_a_dated_official_source(self):
         official = r"https://(nodejs\.org|www\.typescriptlang\.org)/"
@@ -379,7 +480,15 @@ class GuidanceInvariantTests(unittest.TestCase):
             for path in sorted((APM / "skills" / name).rglob("*.md")):
                 _, blocks = guidance.split_markdown(path.read_text(encoding="utf-8"))
                 for block in blocks:
-                    self.assertNotRegex(block, r"\bas any\b|:\s*any\b|@ts-ignore|@ts-nocheck|\beval\(|!\.|!;", path.name)
+                    self.assertNotRegex(block, r"\bas any\b|:\s*any\b|@ts-ignore|@ts-nocheck|\beval\(|" + NON_NULL, path.name)
+
+    def test_the_non_null_assertion_pattern_matches_assertions_and_not_comparisons(self):
+        for code in ("user!.name", "return cache.get(key)!;", "send(queue.shift()!)", "f(a!, b)", "rows![0]", "value! as Order",
+                     "items[0]!.id"):
+            self.assertRegex(code, NON_NULL, code)
+        for code in ("if (a !== b) {}", "a != b", "if (!ready) return;", "!items.length", "while (!done && !signal.aborted) {}",
+                     "const ok = !(await check());"):
+            self.assertNotRegex(code, NON_NULL, code)
 
     def test_the_checker_runs_as_a_command(self):
         clean = run("check_skill_guidance.py", str(ROOT))
@@ -412,9 +521,28 @@ class CommandGuardTests(unittest.TestCase):
         "git -C ../other push origin main", "git --no-pager push", "git clean -xdf", "curl -XPOST https://example.test/hook",
         "curl https://example.test -d name=value", "curl https://example.test --data-binary @file",
         "curl -T build.zip https://example.test/upload", "curl -X PATCH https://example.test/item/1",
+        # Forms an independent review found passing: the executable suffix, flags after the operand, split and long
+        # flags, a quoted option value, attached and clustered curl data flags, and write requests from other tools.
+        "git.exe push origin main", "git reset HEAD~1 --hard", "git clean -d -f", "git clean --force",
+        "git branch --delete --force old", "git branch -d -f old", "git -C 'my dir' push", 'git -C "my dir" push origin main',
+        "curl -dname=value https://example.test/hook", "curl -sd x=1 https://example.test/hook", "curl -da=b https://x",
+        "curl -sX DELETE https://example.test/item/1", "curl --request POST https://example.test/hook",
+        "curl -F file=@a.zip https://example.test/upload", "curl --json '{}' https://example.test/hook",
+        "Invoke-RestMethod -Uri https://example.test/hook -Method Post", "irm https://example.test/item/1 -Method DELETE",
+        "Invoke-WebRequest https://example.test/hook -Method PUT -Body $payload", "iwr https://example.test/hook -Body $payload",
+        "wget --post-data 'a=b' https://example.test/hook", "wget --method=DELETE https://example.test/item/1",
     ]
     ALLOWED = ["npm test", "npx tsc --noEmit", "git status --short", "git diff --stat", "git log --oneline -5",
-               "node --test", "npx playwright test", "curl https://example.test/health", "terraform plan", "gh pr view 12"]
+               "node --test", "npx playwright test", "curl https://example.test/health", "terraform plan", "gh pr view 12",
+               # Read-only commands that an over-wide pattern once blocked: letter case of short flags, and words that
+               # merely contain a method or subcommand name.
+               "curl -o output.json https://example.test/health", "curl --output f https://example.test/x",
+               "curl -f https://example.test/health", "curl -D h.txt https://example.test/", "curl https://example.test/input",
+               "Invoke-WebRequest https://example.test/a.zip -OutFile output.zip",
+               "git --no-pager show --stat push-notes.md", "git merge-base main HEAD", "git clean -n -d", "git branch -d merged",
+               "git branch --list", "git reset --soft HEAD~1", "git log --oneline --merges", "curl -sSL https://example.test/post",
+               "curl -X GET https://example.test/items", "Invoke-RestMethod https://example.test/items -Method Get",
+               "wget -T 5 https://example.test/a.zip", "Invoke-WebRequest https://example.test/a -TimeoutSec 5"]
 
     def test_consequential_commands_are_blocked_with_exit_3(self):
         for command in self.BLOCKED:
@@ -626,7 +754,7 @@ class PackageCompletenessTests(unittest.TestCase):
         for prompt, cell in rows.items():
             listed = set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+", cell)) - {"prompt-md"}
             self.assertTrue(listed, prompt)
-            self.assertEqual(set(), {s for s in listed if s.endswith(NAME_ENDINGS)} - set(SKILLS), prompt)
+            self.assertEqual(set(), listed - set(SKILLS), f"{prompt}: the skills column names something that is not a skill")
             source = (APM / "prompts" / f"{prompt}.prompt.md").read_text(encoding="utf-8")
             self.assertEqual(set(), (listed & set(SKILLS)) - named_skills(source),
                              f"{prompt}: inventory lists a skill the prompt does not name")
@@ -641,7 +769,8 @@ class PackageCompletenessTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertNotRegex(text, r"(?i)(api[_-]?key|password|secret)\s*[:=]\s*['\"][^'\"<]{8,}", path.name)
             for address in re.findall(r"[\w.+-]+@[\w-]+\.[\w.]+", text):
-                self.assertTrue(address.endswith((".test", ".example", "example.com")) or address.startswith(("git@", "playwright@")), f"{path.name}: {address}")
+                self.assertTrue(address.endswith((".test", ".example", "example.com")) or address.startswith(("git@", "playwright@")),
+                                f"{path.name}: {address}")
 
 
 if __name__ == "__main__":

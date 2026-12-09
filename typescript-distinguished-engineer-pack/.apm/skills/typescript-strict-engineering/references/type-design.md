@@ -25,7 +25,7 @@ Trade-off: every parameter is something a reader must resolve in their head and 
 
 **A parameter that appears only in the return type is an assertion the caller writes.** `declare function parseJson<T>(text: string): T` checks nothing: `parseJson<User>(text)` compiles for any text. Return `unknown` and validate, or take a schema argument so that `T` is inferred from a value that does the checking.
 
-**Stop inference where it should not happen.** When one argument should decide `T` and another should only be checked against it, wrap the second in `NoInfer<T>` (TypeScript 5.4 and later). To keep literal types of an argument without asking callers for `as const`, use a `const` type parameter (5.0 and later) with a `readonly` constraint; with a mutable constraint such as `string[]` the literal tuple is not assignable and `T` falls back to the constraint.
+**Stop inference where it should not happen.** When one argument should decide `T` and another should only be checked against it, wrap the second in `NoInfer<T>` (TypeScript 5.4 and later). To keep literal types of an argument without asking callers for `as const`, use a `const` type parameter (5.0 and later) with a `readonly` constraint. With a mutable constraint such as `string[]`, TypeScript 5.0 falls back to the constraint, as its release notes describe, and current versions infer a mutable tuple of literals; the release in which that changed was not verified here. A `readonly` constraint gives the same result on every version.
 
 ## Conditional types
 

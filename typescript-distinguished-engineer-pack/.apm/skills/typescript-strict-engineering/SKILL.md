@@ -44,15 +44,15 @@ The TypeScript version in the lockfile, the `tsconfig` inheritance chain and its
 
 ### Decision table
 
-| Question | Default | Go further only when |
+| Question | Default | Depart from the default |
 |---|---|---|
-| Does this function need a type parameter? | No | the parameter links two positions, such as an argument to the return type |
-| Several shapes behind one field? | A discriminated union with an exhaustive `never` check | never an object with many optional fields |
-| Return type depends on the argument type? | An indexed lookup type or two or three overloads | a conditional type removes real duplication and its errors stay readable |
-| One type derived from another? | A mapped or utility type, so they cannot drift | never a hand-copied duplicate |
-| Check a literal against a type but keep its exact shape? | `satisfies` | an annotation when the wider type is the contract |
-| Annotate or infer? | Infer locals; annotate exported parameters and return types | the annotation would widen a useful literal type |
-| Data from outside the program? | `unknown`, then a schema whose static type is derived | never an assertion |
+| Does this function need a type parameter? | No | Yes, when the parameter links two positions, such as an argument to the return type |
+| Several shapes behind one field? | A discriminated union with an exhaustive `never` check | Never: do not use an object with many optional fields |
+| Return type depends on the argument type? | An indexed lookup type or two or three overloads | A conditional type, when it removes real duplication and its errors stay readable |
+| One type derived from another? | A mapped or utility type, so they cannot drift | Never: do not hand-copy a duplicate |
+| Check a literal against a type but keep its exact shape? | `satisfies` | An annotation, when the wider type is the contract |
+| Annotate or infer? | Infer locals; annotate exported parameters and return types | Leave a local unannotated where the annotation would widen a useful literal type |
+| Data from outside the program? | `unknown`, then a schema whose static type is derived | Never: an assertion is not validation |
 
 ### Advanced types or simple ones
 
