@@ -91,7 +91,14 @@ WORD_RULES = [
 ]
 PREFIX = re.compile(r"^(?:(?:sudo|env|npx|bunx|pnpm\s+(?:exec|dlx)|yarn\s+dlx)\s+(?:-\S+\s+)*|\w+=\S*\s+"
                     r"|[({!]\s*|(?:then|do|else)\s+)+", re.I)
-BROAD_TARGET = re.compile(r"^(?:/|~|\$HOME|\$\{HOME\}|\.|\.\.|[A-Za-z]:)?[\\/]?\*?$|^/[^/*]+/?\*?$|^(?:~|\$HOME|\$\{HOME\}|\.\.?)/\*?$")
+HOME = r"(?:~|\$HOME|\$\{HOME\})"
+# A root, a home directory, the current or parent directory or a drive, alone or as `<that>/` or `<that>/*`;
+# or a top-level directory such as `/etc`.
+BROAD_TARGETS = (
+    re.compile(r"^(?:/|" + HOME + r"|\.\.?|[A-Za-z]:)?[\\/]?\*?$"),
+    re.compile(r"^/[^/*]+/?\*?$"),
+    re.compile(r"^(?:" + HOME + r"|\.\.?)/\*?$"),
+)
 
 
 def segments(command: str) -> list[str]:
@@ -123,12 +130,12 @@ def words(segment: str) -> list[str]:
 
 
 def broad_rm(segment: str) -> bool:
-    if not re.match(r"^(?i:rm)(?![\w-])", segment):
+    if not re.match(r"^rm(?![\w-])", segment, re.I):
         return False
     args = [w.strip("'\"") for w in re.findall(r"""'[^']*'|"[^"]*"|\S+""", segment)[1:]]
     flags = [a for a in args if a.startswith("-")]
     recursive = any(a in ("--recursive",) or (not a.startswith("--") and re.search(r"[rR]", a)) for a in flags)
-    return recursive and any(BROAD_TARGET.match(a) for a in args if not a.startswith("-"))
+    return recursive and any(target.match(a) for target in BROAD_TARGETS for a in args if not a.startswith("-"))
 
 
 def matches(command: str) -> list[str]:
@@ -139,7 +146,7 @@ def matches(command: str) -> list[str]:
         for label, name, verb in WORD_RULES:
             if re.match(rf"^(?i:{name})(?:\.exe|\.cmd)?(?![\w-])", segment) and any(re.fullmatch(verb, w) for w in rest):
                 hits.append(label)
-        if re.match(r"^(?i:kubectl)(?![\w-])", segment) and re.search(r"\brollout\s+(?:restart|undo)\b", " ".join(rest)):
+        if re.match(r"^kubectl(?![\w-])", segment, re.I) and re.search(r"\brollout\s+(?:restart|undo)\b", " ".join(rest)):
             hits.append("kubectl rollout restart or undo")
         if broad_rm(segment):
             hits.append("recursive rm on a broad path")

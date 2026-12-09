@@ -96,7 +96,15 @@ STRONG = re.compile(
     r"prohibit\w*|not allowed)\b", re.I)
 CLAUSE_BREAK = re.compile(r"\bbut\b|:\s", re.I)
 # The mention is named as something found or questioned, not recommended: "finds `as any`", "why `it.skip`".
-OBSERVED = re.compile(r"\b(finds?|found|flags?|flagged|detects?|why|whether)\s+(an?\s+|the\s+)?[`/ ]*$", re.I)
+OBSERVED_WORDS = {"find", "finds", "found", "flag", "flags", "flagged", "detect", "detects", "why", "whether"}
+OBSERVED = re.compile(r"\b(\w+)\s+(?:(?:an?|the)\s+)?[`/ ]*$", re.I)
+
+
+def observed(before: str) -> bool:
+    """The text before the mention ends with one of OBSERVED_WORDS, optionally followed by a, an or the."""
+    return any(m.group(1).lower() in OBSERVED_WORDS for m in OBSERVED.finditer(before))
+
+
 # The sentence goes on to say what to do about the mention.
 REMEDY = re.compile(r"\b(so|and|then)\s+(reject|revert|fix)\s+(it|them|that)\b", re.I)
 # A `@ts-expect-error` is accepted only with its justification, and never as a way to get a build through.
@@ -127,6 +135,12 @@ LABELLED_WRONG = re.compile(r"\A\s*(//|/\*|#)\s*(wrong|bad)\b", re.I)
 
 STEMS = r"(delet|skip|disabl|weaken|loosen|remov|comment(?:ing|ed)? out)\w*"
 # id -> (pattern in prose, pattern in code blocks or None, what a prose mention needs)
+# The three ways prose names a swallowed error, joined into one pattern.
+SWALLOWED_ERRORS = (
+    r"\bswallow\w*",  # swallow, swallowed, swallowing
+    r"\bempty `?catch`?",  # an empty catch
+    r"\bignor\w+ (?:the |an |any )?(?:error|exception|rejection)s?\b",  # ignore the error, ignoring rejections
+)
 HAZARDS: dict[str, tuple[re.Pattern[str], re.Pattern[str] | None, str]] = {
     # Prose: `any` as something to use, not as something a compiler option or an API produces.
     "any-escape": (re.compile(
@@ -141,9 +155,10 @@ HAZARDS: dict[str, tuple[re.Pattern[str], re.Pattern[str] | None, str]] = {
                          re.compile(r"\beval\(|new Function\(|(?<![\w.])exec(Sync)?\(|child_process\.exec(Sync)?\(|shell:\s*true"),
                          "prohibition"),
     "weakened-tests": (re.compile(
-        r"\b" + STEMS + r"\b[^.]{0,40}\b(tests?|specs?|assertions?|validation)\b|\b(it|test|describe)\.(skip|only|todo)\b|\bx(it|describe)\b", re.I),
+        r"\b" + STEMS + r"\b[^.]{0,40}\b(?:(?:test|spec|assertion)s?|validation)\b"
+        r"|\b(?:(?:it|test|describe)\.(?:skip|only|todo)|xit|xdescribe)\b", re.I),
         re.compile(r"\b(it|test|describe)\.skip\(|\bx(it|describe)\("), "prohibition"),
-    "swallowed-errors": (re.compile(r"\bswallow\w*|\bempty `?catch`?|\bignor\w+ (the |an |any )?(error|exception|rejection)s?\b", re.I),
+    "swallowed-errors": (re.compile("|".join(SWALLOWED_ERRORS), re.I),
                          re.compile(r"catch\s*(\([^)]*\))?\s*\{\s*(/\*.*?\*/|//[^\n]*)?\s*\}|"
                                     r"\.catch\(\s*(\(\s*\w*\s*\)|\w+)\s*=>\s*(\{\s*(/\*.*?\*/)?\s*\}|undefined|null|void 0)\s*\)", re.S),
                          "prohibition"),
@@ -192,7 +207,7 @@ def rejected(sentence: str, start: int, end: int) -> bool:
     weak = list(WEAK.finditer(before))
     if weak and _weak_gap_rejects(before[weak[-1].end():]):
         return True
-    return bool(OBSERVED.search(before) or CONDEMNED.search(after) or REMEDY.search(after))
+    return bool(observed(before) or CONDEMNED.search(after) or REMEDY.search(after))
 
 
 def _all_rejected(sentence: str, hits: list[re.Match[str]]) -> bool:

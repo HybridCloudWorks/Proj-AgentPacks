@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404 - runs the pack's own scripts with fixed arguments
 import sys
 import tempfile
 import unittest
@@ -87,7 +87,9 @@ ROUTING_KINDS = (("prompts?", PROMPTS), ("skills?", SKILLS), ("specialists?|agen
 
 def responsible_skills(text: str) -> list[str]:
     """The first sentence after "Responsible skills:" and each bullet name under a "Responsible skills" heading."""
-    named = [m.group(1) for m in re.finditer(r"(?m)^Responsible skills: (.*?)(?:\. |\.?$)", text)]
+    # The text up to the first ". ", or the whole line without one final full stop.
+    lines = re.findall(r"(?m)^Responsible skills: (.*)$", text)
+    named = [line.split(". ", 1)[0] if ". " in line else line.removesuffix(".") for line in lines]
     return named + re.findall(r"(?m)^- ([a-z0-9-]+):", section(text, "Responsible skills"))
 
 
@@ -123,7 +125,8 @@ def section(text: str, heading: str) -> str:
 
 
 def run(script: str, *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, "-I", "-B", str(TOOLING / script), *args],
+    # The pack's own script, run by this interpreter with arguments the test chooses.
+    return subprocess.run([sys.executable, "-I", "-B", str(TOOLING / script), *args],  # nosec B603
                           capture_output=True, text=True, timeout=60, cwd=cwd)
 
 
@@ -638,7 +641,8 @@ class CommandGuardTests(unittest.TestCase):
                "curl -X GET https://example.test/items", "Invoke-RestMethod https://example.test/items -Method Get",
                "wget -T 5 https://example.test/a.zip", "Invoke-WebRequest https://example.test/a -TimeoutSec 5",
                # Commands that only quote or contain dangerous text, and local clean-up of build output.
-               "echo 'git push is blocked'", 'git commit -m "then git push"', 'echo "a \\" ; git push"', "grep -rn 'npm publish' docs", "az group list --query \"[?name=='update-rg']\"",
+               "echo 'git push is blocked'", 'git commit -m "then git push"', 'echo "a \\" ; git push"',
+               "grep -rn 'npm publish' docs", "az group list --query \"[?name=='update-rg']\"",
                "aws s3 ls s3://bucket/create/", "echo \"run terraform apply; then stop\"", "git log --grep='reset --hard'",
                "cat docs/deploy.md", "npm install deploy-tool", "terraform plan -destroy", "kubectl rollout status deployment/api",
                "kubectl get pods", "docker build -t app .", "gh api repos/o/r/pulls", "gh pr review 12 --comment -b ok",
@@ -845,7 +849,7 @@ class PackageCompletenessTests(unittest.TestCase):
             self.assertTrue(data[name]["activation"].startswith("Use when"), name)
 
     def test_the_capability_map_and_readme_list_every_skill(self):
-        mapped = re.findall(r"(?m)^  [a-z-]+: ([a-z0-9-]+)\s*$", (ROOT / "compatibility" / "capability-map.yml").read_text(encoding="utf-8"))
+        mapped = re.findall(r"(?m)^ {2}[a-z-]+: ([a-z0-9-]+)\s*$", (ROOT / "compatibility" / "capability-map.yml").read_text(encoding="utf-8"))
         self.assertEqual(SKILLS, sorted(mapped))
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for name in SKILLS:

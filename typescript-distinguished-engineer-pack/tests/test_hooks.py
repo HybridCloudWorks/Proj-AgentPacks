@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import shutil
-import subprocess
+import subprocess  # nosec B404 - runs the pack's own hook scripts with fixed arguments
 import sys
 import tempfile
 import unittest
@@ -40,7 +40,7 @@ class PostReviewHookTests(unittest.TestCase):
             self.skipTest("no `python` command on PATH; the hook calls it by that name")
 
     def run_hook(self, *args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(POST_REVIEW), *args],
+        return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(POST_REVIEW), *args],  # nosec B603
                               cwd=self.tmp.name, env=self.env, capture_output=True, text=True, timeout=120)
 
     def write_report(self, text: str, name: str = "report.md") -> str:
@@ -86,7 +86,7 @@ class PreReviewHookTests(unittest.TestCase):
             self.skipTest("no `python` command on PATH; the hook calls it by that name")
 
     def run_hook(self, target: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(self.PRE_REVIEW), target],
+        return subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(self.PRE_REVIEW), target],  # nosec B603
                               cwd=self.tmp.name, env=self.env, capture_output=True, text=True, timeout=120)
 
     def test_a_valid_directory_exits_zero_and_prints_the_completion_line(self):
