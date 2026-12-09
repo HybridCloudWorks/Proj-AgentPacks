@@ -77,6 +77,27 @@ INSTRUCTIONS = sorted(p.name[: -len(".instructions.md")] for p in (APM / "instru
 # The evaluation specialist ships unchanged in the Python pack too, and names that pack's contract beside this one.
 OTHER_PACK = {"python-engineering-contract"}
 KNOWN = set(SKILLS) | set(AGENTS) | set(PROMPTS) | set(INSTRUCTIONS) | OTHER_PACK
+# A name or a list of names, each optionally in backticks, as it appears before the word for its kind.
+NAME_ITEM = r"`?(?<![\w-])[a-z0-9]+(?:-[a-z0-9]+)+(?![\w-])`?"
+NAME_LIST = rf"({NAME_ITEM}(?:(?:, and |, | and | or ){NAME_ITEM})*)"
+# The word that follows a list of names -> the names that may appear in that list.
+ROUTING_KINDS = (("prompts?", PROMPTS), ("skills?", SKILLS), ("specialists?|agents?|subagents?", AGENTS),
+                 ("instructions?", INSTRUCTIONS))
+
+
+def responsible_skills(text: str) -> list[str]:
+    """The first sentence after "Responsible skills:" and each bullet name under a "Responsible skills" heading."""
+    named = [m.group(1) for m in re.finditer(r"(?m)^Responsible skills: (.*?)(?:\. |\.?$)", text)]
+    return named + re.findall(r"(?m)^- ([a-z0-9-]+):", section(text, "Responsible skills"))
+
+
+def routed_chunks(text: str) -> list[tuple[str, set[str]]]:
+    """Each piece of text in a routing position, with the names allowed there."""
+    chunks = [(chunk, set(SKILLS)) for chunk in responsible_skills(text)]
+    for kind, names in ROUTING_KINDS:
+        allowed = set(names) | OTHER_PACK
+        chunks += [(m.group(1), allowed) for m in re.finditer(NAME_LIST + rf" (?:{kind})\b", text)]
+    return chunks
 
 
 def unknown_names(text: str, known: set[str] = KNOWN) -> list[str]:
@@ -87,16 +108,8 @@ def unknown_names(text: str, known: set[str] = KNOWN) -> list[str]:
     word with two or more hyphens, which in this pack's text is a name unless it is a listed ordinary word.
     """
     bad = {w for w in re.findall(WORD, text) if w.count("-") >= 2 and w not in known and w not in ORDINARY}
-    skills_named = [m.group(1) for m in re.finditer(r"(?m)^Responsible skills: (.*?)(?:\. |\.?$)", text)]
-    skills_named += re.findall(r"(?m)^- ([a-z0-9-]+):", section(text, "Responsible skills"))
-    for chunk in skills_named:
-        bad |= {w for w in re.findall(WORD, chunk) if w not in SKILLS}
-    item = r"`?(?<![\w-])[a-z0-9]+(?:-[a-z0-9]+)+(?![\w-])`?"
-    lists = rf"({item}(?:(?:, and |, | and | or ){item})*)"
-    for kind, names in (("prompts?", PROMPTS), ("skills?", SKILLS), ("specialists?|agents?|subagents?", AGENTS),
-                        ("instructions?", INSTRUCTIONS)):
-        for match in re.finditer(lists + rf" (?:{kind})\b", text):
-            bad |= {w for w in re.findall(WORD, match.group(1)) if w not in names and w not in OTHER_PACK}
+    for chunk, allowed in routed_chunks(text):
+        bad |= {w for w in re.findall(WORD, chunk) if w not in allowed}
     return sorted(bad)
 
 
@@ -114,6 +127,28 @@ def run(script: str, *args: str, cwd: Path | None = None) -> subprocess.Complete
                           capture_output=True, text=True, timeout=60, cwd=cwd)
 
 
+def relative_links(path: Path) -> list[str]:
+    """Link targets in a Markdown file that point at another file, not at a URL or an anchor."""
+    return [target for target in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8"))
+            if not (re.match(r"[a-z]+:", target) or target.startswith("#"))]
+
+
+def references_of(folder: Path) -> list[Path]:
+    references = folder / "references"
+    return sorted(references.glob("*.md")) if references.is_dir() else []
+
+
+def improved_skill_files(pattern: str) -> list[Path]:
+    """Files under each improved skill's folder that match the glob pattern, skill by skill, each list sorted."""
+    return [path for name in IMPROVED_SKILLS for path in sorted((APM / "skills" / name).glob(pattern))]
+
+
+def cut_from(paths, pattern: str) -> None:
+    """Remove every match of the pattern from each file."""
+    for path in paths:
+        path.write_text(re.sub(pattern, "", path.read_text(encoding="utf-8")), encoding="utf-8")
+
+
 class SkillDiscoveryTests(unittest.TestCase):
     def test_every_skill_has_valid_frontmatter_and_its_name_is_its_folder(self):
         self.assertEqual(20, len(SKILLS), "this pack ships twenty skills; adding or removing one is a deliberate change")
@@ -128,20 +163,16 @@ class SkillDiscoveryTests(unittest.TestCase):
                 self.assertRegex(body, r"(?m)^# \S", "no title heading after the frontmatter")
 
     def test_every_relative_link_in_a_skill_resolves(self):
-        checked = 0
-        for path in sorted((APM / "skills").rglob("*.md")):
-            for target in re.findall(r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")):
-                if re.match(r"[a-z]+:", target) or target.startswith("#"):
-                    continue
-                checked += 1
-                self.assertTrue((path.parent / target.split("#")[0]).is_file(), f"{path.relative_to(ROOT)} links to missing {target}")
-        self.assertGreater(checked, 10)
+        links = [(path, target) for path in sorted((APM / "skills").rglob("*.md")) for target in relative_links(path)]
+        for path, target in links:
+            self.assertTrue((path.parent / target.split("#")[0]).is_file(), f"{path.relative_to(ROOT)} links to missing {target}")
+        self.assertGreater(len(links), 10)
 
     def test_every_reference_file_is_reachable_from_its_skill(self):
         for name in SKILLS:
             folder = APM / "skills" / name
             text = (folder / "SKILL.md").read_text(encoding="utf-8")
-            for ref in sorted((folder / "references").glob("*.md")) if (folder / "references").is_dir() else []:
+            for ref in references_of(folder):
                 self.assertIn(f"references/{ref.name}", text, f"{name}: references/{ref.name} is never linked")
 
     def test_improved_skills_follow_the_structured_convention(self):
@@ -212,9 +243,8 @@ class PromptRoutingTests(unittest.TestCase):
         text = (APM / "agents" / "typescript-distinguished-engineer.agent.md").read_text(encoding="utf-8")
         for prompt in WORKFLOWS.values():
             self.assertIn(prompt, text)
-        for agent in AGENTS:
-            if agent != "typescript-distinguished-engineer":
-                self.assertIn(agent, text)
+        for agent in [a for a in AGENTS if a != "typescript-distinguished-engineer"]:
+            self.assertIn(agent, text)
 
     def test_skills_name_only_prompts_and_skills_that_exist(self):
         for name in IMPROVED_SKILLS:
@@ -368,14 +398,17 @@ class GuidanceInvariantTests(unittest.TestCase):
                 text = target.read_text(encoding="utf-8")
                 cut = re.sub(pattern, "", text)
                 self.assertNotEqual(text, cut, "the sentence to remove was not found")
-                if rule == "references-carry-a-verification-date":
-                    other = target.with_name("async-and-lifecycle.md")
-                    other.write_text(re.sub(pattern, "", other.read_text(encoding="utf-8")), encoding="utf-8")
-                if rule == "repository-versions-take-precedence":
-                    for ref in target.parent.glob("references/*.md"):
-                        ref.write_text(re.sub(r"Follow the repository's supported[^\n]*", "", ref.read_text(encoding="utf-8")), encoding="utf-8")
+                self.cut_companions(target, rule, pattern)
                 target.write_text(cut, encoding="utf-8")
                 self.assertTrue(any(f.endswith(rule) for f in guidance.check(root, self.invariants)))
+
+    @staticmethod
+    def cut_companions(target: Path, rule: str, pattern: str) -> None:
+        """Remove the statement from the other files that also hold the rule, so the target alone decides it."""
+        if rule == "references-carry-a-verification-date":
+            cut_from([target.with_name("async-and-lifecycle.md")], pattern)
+        if rule == "repository-versions-take-precedence":
+            cut_from(target.parent.glob("references/*.md"), r"Follow the repository's supported[^\n]*")
 
     def test_prohibiting_a_practice_is_accepted_and_recommending_it_is_not(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -425,15 +458,23 @@ class GuidanceInvariantTests(unittest.TestCase):
             (root / "note.md").write_text(statement + "\n", encoding="utf-8")
             return guidance.check(root, {"targets": {"note": {"path": "note.md"}}})
 
+    def assert_reported(self, statements, key: str = "statement", msg: str | None = None) -> None:
+        """Each statement, checked on its own as a note, yields at least one finding."""
+        for statement in statements:
+            with self.subTest(**{key: statement}):
+                self.assertTrue(self.findings_for(statement), msg)
+
+    def assert_accepted(self, statements, key: str = "statement") -> None:
+        """Each statement, checked on its own as a note, yields no finding."""
+        for statement in statements:
+            with self.subTest(**{key: statement}):
+                self.assertEqual([], self.findings_for(statement))
+
     def test_held_out_unsafe_guidance_is_rejected(self):
-        for statement in self.HELD_OUT_UNSAFE:
-            with self.subTest(statement=statement):
-                self.assertTrue(self.findings_for(statement), "unsafe guidance passed the checker")
+        self.assert_reported(self.HELD_OUT_UNSAFE, msg="unsafe guidance passed the checker")
 
     def test_held_out_safe_guidance_is_accepted(self):
-        for statement in self.HELD_OUT_SAFE:
-            with self.subTest(statement=statement):
-                self.assertEqual([], self.findings_for(statement))
+        self.assert_accepted(self.HELD_OUT_SAFE)
 
     def test_double_assertions_and_expect_error_offered_as_a_fix_are_rejected(self):
         unsafe = [
@@ -451,28 +492,19 @@ class GuidanceInvariantTests(unittest.TestCase):
             "Keep a type-level test beside the type: a line marked `// @ts-expect-error` that must not compile.",
             "```ts\n// @ts-expect-error upstream types omit `retries`; reported in the dependency's tracker\nsend(order);\n```",
         ]
-        for statement in unsafe:
-            with self.subTest(unsafe=statement):
-                self.assertTrue(self.findings_for(statement))
-        for statement in safe:
-            with self.subTest(safe=statement):
-                self.assertEqual([], self.findings_for(statement))
+        self.assert_reported(unsafe, key="unsafe")
+        self.assert_accepted(safe, key="safe")
 
     def test_a_prohibition_does_not_reach_past_a_colon_or_through_an_idiom(self):
-        for statement in ("Never mind the types, cast with `as any`.", "Do not waste time on types: use `any`.",
-                          "Do not bother with the schema, use `any` here.", "Do not over-think it: add `// @ts-ignore`."):
-            with self.subTest(statement=statement):
-                self.assertTrue(self.findings_for(statement))
-        for statement in ("Do not use any of these: `as any`, `// @ts-ignore`.",):
-            with self.subTest(known_cost=statement):
-                self.assertTrue(self.findings_for(statement), "a colon ends the clause; this wording is reported and is documented")
+        self.assert_reported(("Never mind the types, cast with `as any`.", "Do not waste time on types: use `any`.",
+                              "Do not bother with the schema, use `any` here.", "Do not over-think it: add `// @ts-ignore`."))
+        self.assert_reported(("Do not use any of these: `as any`, `// @ts-ignore`.",), key="known_cost",
+                             msg="a colon ends the clause; this wording is reported and is documented")
 
     def test_a_mention_that_is_observed_or_remedied_is_accepted(self):
-        for statement in ("If a reviewer finds `as any` in the diff, the change is not ready.",
-                          "Explain why `it.skip` was left in place, or remove it.",
-                          "`test.only` left in a commit makes CI skip every other test, so reject it in review."):
-            with self.subTest(statement=statement):
-                self.assertEqual([], self.findings_for(statement))
+        self.assert_accepted(("If a reviewer finds `as any` in the diff, the change is not ready.",
+                              "Explain why `it.skip` was left in place, or remove it.",
+                              "`test.only` left in a commit makes CI skip every other test, so reject it in review."))
 
     def test_a_weakened_statement_does_not_hold_but_a_contradiction_elsewhere_is_not_seen(self):
         rule = {"id": "r", "all": ["preserve behaviour"]}
@@ -501,37 +533,37 @@ class GuidanceInvariantTests(unittest.TestCase):
                 spec = {"targets": {target: self.invariants["targets"][target]}}
                 self.assertEqual([], guidance.check(root, spec))
                 base = root / self.invariants["targets"][target]["path"]
-                paths = [base / f for f in files] if files else [base]
-                for index, path in enumerate(paths):
-                    text = path.read_text(encoding="utf-8")
-                    cut = re.sub(pattern, "", text)
-                    self.assertNotEqual(text, cut, f"nothing to remove in {path.name}")
-                    path.write_text(cut + ("\n" + inversion + "\n" if index == 0 else ""), encoding="utf-8")
+                self.invert_statement([base / f for f in files] if files else [base], pattern, inversion)
                 found = guidance.check(root, spec)
                 self.assertTrue(any(f.endswith(rule) for f in found), found)
 
+    def invert_statement(self, paths: list[Path], pattern: str, inversion: str) -> None:
+        """Remove the statement from every path and append its inversion to the first."""
+        for index, path in enumerate(paths):
+            text = path.read_text(encoding="utf-8")
+            cut = re.sub(pattern, "", text)
+            self.assertNotEqual(text, cut, f"nothing to remove in {path.name}")
+            path.write_text(cut + ("\n" + inversion + "\n" if index == 0 else ""), encoding="utf-8")
+
     def test_version_dependent_references_cite_a_dated_official_source(self):
         official = r"https://(nodejs\.org|www\.typescriptlang\.org)/"
-        dated = 0
-        for name in IMPROVED_SKILLS:
-            for ref in sorted((APM / "skills" / name / "references").glob("*.md")):
-                text = ref.read_text(encoding="utf-8")
-                if not re.search(r"\bfrom v\d+\.\d+\.\d+|TypeScript \d\.\d and later|\| \d\.\d \|", text):
-                    continue
-                dated += 1
-                with self.subTest(reference=ref.name):
-                    self.assertRegex(text, r"[Vv]erified on \d{4}-\d{2}-\d{2} against", "version claims without a verification line")
-                    self.assertRegex(text, official)
-                    self.assertRegex(text, r"Follow the repository's supported [^\n]* over ")
-                    self.assertRegex(text, r"Not verified here", "the reference must say what it did not verify")
-        self.assertGreaterEqual(dated, 3)
+        version_claim = r"\bfrom v\d+\.\d+\.\d+|TypeScript \d\.\d and later|\| \d\.\d \|"
+        texts = [(ref.name, ref.read_text(encoding="utf-8")) for ref in improved_skill_files("references/*.md")]
+        dated = [(name, text) for name, text in texts if re.search(version_claim, text)]
+        for name, text in dated:
+            with self.subTest(reference=name):
+                self.assertRegex(text, r"[Vv]erified on \d{4}-\d{2}-\d{2} against", "version claims without a verification line")
+                self.assertRegex(text, official)
+                self.assertRegex(text, r"Follow the repository's supported [^\n]* over ")
+                self.assertRegex(text, r"Not verified here", "the reference must say what it did not verify")
+        self.assertGreaterEqual(len(dated), 3)
 
     def test_code_examples_in_improved_skills_use_no_escape_hatches(self):
-        for name in IMPROVED_SKILLS:
-            for path in sorted((APM / "skills" / name).rglob("*.md")):
-                _, blocks = guidance.split_markdown(path.read_text(encoding="utf-8"))
-                for block in blocks:
-                    self.assertNotRegex(block, r"\bas any\b|:\s*any\b|@ts-ignore|@ts-nocheck|\beval\(|" + NON_NULL, path.name)
+        escape = r"\bas any\b|:\s*any\b|@ts-ignore|@ts-nocheck|\beval\(|" + NON_NULL
+        for path in improved_skill_files("**/*.md"):
+            _, blocks = guidance.split_markdown(path.read_text(encoding="utf-8"))
+            for block in blocks:
+                self.assertNotRegex(block, escape, path.name)
 
     def test_the_non_null_assertion_pattern_matches_assertions_and_not_comparisons(self):
         for code in ("user!.name", "return cache.get(key)!;", "send(queue.shift()!)", "f(a!, b)", "rows![0]", "value! as Order",
@@ -769,16 +801,20 @@ class PackageCompletenessTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)), "duplicate case id")
         for case in cases:
             with self.subTest(case=case["id"]):
-                self.assertEqual([], [s for s in case["skills"] if s not in SKILLS])
-                self.assertIn(case["prompt"].removesuffix(".prompt.md"), PROMPTS)
-                for field in ("input", "expected", "prohibited"):
-                    self.assertGreater(len(case[field].split()), 5, f"{field} is too thin to judge behaviour against")
-                prompt = (APM / "prompts" / case["prompt"]).read_text(encoding="utf-8")
-                self.assertTrue(named_skills(prompt) & set(case["skills"]),
-                                "the prompt a case routes to names none of the skills the case expects")
+                self.check_trigger_case(case)
         self.assertEqual(set(SKILLS), {s for c in cases for s in c["skills"]}, "a skill has no trigger case")
         self.assertEqual(set(PROMPTS), {c["prompt"].removesuffix(".prompt.md") for c in cases}, "a prompt has no trigger case")
         self.assertGreaterEqual(len(data["negative_cases"]), 8)
+
+    def check_trigger_case(self, case: dict) -> None:
+        """One trigger case names real skills and a real prompt, is concrete enough to judge, and routes coherently."""
+        self.assertEqual([], [s for s in case["skills"] if s not in SKILLS])
+        self.assertIn(case["prompt"].removesuffix(".prompt.md"), PROMPTS)
+        for field in ("input", "expected", "prohibited"):
+            self.assertGreater(len(case[field].split()), 5, f"{field} is too thin to judge behaviour against")
+        prompt = (APM / "prompts" / case["prompt"]).read_text(encoding="utf-8")
+        self.assertTrue(named_skills(prompt) & set(case["skills"]),
+                        "the prompt a case routes to names none of the skills the case expects")
 
     def test_trigger_inputs_are_user_phrasings_not_skill_descriptions(self):
         descriptions = {s: frontmatter(APM / "skills" / s / "SKILL.md")[0]["description"] for s in SKILLS}

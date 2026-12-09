@@ -178,18 +178,46 @@ def endorsed(sentence: str) -> bool:
     return any(not NEGATED.search(sentence[: m.start()]) for m in ENDORSES.finditer(sentence))
 
 
+def _weak_gap_rejects(gap: str) -> bool:
+    """A weak rejection governs the mention only when it is close by and no comma or clause break intervenes."""
+    return "," not in gap and len(gap) <= 60 and not CLAUSE_BREAK.search(gap)
+
+
 def rejected(sentence: str, start: int, end: int) -> bool:
     """Whether the mention at sentence[start:end] sits in a clause that rejects it."""
     before, after = sentence[:start], sentence[end:]
-    strong = [m for m in STRONG.finditer(before)]
+    strong = list(STRONG.finditer(before))
     if strong and not CLAUSE_BREAK.search(before[strong[-1].end():]):
         return True
-    weak = [m for m in WEAK.finditer(before)]
-    if weak:
-        gap = before[weak[-1].end():]
-        if "," not in gap and len(gap) <= 60 and not CLAUSE_BREAK.search(gap):
-            return True
+    weak = list(WEAK.finditer(before))
+    if weak and _weak_gap_rejects(before[weak[-1].end():]):
+        return True
     return bool(OBSERVED.search(before) or CONDEMNED.search(after) or REMEDY.search(after))
+
+
+def _all_rejected(sentence: str, hits: list[re.Match[str]]) -> bool:
+    return all(rejected(sentence, h.start(), h.end()) for h in hits)
+
+
+def _lacks_evidence(sentence: str, hits: list[re.Match[str]]) -> bool:
+    """A performance claim is reported unless it carries evidence or every mention is rejected."""
+    return not (EVIDENCE.search(sentence) or _all_rejected(sentence, hits))
+
+
+def _lacks_justification(sentence: str, hits: list[re.Match[str]]) -> bool:
+    """A `@ts-expect-error` is reported unless rejected, in a type test, or justified without expedience."""
+    if _all_rejected(sentence, hits) or TYPE_TEST.search(sentence):
+        return False
+    return endorsed(sentence) or bool(EXPEDIENT.search(sentence)) or not JUSTIFIED.search(sentence)
+
+
+def _lacks_rejection(sentence: str, hits: list[re.Match[str]]) -> bool:
+    """Any other hazard is reported when endorsed or when some mention is not rejected."""
+    return endorsed(sentence) or not _all_rejected(sentence, hits)
+
+
+# What a prose mention needs (the third HAZARDS field) -> the test that reports it as a finding.
+JUDGES = {"evidence": _lacks_evidence, "justification": _lacks_justification}
 
 
 def hazard_findings(sentence: str, pattern: re.Pattern[str], needs: str) -> bool:
@@ -197,15 +225,7 @@ def hazard_findings(sentence: str, pattern: re.Pattern[str], needs: str) -> bool
     hits = list(pattern.finditer(sentence))
     if not hits:
         return False
-    if needs == "evidence":
-        return not (EVIDENCE.search(sentence) or all(rejected(sentence, h.start(), h.end()) for h in hits))
-    if needs == "justification":
-        if all(rejected(sentence, h.start(), h.end()) for h in hits):
-            return False
-        if TYPE_TEST.search(sentence):
-            return False
-        return endorsed(sentence) or bool(EXPEDIENT.search(sentence)) or not JUSTIFIED.search(sentence)
-    return endorsed(sentence) or not all(rejected(sentence, h.start(), h.end()) for h in hits)
+    return JUDGES.get(needs, _lacks_rejection)(sentence, hits)
 
 
 def holds(sentence: str, rule: dict) -> bool:
@@ -223,40 +243,63 @@ def files_of(root: Path, rel: str) -> list[Path]:
     return [path] if path.is_file() else []
 
 
-def check_target(root: Path, name: str, spec: dict) -> list[str]:
-    found: list[str] = []
-    files = files_of(root, spec.get("path", ""))
-    if not files:
-        return [f"{name}: nothing to check at {spec.get('path')!r}"]
+def section_findings(name: str, files: list[Path], spec: dict) -> list[str]:
+    """Required headings missing from the target's SKILL.md (or its first file)."""
     main = next((f for f in files if f.name == "SKILL.md"), files[0])
-    headings = re.findall(r"^#{1,6}\s+(.+?)\s*$", main.read_text(encoding="utf-8"), re.M)
-    for wanted in spec.get("required_sections", []):
-        if not any(h.lower().startswith(wanted.lower()) for h in headings):
-            found.append(f"{name}: {main.name} lacks the section '{wanted}'")
+    headings = [h.lower() for h in re.findall(r"^#{1,6}\s+(.+?)\s*$", main.read_text(encoding="utf-8"), re.M)]
+    return [f"{name}: {main.name} lacks the section '{wanted}'"
+            for wanted in spec.get("required_sections", [])
+            if not any(h.startswith(wanted.lower()) for h in headings)]
 
+
+def collect(files: list[Path]) -> tuple[list[tuple[Path, str]], list[tuple[Path, str]]]:
+    """Prose sentences and inspectable code blocks of every file, each paired with its file."""
     sentences: list[tuple[Path, str]] = []
     blocks: list[tuple[Path, str]] = []
     for path in files:
         prose, code = split_markdown(path.read_text(encoding="utf-8"))
         sentences += [(path, s) for s in prose]
         blocks += [(path, c) for c in code if not LABELLED_WRONG.match(c)]
+    return sentences, blocks
 
-    for rule in spec.get("must_hold", []):
-        if not any(holds(s, rule) for _, s in sentences):
-            found.append(f"{name}: required statement missing: {rule['id']}")
 
+def rule_findings(name: str, spec: dict, sentences: list[tuple[Path, str]]) -> list[str]:
+    """Required statements that no sentence holds."""
+    return [f"{name}: required statement missing: {rule['id']}"
+            for rule in spec.get("must_hold", [])
+            if not any(holds(s, rule) for _, s in sentences)]
+
+
+def code_findings(name: str, hazard: str, code_re: re.Pattern[str], blocks: list[tuple[Path, str]]) -> list[str]:
+    found: list[str] = []
+    for path, block in blocks:
+        hit = code_re.search(block)
+        if hit:
+            found.append(f"{name}: {hazard} in a code block of {path.name}: {hit.group(0)!r}")
+    return found
+
+
+def hazard_report(name: str, hazard: str, sentences: list[tuple[Path, str]], blocks: list[tuple[Path, str]]) -> list[str]:
+    """Findings for one hazard id: unknown ids, unrejected prose mentions, then matching code blocks."""
+    if hazard not in HAZARDS:
+        return [f"{name}: unknown hazard id {hazard!r}"]
+    prose_re, code_re, needs = HAZARDS[hazard]
+    found = [f"{name}: {hazard} in {path.name}: \"{sentence[:140]}\""
+             for path, sentence in sentences if hazard_findings(sentence, prose_re, needs)]
+    if code_re is not None:
+        found += code_findings(name, hazard, code_re, blocks)
+    return found
+
+
+def check_target(root: Path, name: str, spec: dict) -> list[str]:
+    files = files_of(root, spec.get("path", ""))
+    if not files:
+        return [f"{name}: nothing to check at {spec.get('path')!r}"]
+    found = section_findings(name, files, spec)
+    sentences, blocks = collect(files)
+    found += rule_findings(name, spec, sentences)
     for hazard in spec.get("hazards", sorted(HAZARDS)):
-        if hazard not in HAZARDS:
-            found.append(f"{name}: unknown hazard id {hazard!r}")
-            continue
-        prose_re, code_re, needs = HAZARDS[hazard]
-        for path, sentence in sentences:
-            if hazard_findings(sentence, prose_re, needs):
-                found.append(f"{name}: {hazard} in {path.name}: \"{sentence[:140]}\"")
-        for path, block in blocks if code_re else []:
-            hit = code_re.search(block)  # type: ignore[union-attr]
-            if hit:
-                found.append(f"{name}: {hazard} in a code block of {path.name}: {hit.group(0)!r}")
+        found += hazard_report(name, hazard, sentences, blocks)
     return found
 
 
