@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: typescript-distinguished-engineer 1.5.0
+Pack: typescript-distinguished-engineer 1.6.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 216  Passed: 215  Failed: 0  Skipped: 1
+Checks: 230  Passed: 230  Failed: 0  Skipped: 0
 
 ## Scope
 
-4 agents, 20 skills, 6 instruction files, 9 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+4 agents, 20 skills, 6 instruction files, 12 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -159,6 +159,9 @@ Checks: 216  Passed: 215  Failed: 0  Skipped: 1
 | structural | prompt diagnose-failure.prompt.md: description | pass |  |
 | structural | prompt evaluate-agent.prompt.md: description | pass |  |
 | structural | prompt implement-typescript-feature.prompt.md: description | pass |  |
+| structural | prompt modernize-typescript-code.prompt.md: description | pass |  |
+| structural | prompt optimize-typescript-performance.prompt.md: description | pass |  |
+| structural | prompt refactor-typescript-code.prompt.md: description | pass |  |
 | structural | prompt release-readiness.prompt.md: description | pass |  |
 | structural | prompt review-typescript-pull-request.prompt.md: description | pass |  |
 | structural | prompt validate-web-flow.prompt.md: description | pass |  |
@@ -179,6 +182,9 @@ Checks: 216  Passed: 215  Failed: 0  Skipped: 1
 | structural | installed content .apm/prompts/diagnose-failure.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/evaluate-agent.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/implement-typescript-feature.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/modernize-typescript-code.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/optimize-typescript-performance.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/refactor-typescript-code.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/release-readiness.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/review-typescript-pull-request.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/validate-web-flow.prompt.md: references only installed things | pass |  |
@@ -197,9 +203,12 @@ Checks: 216  Passed: 215  Failed: 0  Skipped: 1
 | structural | installed content .apm/skills/enterprise-architecture-and-adr/adr-template.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/enterprise-architecture-and-adr/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/frontend-react-engineering/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/javascript-node-runtime-engineering/references/async-and-lifecycle.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/javascript-node-runtime-engineering/references/modules-and-runtime-types.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/javascript-node-runtime-engineering/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/layered-testing-and-test-engineering/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/mcp-typescript-engineering/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/performance-reliability-and-operability/references/measurement.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/performance-reliability-and-operability/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/playwright-validation/references/python.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/playwright-validation/references/typescript.md: references only installed things | pass |  |
@@ -212,6 +221,8 @@ Checks: 216  Passed: 215  Failed: 0  Skipped: 1
 | structural | installed content .apm/skills/secure-agent-engineering/references/typescript.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/secure-agent-engineering/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/typescript-distinguished-engineer-orchestration/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/typescript-strict-engineering/references/boundaries-and-compatibility.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/typescript-strict-engineering/references/type-design.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/typescript-strict-engineering/SKILL.md: references only installed things | pass |  |
 | structural | pack doc README.md: describes the current layout | pass |  |
 | structural | pack doc DESCRIPTION.md: describes the current layout | pass |  |
@@ -229,12 +240,15 @@ Checks: 216  Passed: 215  Failed: 0  Skipped: 1
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
+| structural | tests/capability-coverage.yml names every skill exactly once | pass | 20 requirements for 20 skills |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
-| executable | pack unit tests | skipped | no test_*.py in tests/ |
+| executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
 | executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
 | executable | copilot: 4 agents generated | pass | found 4 |

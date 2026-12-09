@@ -1,4 +1,4 @@
-# python-distinguished-engineer 2.4.0: artifact catalog
+# python-distinguished-engineer 2.5.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 

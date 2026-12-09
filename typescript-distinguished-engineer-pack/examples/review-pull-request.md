@@ -85,7 +85,7 @@ The migration was also reviewed. It is additive and indexes `share_id`, which is
 | `pnpm typecheck` | 0 errors |
 | `pnpm test` | 312 passed |
 | `gh pr checks 418` | `ci / test` and `ci / e2e` passed on `9c41e2f` |
-| Local dev-server request to a share URL (security reviewer) | request log line contained the share secret |
+| Local dev-server request to a share URL (run by the primary at the security reviewer's request) | request log line contained the share secret |
 | `pnpm test:e2e` locally | skipped: CI already ran it on the same commit |
 | XSS payload in a browser | skipped: recommended as a regression test instead of an ad-hoc exploit |
 
