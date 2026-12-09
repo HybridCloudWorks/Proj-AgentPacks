@@ -279,7 +279,30 @@ class ValidatorTests(unittest.TestCase):
             validate_pack.consistency(pack, rep, {"skills": sorted(skills)})
             rows = [row for row in rep.rows if "refers only to skills the pack ships" in row[1]]
             self.assertEqual(len(rows), 2, pack.name)
-            self.assertEqual([row for row in rows if row[2] != "pass"], [], pack.name)
+            self.assertEqual([row for row in rows if row[2] == "FAIL"], [], pack.name)
+            if pack.name in ("python-distinguished-engineer-pack", "typescript-distinguished-engineer-pack"):
+                self.assertEqual([row[2] for row in rows], ["pass", "pass"], pack.name)
+
+    def test_a_file_with_no_recognised_skill_reference_is_skipped_not_passed(self) -> None:
+        rep = validate_pack.Report()
+        (self.pack / "tests" / "trigger-cases.yml").write_text('{"cases": [{"id": "x", "owner": "no-such-skill"}]}', encoding="utf-8")
+        skills = sorted(p.name for p in (self.pack / ".apm" / "skills").iterdir() if p.is_dir())
+        validate_pack.consistency(self.pack, rep, {"skills": skills})
+        row = next(r for r in rep.rows if r[1] == "tests/trigger-cases.yml refers only to skills the pack ships")
+        self.assertEqual(row[2], "skipped")
+
+    def test_a_skill_key_with_an_uncheckable_shape_fails(self) -> None:
+        for shape in ('"skills": "python-testing"', '"skill": ["python-testing"]', '"skills": ["python-testing", 1]',
+                      '"skills": [{"name": "bogus"}]', '"skills": {"bogus": {}}', '"skill_map": ["bogus"]'):
+            malformed: list[str] = []
+            validate_pack.skill_references(json.loads('{"cases": [{' + shape + '}]}'), malformed)
+            self.assertTrue(malformed, shape)
+        rep = validate_pack.Report()
+        (self.pack / "tests" / "trigger-cases.yml").write_text('{"cases": [{"skills": "python-testing"}]}', encoding="utf-8")
+        skills = sorted(p.name for p in (self.pack / ".apm" / "skills").iterdir() if p.is_dir())
+        validate_pack.consistency(self.pack, rep, {"skills": skills})
+        row = next(r for r in rep.rows if r[1] == "tests/trigger-cases.yml refers only to skills the pack ships")
+        self.assertEqual(row[2], "FAIL")
 
     def test_read_only_agent_with_a_shell_that_does_not_say_so_fails(self) -> None:
         check = "agent python-performance-engineer: a read-only agent with a shell says its shell can change things"
@@ -308,7 +331,10 @@ class ValidatorTests(unittest.TestCase):
                      "it has a shell, and a shell can still modify files and systems"):
             self.assertTrue(validate_pack.SHELL_LIMIT_STATED.search(text), text)
         for text in ("Use shell execution only for non-deploying validation.", "Approved non-destructive shell validation.",
-                     "The shell is limited. Nobody can write here."):
+                     "The shell is limited. Nobody can write here.", "its shell can't change anything",
+                     "The shell can never write files.", "This shell can not modify anything, so it is safe.",
+                     "Its shell cannot write files.", "Use the shell so you can write a report to the primary.",
+                     "shell scripts can change between versions", "No shell here can delete data."):
             self.assertFalse(validate_pack.SHELL_LIMIT_STATED.search(text), text)
 
     def test_shipped_typescript_reviewer_has_no_shell_and_no_web(self) -> None:

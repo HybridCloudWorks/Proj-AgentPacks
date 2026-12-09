@@ -55,8 +55,8 @@ Handoff to `typescript-security-reviewer`:
 Specialist response:
 
 - Findings or changes: the High and Medium rows below marked "security".
-- Evidence and source locations: file and line for each finding. For the log leak, the reviewer started the dev server against the synthetic seed data, requested a share URL, and found the full query string in the request log line.
-- Tests performed and results: the local dev-server request described above; no XSS payload was executed.
+- Evidence and source locations: file and line for each finding. For the log leak, the reviewer has no shell, so it asked the primary to start the dev server against the synthetic seed data and request a share URL; the primary returned the request log line, which contained the full query string.
+- Tests performed and results: none run by the reviewer; the local dev-server request described above was run by the primary at its request; no XSS payload was executed.
 - Open risks and confidence limitations: the XSS is a static finding. Exploitability depends on renderer options, which were read but not exercised in a browser.
 - Recommended next action: fix both High findings before human review; add negative tests.
 

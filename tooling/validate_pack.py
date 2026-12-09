@@ -105,8 +105,11 @@ INTENTS = {"read", "edit", "shell", "web", "delegate", "todo", "mcp", "notion-re
 # `shell` stays here although a shell can write files and change systems: no tool limit makes a shell read-only,
 # so for an agent that keeps one the claim is a rule it follows, and its body must say so (SHELL_LIMIT_STATED).
 READ_ONLY_INTENTS = {"read", "shell", "web", "todo", "notion-read"}
-# What the body of such an agent has to say, in some wording: that its shell can write, change, modify or delete.
-SHELL_LIMIT_STATED = re.compile(r"(?i)\bshell\b[^.\n]{0,40}\bcan\b[^.\n]{0,20}\b(write|change|modify|alter|delete)")
+# What the body of such an agent has to say: that a shell can write, change, modify, alter or delete. The shell is
+# the subject and the verb follows directly, so a denial ("its shell can never write") or a passing mention of a
+# shell ("use the shell so you can write a report") does not count. A wording check, not proof of behaviour.
+SHELL_LIMIT_STATED = re.compile(
+    r"(?i)\b(?:a|the|its|this|that)\s+shell\s+can\s+(?:(?:also|still)\s+)?(?:write|change|modify|alter|delete)\b")
 # Agents that claimed read-only with a shell before the rule existed and do not say it yet. Their check is
 # reported as skipped, never as passed. Do not add to this set; remove a name when its body states the limit.
 SHELL_LIMIT_NOT_YET_STATED = {"apple-code-reviewer", "cloud-prepress-reviewer", "infrastructure-pr-reviewer"}
@@ -366,23 +369,27 @@ def _strings(value) -> list[str]:
     return []
 
 
-def skill_references(value: object) -> list[str]:
+def skill_references(value: object, malformed: list[str] | None = None) -> list[str]:
     """The skill names test metadata refers to, found by the key that holds them and never by how a string looks:
-    `skill: name`, `skills: [names]`, `expected_skills: [names]` and the keys of a `skill_map` mapping."""
+    `skill: name`, `skills: [names]`, `expected_skills: [names]` and the keys of a `skill_map` mapping.
+    A recognised key that holds another shape names no skill that can be checked: it is added to `malformed`."""
     found: list[str] = []
     if isinstance(value, list):
         for item in value:
-            found += skill_references(item)
+            found += skill_references(item, malformed)
     elif isinstance(value, dict):
         for key, item in value.items():
             if key == "skill" and isinstance(item, str):
                 found.append(item)
             elif key in ("skills", "expected_skills") and isinstance(item, list) and all(isinstance(s, str) for s in item):
                 found += item
-            elif key == "skill_map" and isinstance(item, dict):
-                found += [s for s in item if isinstance(s, str)]
+            elif key == "skill_map" and isinstance(item, dict) and all(isinstance(s, str) for s in item):
+                found += list(item)
+            elif key in ("skill", "skills", "expected_skills", "skill_map"):
+                if malformed is not None:
+                    malformed.append(f"{key}: {type(item).__name__}")
             else:
-                found += skill_references(item)
+                found += skill_references(item, malformed)
     return found
 
 
@@ -425,14 +432,25 @@ def consistency(root: Path, rep: Report, info: dict[str, object]) -> None:
         if data is None:
             continue
         strings = _strings(data)
-        unknown = sorted(set(skill_references(data)) - skills)
-        rep.add("structural", f"{rel} refers only to skills the pack ships", not unknown, ", ".join(unknown[:6]))
+        malformed: list[str] = []
+        referenced = set(skill_references(data, malformed))
+        unknown = sorted(referenced - skills)
+        if malformed:
+            rep.add("structural", f"{rel} refers only to skills the pack ships", False,
+                    "a skill key holds a shape that cannot be checked: " + ", ".join(sorted(set(malformed))[:6]))
+        elif not referenced:
+            # Nothing was checked, so this is not a pass: the file names skills, if at all, under a key not read here.
+            rep.add("structural", f"{rel} refers only to skills the pack ships", None,
+                    "no skill reference recognised (skill, skills, expected_skills, skill_map)")
+        else:
+            rep.add("structural", f"{rel} refers only to skills the pack ships", not unknown, ", ".join(unknown[:6]))
         bad = sorted({s for s in strings if s.endswith(".prompt.md")} - prompts)
         rep.add("structural", f"{rel} prompt files exist", not bad, ", ".join(bad))
         if isinstance(data, dict) and "requirements" in data:
             reqs = data["requirements"]
             rep.add("structural", f"{rel} names every skill exactly once",
-                    sorted(r.get("skill") for r in reqs) == sorted(skills), f"{len(reqs)} requirements for {len(skills)} skills")
+                    sorted(str(r.get("skill")) for r in reqs if isinstance(r, dict)) == sorted(skills),
+                    f"{len(reqs)} requirements for {len(skills)} skills")
 
     rc = load("tests/report-contract.yml")
     contract = next(iter((root / ".apm" / "instructions").glob("*contract*.instructions.md")), None)
