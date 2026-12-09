@@ -340,7 +340,10 @@ class ValidatorTests(unittest.TestCase):
                      "The shell can write nothing.", "Its shell can delete no file outside the workspace.",
                      "It is false that the shell can modify files.", "Whether the shell can write is irrelevant here.",
                      "Do not believe that a shell can change systems.", "The shell can alter\nnothing.",
-                     "It is a myth that a shell can delete data."):
+                     "It is a myth that a shell can delete data.", "It is not the case that the shell can write files.",
+                     "I doubt that a shell can change files.", "It is wrong that the shell can delete files.",
+                     "Nobody claims that a shell can change systems.",
+                     "Under no circumstances believe the shell can modify state."):
             self.assertFalse(validate_pack.states_shell_limit(text), text)
 
     def test_shipped_typescript_reviewer_has_no_shell_and_no_web(self) -> None:

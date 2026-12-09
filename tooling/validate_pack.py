@@ -112,19 +112,24 @@ SHELL_LIMIT_STATED = re.compile(
     r"(?i)\b(?:a|the|its|this|that)\s+shell\s+can\s+(?:(?:also|still)\s+)?(?:write|change|modify|alter|delete)\b"
     r"(?!\s+(?:no|nothing|none|neither|never|not)\b)")
 # Words that turn the sentence around when they come before the statement: "it is false that a shell can write".
+# A fixed list: a denial worded another way is not recognised.
 SHELL_LIMIT_DENIED = re.compile(
-    r"(?i)\b(?:false|untrue|not\s+true|myth|whether|irrelevant|(?:do\s+not|don['’]t|never)\s+(?:believe|assume|think))\b")
+    r"(?i)\b(?:false|untrue|wrong|not\s+(?:true|the\s+case)|myth|whether|irrelevant|doubt\w*|nobody|no\s+one|contrary"
+    r"|(?:do\s+not|don['’]t|never|no\s+circumstances)\s+(?:believe|assume|think))\b")
 
 
 def states_shell_limit(body: str) -> bool:
     """True when the text says, as a plain statement, that a shell can write, change, modify, alter or delete.
-    A statement whose object is "nothing" or "no file", or whose sentence denies it first, does not count.
-    This reads wording only: it cannot tell whether the agent keeps to the limit."""
+    A statement whose object is "nothing" or "no file", or whose sentence first denies it with one of the words in
+    SHELL_LIMIT_DENIED, does not count. This reads wording only, against fixed lists: a denial or a condition worded
+    another way can still count, and it cannot tell whether the agent keeps to the limit."""
     for found in SHELL_LIMIT_STATED.finditer(body):
         start = max(body.rfind(".", 0, found.start()), body.rfind("\n\n", 0, found.start())) + 1
         if not SHELL_LIMIT_DENIED.search(body[start:found.start()]):
             return True
     return False
+
+
 # Agents that claimed read-only with a shell before the rule existed and do not say it yet. Their check is
 # reported as skipped, never as passed. Do not add to this set; remove a name when its body states the limit.
 SHELL_LIMIT_NOT_YET_STATED = {"apple-code-reviewer", "cloud-prepress-reviewer", "infrastructure-pr-reviewer"}
@@ -456,7 +461,9 @@ def consistency(root: Path, rep: Report, info: dict[str, object]) -> None:
         unknown = sorted(referenced - skills)
         if malformed:
             rep.add("structural", f"{rel} refers only to skills the pack ships", False,
-                    "a skill key or shape that cannot be checked: " + ", ".join(sorted(set(malformed))[:6]))
+                    "a skill key or shape that cannot be checked: " + ", ".join(sorted(set(malformed))[:6])
+                    + "; supported: skill (a name), skills and expected_skills (lists of names), skill_map (a mapping"
+                    " keyed by name); any other key with \"skill\" in its name is reported")
         elif not referenced:
             # Nothing was checked, so this is not a pass: the file names skills, if at all, under a key not read here.
             rep.add("structural", f"{rel} refers only to skills the pack ships", None,
