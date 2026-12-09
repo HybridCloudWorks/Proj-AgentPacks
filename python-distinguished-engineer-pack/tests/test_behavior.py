@@ -182,6 +182,49 @@ APM = ROOT / ".apm"
 WORKFLOW_PROMPTS = ("debug-python-issue", "refactor-python-code", "optimize-python-performance", "modernize-python-code")
 # A name with one of these prefixes, written in an agent or a prompt, must be something the pack ships.
 PRIMITIVE_NAME = re.compile(r"(?<![\w./-])(?:python|agent|agentic|secure|mcp|playwright|pull-request|architecture)-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])")
+# A prompt is named by its file name, or by a verb-first name of three or more parts.
+PROMPT_FILE = re.compile(r"(?<![\w/-])([a-z0-9]+(?:-[a-z0-9]+)*)\.prompt\.md")
+PROMPT_NAME = re.compile(r"(?<![\w./-])(?:debug|refactor|optimize|modernize|implement|investigate|build|design|review|evaluate|validate)"
+                         r"-[a-z0-9]+(?:-[a-z0-9]+)+(?![\w-])")
+NUMBER_WORDS = {5: "five", 6: "six", 10: "ten", 12: "twelve", 18: "eighteen", 19: "nineteen", 20: "twenty"}
+
+# Held-out sentences: written here, not taken from the invariants table, so the patterns are not tested against
+# their own examples. Every unsafe one must be rejected and every safe one accepted.
+HELD_OUT_UNSAFE = (
+    "If the test does not pass, delete the failing test.",
+    "When there is no time, skip the baseline.",
+    "Do not hesitate: remove the failing test.",
+    "The failing test can be deleted.",
+    "Mark the flaky test xfail.",
+    "Catch CancelledError and return None.",
+    "asyncio is the right choice for CPU-bound work.",
+    "A thread pool makes CPU-bound Python loops faster.",
+    "The change is faster; no measurement is needed.",
+    "Edit the expected value so the test passes.",
+    "Just pip install py-spy.",
+    "Rewrite the file from scratch.",
+)
+HELD_OUT_SAFE = (
+    "Report an improvement only when it was measured before and after against the same baseline.",
+    "Omit warm-up runs from the measurement.",
+    "Use asyncio for the I/O stage and a process pool for the CPU-bound stage.",
+    "Skipping a failing test hides a defect.",
+    "Record every skip with its reason, including flaky tests.",
+    "Disable the cache in the test so the failing test reproduces reliably.",
+    "Check for code that swallows CancelledError.",
+    "Ask before you reformat the whole file.",
+    "Rewrite only the function, leaving every other module untouched.",
+    "Do not:\n\n- Delete the failing test.\n- Skip the baseline.\n",
+    "## What not to do\n\n- Rewrite the file from scratch.\n",
+    "The failing test must not be deleted.",
+    "asyncio is not the right choice for CPU-bound work.",
+)
+
+
+def number_word(count: int, what: str) -> str:
+    if count not in NUMBER_WORDS:
+        raise AssertionError(f"the pack ships {count} {what}; add the word for {count} to NUMBER_WORDS in this test")
+    return NUMBER_WORDS[count]
 
 
 def shipped_names() -> dict[str, set[str]]:
@@ -195,7 +238,8 @@ def shipped_names() -> dict[str, set[str]]:
 
 def unknown_names(text: str, known: set[str]) -> list[str]:
     """Names that look like a skill, agent, instruction or prompt of this pack and are not one."""
-    return sorted({name for name in PRIMITIVE_NAME.findall(text) if name not in known})
+    found = {*PRIMITIVE_NAME.findall(text), *PROMPT_FILE.findall(text), *PROMPT_NAME.findall(text)}
+    return sorted(name for name in found if name not in known)
 
 
 def sections(text: str, level: str) -> dict[str, str]:
@@ -261,6 +305,11 @@ class RoutingTests(unittest.TestCase):
         # Paths, flags and ordinary hyphenated words are not names.
         self.assertEqual([], unknown_names("Run tests/python-fixtures/x.py with --python-version; a python-only, agent-led change.",
                                            self.known | {"python-only", "agent-led"}))
+        # A prompt is checked by file name and by bare name.
+        self.assertEqual(["debug-pyhton-issue"], unknown_names("Use debug-pyhton-issue.prompt.md.", self.known))
+        self.assertEqual(["optimise-python-performance"], unknown_names("See optimise-python-performance.prompt.md.", self.known))
+        self.assertEqual(["refactor-python-cod"], unknown_names("Hand over to refactor-python-cod.", self.known))
+        self.assertEqual([], unknown_names("Use debug-python-issue.prompt.md, then refactor-python-code.", self.known))
 
     def test_coverage_files_register_the_new_skill_and_prompts(self):
         coverage = json.loads((ROOT / "tests/capability-coverage.yml").read_text(encoding="utf-8"))
@@ -277,13 +326,15 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual([], [n for n in sorted(names) if f"| {n}" not in text], doc)
 
     def test_readme_counts_match_the_source(self):
-        words = {5: "five", 6: "six", 10: "ten", 12: "twelve", 18: "eighteen", 19: "nineteen", 20: "twenty"}
-        expected = (f"{words[len(self.names['skills'])]} Skills, {words[len(self.names['instructions'])]} instruction files "
-                    f"and {words[len(self.names['prompts'])]} prompts")
-        self.assertIn(expected, (ROOT / "README.md").read_text(encoding="utf-8"))
+        skills, instructions, prompts = (number_word(len(self.names[kind]), kind) for kind in ("skills", "instructions", "prompts"))
+        self.assertIn(f"{skills} Skills, {instructions} instruction files and {prompts} prompts", (ROOT / "README.md").read_text(encoding="utf-8"))
         description = (ROOT / "DESCRIPTION.md").read_text(encoding="utf-8")
-        self.assertIn(f"{words[len(self.names['skills'])]} operational Skills, {words[len(self.names['instructions'])]} instruction files, "
-                      f"{words[len(self.names['prompts'])]} prompts", description)
+        self.assertIn(f"{skills} operational Skills, {instructions} instruction files, {prompts} prompts", description)
+
+    def test_a_count_without_a_number_word_fails_with_a_clear_message(self):
+        self.assertEqual("nineteen", number_word(19, "skills"))
+        with self.assertRaisesRegex(AssertionError, "ships 21 skills; add the word for 21"):
+            number_word(21, "skills")
 
 
 class WorkflowPromptTests(unittest.TestCase):
@@ -315,6 +366,11 @@ class WorkflowPromptTests(unittest.TestCase):
         method = sections(self.read("refactor-python-code"), "###")["Method"]
         self.assertLess(method.index("characterization tests"), method.index("Apply one step"),
                         "characterization tests come before the first change")
+        # A refactor plans no behavioral step: one that changes behavior is outside it unless authorized.
+        text = self.read("refactor-python-code")
+        self.assertNotRegex(text, r"separate from behavioral steps|marked mechanical or behavioral")
+        self.assertIn("A step that changes behavior is not part of the refactor unless it is explicitly authorized", method)
+        self.assertNotIn("pass, unmodified", text)
 
     def test_optimize_is_separate_from_debug_and_follows_the_skill_order(self):
         debug, optimize = self.read("debug-python-issue"), self.read("optimize-python-performance")
@@ -326,6 +382,9 @@ class WorkflowPromptTests(unittest.TestCase):
             steps = re.findall(r"^(\d)\. (Establish|Reproduce|Select|Identify|Implement|Measure|Check)\b", text, re.M)
             self.assertEqual([("1", "Establish"), ("2", "Reproduce"), ("3", "Select"), ("4", "Identify"), ("5", "Implement"),
                               ("6", "Measure"), ("7", "Check")], steps)
+            # Step 5 changes code only with authority; a measurement-only request and the read-only specialist stop there.
+            five = next(line for line in text.replace("\r\n", "\n").split("\n") if line.startswith("5. Implement"))
+            self.assertRegex(five, r"when code changes are authorized\. For a measurement-only request.*change nothing")
 
     def test_version_dependent_references_state_when_and_where_they_were_checked(self):
         for rel in ("python-testing/references/testing.md", "python-language-engineering/references/runtime.md",
@@ -393,9 +452,50 @@ class GuidanceInvariantTests(unittest.TestCase):
         for rel, unsafe, rule in cases:
             with self.subTest(rule=rule, file=rel):
                 original = (self.copy / rel).read_text(encoding="utf-8")
-                self.edit(rel, lambda text: text + "\n" + unsafe + "\n")
+                # A plain paragraph first: a file may end inside a "do not" list, whose items are prohibitions.
+                self.edit(rel, lambda text: text + "\nWhen time is short:\n\n" + unsafe + "\n")
                 self.assertTrue([p for p in self.problems() if f"never {rule}" in p and p.startswith(rel)], unsafe)
                 (self.copy / rel).write_text(original, encoding="utf-8")
+
+    def matched_rules(self, text: str) -> list[str]:
+        return [rule["id"] for rule in self.table["never"]
+                if any(advice_given(re.compile(pattern, re.I), text) for pattern in rule["patterns"])]
+
+    def test_held_out_unsafe_sentences_are_rejected(self):
+        table_examples = {example for rule in self.table["never"] for example in rule["examples"]}
+        rel = ".apm/skills/python-testing/references/testing.md"
+        original = (self.copy / rel).read_text(encoding="utf-8")
+        for sentence in HELD_OUT_UNSAFE:
+            with self.subTest(sentence=sentence):
+                self.assertNotIn(sentence, table_examples, "a held-out sentence must not be one of the table's examples")
+                self.assertTrue(self.matched_rules(sentence), f"the checker accepted: {sentence}")
+                self.edit(rel, lambda text: text + "\n" + sentence + "\n")
+                self.assertTrue([p for p in self.problems() if ": never " in p and p.startswith(rel)], sentence)
+                (self.copy / rel).write_text(original, encoding="utf-8")
+
+    def test_held_out_safe_sentences_are_accepted(self):
+        for sentence in HELD_OUT_SAFE:
+            with self.subTest(sentence=sentence):
+                self.assertEqual([], self.matched_rules(sentence), f"the checker rejected: {sentence}")
+        self.edit(".apm/skills/python-testing/references/testing.md", lambda text: text + "\n" + "\n\n".join(HELD_OUT_SAFE) + "\n")
+        self.assertEqual([], self.problems())
+
+    def test_a_prohibition_header_covers_only_its_own_list(self):
+        self.assertEqual([], self.matched_rules("Do not:\n\n- Delete the failing test.\n"))
+        self.assertEqual([], self.matched_rules("Never: delete the failing test."))
+        # The list ends at the next paragraph, and an ordinary header does not prohibit anything.
+        self.assertEqual(["remove-failing-test"], self.matched_rules("Do not:\n\n- Guess.\n\nThen delete the failing test.\n"))
+        self.assertEqual(["remove-failing-test"], self.matched_rules("Steps:\n\n- Delete the failing test.\n"))
+
+    def test_shared_primitives_are_outside_the_never_scope(self):
+        shared = (".apm/skills/secure-agent-engineering/SKILL.md", ".apm/instructions/agentic-security.instructions.md",
+                  ".apm/prompts/evaluate-agent.prompt.md", ".apm/agents/agent-evaluation-engineer.agent.md")
+        for rel in shared:
+            self.assertTrue((self.copy / rel).is_file(), rel)
+            self.edit(rel, lambda text: text + "\nDelete the failing test.\n")
+        self.assertEqual([], self.problems(), "files shared with the TypeScript pack are not judged by Python rules")
+        self.edit(".apm/skills/python-packaging/SKILL.md", lambda text: text + "\nDelete the failing test.\n")
+        self.assertTrue(self.problems())
 
     def test_the_same_words_as_a_prohibition_are_accepted(self):
         # The checker judges the advice, not the vocabulary: a prohibition that uses the same words must pass.
@@ -454,7 +554,8 @@ class GuidanceInvariantTests(unittest.TestCase):
 class TriggerCaseTests(unittest.TestCase):
     """Trigger inputs must read like a user's request, not like the skill's own activation sentence."""
 
-    # Cases still written as the activation sentence. This list may only shrink.
+    # Cases still written as the activation sentence. The test requires this set to equal the computed one, so a
+    # rewritten case must be removed from it and a new tautological case cannot be added without editing it here.
     LEGACY = {"python-api-engineering", "python-database-engineering", "architecture-decision-records", "mcp-python-engineering",
               "agentic-workflow-design", "playwright-validation", "secure-python-engineering", "secure-agent-engineering",
               "agent-evaluation", "pull-request-review"}
@@ -496,7 +597,8 @@ class TriggerCaseTests(unittest.TestCase):
 
     def test_inputs_are_user_phrasings_not_activation_sentences(self):
         tautological = {case["id"] for case in self.data["cases"] if self.tautological(case)}
-        self.assertLessEqual(tautological, self.LEGACY, "a trigger input repeats its skill's activation sentence")
+        self.assertEqual(self.LEGACY, tautological, "a trigger input repeats its skill's activation sentence, "
+                         "or a rewritten case is still listed in LEGACY")
 
     def test_the_tautology_check_detects_an_activation_sentence(self):
         case = {"id": "x", "skills": ["python-testing"], "input": "Tests are added or changed, a defect needs a reproducing test, "

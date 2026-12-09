@@ -7,7 +7,7 @@ Verified on 2026-12-08 against the pages listed under Sources, which documented 
 Decide from measurement, in this order.
 
 1. No measured need for concurrency, or the limit is one downstream resource: write sequential code.
-2. Compare wall-clock time with CPU time for the slow path.
+2. Compare wall-clock time with CPU time for the slow path. `time.process_time()` covers every thread of this process and no child process, so work sent to a process pool or a subprocess shows as waiting here; measure it inside the worker.
    - Mostly waiting (network, database, disk, subprocess): I/O-bound. asyncio fits when the codebase is already async or must hold many connections at once, and async clients exist. In a synchronous codebase that needs a few calls in parallel, a `ThreadPoolExecutor` is the smaller change.
    - Mostly computing in Python: CPU-bound. asyncio does not make it faster, and a coroutine that computes without awaiting stalls every other task on the loop. Reduce the work first, then move it to a `ProcessPoolExecutor`. Threads help only for code that releases the GIL or on a free-threaded runtime.
 3. Mixed: the loop handles I/O; blocking calls go to `asyncio.to_thread` (3.9); CPU-heavy calls go to a process pool through `loop.run_in_executor`.
@@ -35,7 +35,7 @@ A concurrency defect is not by itself a reason to rewrite with asyncio. Shared s
 - Catch it only to clean up, then re-raise. A coroutine that swallows it breaks `TaskGroup`, `asyncio.timeout` and every caller that is waiting for the cancellation to finish.
 - Put cleanup in `finally` or in an `async with`. Cleanup that awaits can be cancelled again by a second request, so keep it short and bounded, and make it safe to run twice.
 - After cancelling a task, await it. Cancellation is complete when the task has finished, not when `cancel()` returns.
-- Decide what happens to work in flight at shutdown and write it down: drained, checkpointed or cancelled. With `asyncio.run`, Ctrl-C cancels the main task and `KeyboardInterrupt` is raised after that task finishes.
+- Decide what happens to work in flight at shutdown and write it down: drained, checkpointed or cancelled. From 3.11, `asyncio.run` and `asyncio.Runner` handle Ctrl-C by cancelling the main task and raising `KeyboardInterrupt` after that task finishes, so its `finally` blocks and context managers run. Before 3.11 `KeyboardInterrupt` is raised wherever the loop happens to be, so do not rely on that cleanup when 3.10 or lower is supported.
 - Work offloaded with `asyncio.to_thread` or `run_in_executor` keeps running after the awaiting task is cancelled; only the wait is abandoned. A thread stops only cooperatively: give the function a `threading.Event` to check, or a timeout on its own blocking calls. A `ProcessPoolExecutor` future can be cancelled only before it starts.
 
 ## Timeouts
@@ -71,6 +71,7 @@ Almost all asyncio objects are not thread-safe. From another thread, schedule a 
 | `asyncio.to_thread`; `asyncio.run` shuts down the default executor; `shutdown(cancel_futures=...)` | 3.9 |
 | `contextlib.aclosing` | 3.10 |
 | `asyncio.TaskGroup`, `asyncio.timeout`, `asyncio.timeout_at`, `asyncio.Runner`, `Task.uncancel`, `Task.cancelling`, `ExceptionGroup` and `except*` | 3.11 |
+| `asyncio.run` and `asyncio.Runner` turn Ctrl-C into cancellation of the main task | 3.11 |
 | `asyncio.eager_task_factory` (tasks start synchronously, which can change the order of execution) | 3.12 |
 | `python -m asyncio ps` and `pstree`; `concurrent.futures.InterpreterPoolExecutor` | 3.14 |
 | `TaskGroup.cancel()` | 3.15 |
@@ -82,11 +83,12 @@ Almost all asyncio objects are not thread-safe. From another thread, schedule a 
 Fetched 2026-12-08:
 
 - https://docs.python.org/3/library/asyncio-task.html (TaskGroup, timeouts, shield, to_thread, cancellation, create_task)
-- https://docs.python.org/3/library/asyncio-runner.html
+- https://docs.python.org/3/library/asyncio-runner.html (handling keyboard interruption, added in 3.11)
+- https://docs.python.org/3/library/time.html (`process_time` is process-wide)
 - https://docs.python.org/3/library/asyncio-dev.html
 - https://docs.python.org/3/library/contextlib.html
 - https://docs.python.org/3/library/concurrent.futures.html
 - https://docs.python.org/3/library/threading.html
 - https://docs.python.org/3/whatsnew/3.14.html (asyncio command-line introspection)
 
-Not re-checked against a page on that date, stated from long-standing documented behavior: that plain `asyncio.gather` leaves the other awaitables running when one fails, the 3.8 version for `CancelledError` deriving from `BaseException`, `asyncio.TimeoutError` being an alias of `TimeoutError` from 3.11, `ExceptionGroup` and `except*` in 3.11, and that a function offloaded to a thread keeps running after its awaiting task is cancelled. Confirm these for the repository's Python version when a decision depends on them.
+Not re-checked against a page on that date, stated from long-standing documented behavior: that plain `asyncio.gather` leaves the other awaitables running when one fails, the 3.8 version for `CancelledError` deriving from `BaseException`, `asyncio.TimeoutError` being an alias of `TimeoutError` from 3.11, `ExceptionGroup` and `except*` in 3.11, that a function offloaded to a thread keeps running after its awaiting task is cancelled, and where `KeyboardInterrupt` is raised before 3.11. Confirm these for the repository's Python version when a decision depends on them.

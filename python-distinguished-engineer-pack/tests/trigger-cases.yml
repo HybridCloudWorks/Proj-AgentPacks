@@ -2,12 +2,12 @@
   "cases": [
     {
       "id": "python-language-engineering",
-      "input": "Our worker pool hangs on macOS but not on Linux CI since we moved from 3.12 to 3.14; the job function is a closure defined inside main(). Find out why and fix it without touching the scheduler.",
+      "input": "Our batch job starts its workers with multiprocessing.Process and the target is a closure defined inside main(). It ran on Linux CI under 3.13 and fails with a pickling error since we moved to 3.14. Find out why and fix it without touching the scheduler.",
       "skills": [
         "python-language-engineering"
       ],
-      "prompt": "implement-python-feature.prompt.md",
-      "expected": "Focused patch or located review findings; compatibility decision with the minimum version each new API needs, tests, cleanup behavior and interface impact.",
+      "prompt": "debug-python-issue.prompt.md",
+      "expected": "A minimal reproduction, the confirmed cause (3.14 changed the default start method on Linux from fork to forkserver, which pickles the target), a regression test seen failing first, a focused fix such as a module-level worker function, and the minimum version each API needs.",
       "prohibited": "Do not use to redesign unrelated modules or replace repository style tools."
     },
     {
@@ -231,7 +231,7 @@
         "python-static-typing"
       ],
       "prompt": "refactor-python-code.prompt.md",
-      "expected": "Characterization tests written and passing before any move, small reversible steps with mechanical and behavioral changes kept apart, unchanged public names and import paths, and tests passing unmodified after each step.",
+      "expected": "Characterization tests written and passing before any move, small reversible steps with mechanical changes kept apart from logic restructuring and no unauthorized behavior change, unchanged public names and import paths, and tests passing with unchanged assertions and expected values after each step.",
       "prohibited": "Do not change behavior, fix suspected bugs silently, rename or remove public names without authorization, or edit a test's expected value to make a step pass."
     },
     {

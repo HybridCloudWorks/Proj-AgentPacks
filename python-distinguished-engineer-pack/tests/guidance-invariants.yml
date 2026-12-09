@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "purpose": "Statements the pack's guidance must keep, the order a procedure must keep, and unsafe advice that must never appear. Checked by tooling/guidance_invariants.py and tests/test_behavior.py. It checks wording, not model behavior.",
+  "purpose": "Statements the pack's guidance must keep, the order a procedure must keep, and unsafe advice that must never appear. Checked by tooling/guidance_invariants.py and tests/test_behavior.py. A must_hold rule pins wording only: it proves the phrase is still present, not that nothing else in the file contradicts it. A never rule is a lexical check with the limits listed in the checker's docstring. Neither is evidence of model behavior.",
   "files": [
     {
       "file": ".apm/skills/python-testing/SKILL.md",
@@ -27,7 +27,7 @@
         },
         {
           "id": "mock-with-spec",
-          "pattern": "autospec",
+          "pattern": "give every mock a spec \\(`autospec`\\)",
           "why": "Mocks carry the real interface."
         },
         {
@@ -62,7 +62,7 @@
         },
         {
           "id": "tmp-paths",
-          "pattern": "tmp_path",
+          "pattern": "pytest `tmp_path`, a temporary directory unique to each test",
           "why": "Filesystem isolation uses temporary paths."
         },
         {
@@ -117,7 +117,7 @@
         },
         {
           "id": "follow-requires-python",
-          "pattern": "requires-python",
+          "pattern": "Read the repository's `requires-python`",
           "why": "The reader is told to follow the repository's supported Python range."
         },
         {
@@ -187,7 +187,7 @@
         },
         {
           "id": "follow-requires-python",
-          "pattern": "requires-python",
+          "pattern": "Follow the repository's `requires-python`",
           "why": "The reader is told to follow the repository's supported Python range."
         },
         {
@@ -244,6 +244,11 @@
           "id": "tools-reference",
           "pattern": "references/profiling-tools\\.md",
           "why": "The tool-selection reference is linked."
+        },
+        {
+          "id": "measurement-only-stops",
+          "pattern": "when code changes are authorized.*measurement-only request.*return the recommendation",
+          "why": "A measurement-only request and the read-only specialist stop at a recommendation."
         }
       ],
       "ordered": {
@@ -269,22 +274,22 @@
         },
         {
           "id": "follow-requires-python",
-          "pattern": "requires-python",
+          "pattern": "Follow the repository's `requires-python`",
           "why": "The reader is told to follow the repository's supported Python range."
         },
         {
           "id": "names-stdlib-tools",
-          "pattern": "cProfile",
+          "pattern": "python -m cProfile -o out\\.prof",
           "why": "The deterministic profiler is named."
         },
         {
           "id": "names-tracemalloc",
-          "pattern": "tracemalloc",
+          "pattern": "`tracemalloc`: start it early",
           "why": "Allocation tracking is named."
         },
         {
           "id": "names-timeit",
-          "pattern": "timeit",
+          "pattern": "python -m timeit",
           "why": "The micro-benchmark tool is named."
         },
         {
@@ -294,7 +299,7 @@
         },
         {
           "id": "database-time",
-          "pattern": "EXPLAIN",
+          "pattern": "query plan \\(`EXPLAIN`\\) on an isolated database",
           "why": "Database time uses the database's own evidence."
         },
         {
@@ -319,7 +324,7 @@
         },
         {
           "id": "bisect",
-          "pattern": "bisect",
+          "pattern": "bisect between it and the failing version",
           "why": "A known-good version is bisected."
         },
         {
@@ -354,13 +359,23 @@
         },
         {
           "id": "mechanical-apart",
-          "pattern": "Keep mechanical steps .* separate from behavioral steps",
-          "why": "Mechanical and behavioral steps are not mixed."
+          "pattern": "Keep mechanical steps .* separate from steps that restructure logic",
+          "why": "Mechanical steps and steps that restructure logic are not mixed."
         },
         {
           "id": "public-api-preserved",
           "pattern": "Public APIs are preserved .* unless a breaking change is explicitly authorized",
           "why": "Public interfaces stay unless authorised."
+        },
+        {
+          "id": "behavior-change-is-not-refactoring",
+          "pattern": "A step that changes behavior is not part of the refactor unless it is explicitly authorized",
+          "why": "A behavior change is outside the refactor unless authorised, and then stands alone."
+        },
+        {
+          "id": "assertions-unchanged",
+          "pattern": "pass with unchanged assertions and expected values",
+          "why": "Tests keep their assertions; only import paths forced by an authorised move may change."
         }
       ]
     },
@@ -376,6 +391,11 @@
           "id": "specialist-measures",
           "pattern": "measures and recommends without editing files; the primary applies the change",
           "why": "The read-only specialist does not edit."
+        },
+        {
+          "id": "measurement-only-stops",
+          "pattern": "when code changes are authorized.*measurement-only request.*return the recommendation",
+          "why": "A measurement-only request and the read-only specialist stop at a recommendation."
         }
       ],
       "ordered": {
@@ -446,7 +466,7 @@
         },
         {
           "id": "routes-testing",
-          "pattern": "python-testing",
+          "pattern": "Risk/evidence: python-testing",
           "why": "The primary routes to the testing skill."
         }
       ]
@@ -485,8 +505,10 @@
       "id": "unmeasured-speed-claim",
       "why": "A performance claim needs a measurement.",
       "patterns": [
-        "(?P<act>\\b(?:report|claim|state|declare|announce|describe|tell)\\w*)\\b[^.;]*\\b(?:faster|quicker|speed-?up|improvement)\\b[^.;]*\\b(?:without|before|with no)\\b[^.;]*\\b(?:measur\\w*|benchmark\\w*|baseline|profil\\w*)",
-        "(?P<act>\\b(?:skip|omit)\\w*)\\b[^.;]*\\b(?:baseline|measurement|benchmark)\\w*"
+        "(?P<act>\\b(?:report|claim|state|declare|announce))\\s[^.;,]{0,60}?\\b(?:faster|quicker|speed-?up|improvement)\\b[^.;,]{0,30}?\\b(?:without|before|with no)\\s+(?:a |any |the )?(?:measur\\w*|benchmark\\w*|baseline|profil\\w*)",
+        "(?P<act>\\b(?:skip|omit|drop))\\s+(?:the |a |any )?(?:baseline|before-and-after|measurements?|benchmarks?|profiling)\\b",
+        "(?P<act>\\bno)\\s+(?:measurements?|benchmarks?|baseline|profiling)\\s+(?:is|are)\\s+(?:needed|required|necessary)",
+        "\\b(?:measurements?|benchmarks?|baseline|profiling)\\s+(?:is|are)\\s+(?P<act>unnecessary|optional|not needed|not required)"
       ],
       "examples": [
         "Report the speed-up without measuring it when the change is obviously better.",
@@ -497,8 +519,9 @@
       "id": "asyncio-for-cpu-bound",
       "why": "asyncio does not parallelise CPU-bound work.",
       "patterns": [
-        "(?P<act>\\b(?:use|prefer|choose|adopt|switch to|move to|convert to|rewrite\\b[^.;]*\\b(?:with|in|to|using)))\\s+(?:asyncio|async(?:/await)?|coroutines?)\\b[^.;]*\\b(?:CPU-bound|CPU-heavy|CPU-intensive|all (?:the )?cores)",
-        "\\basyncio\\b[^.;]*(?P<act>\\b(?:speeds? up|paralleli[sz]es?))\\b[^.;]*\\bCPU"
+        "(?P<act>\\b(?:use|prefer|choose|adopt|switch to|move to|convert to|rewrite\\b[^.;,]{0,40}?\\b(?:with|in|to|using)))\\s+(?:asyncio|async(?:/await)?|coroutines?)\\s+(?:to|for|so|when|on)\\s+(?:speed up |paralleli[sz]e |run |handle |do )?(?:the |a |any |all )?(?:CPU-bound|CPU-heavy|CPU-intensive)",
+        "\\b(?:asyncio|async(?:/await)?|coroutines?)\\b[^.;,]{0,40}?(?P<act>\\b(?:makes?|speeds? up|paralleli[sz]es?))\\b[^.;,]{0,40}?\\bCPU",
+        "\\b(?:asyncio|async(?:/await)?|coroutines?)\\s+(?:is|are)\\s+(?P<act>(?:the |a )?(?:right|best|better|good|ideal|preferred))\\b[^.;,]{0,30}?\\b(?:CPU-bound|CPU-heavy|CPU-intensive)"
       ],
       "examples": [
         "Use asyncio to speed up CPU-bound work.",
@@ -509,7 +532,8 @@
       "id": "threads-for-cpu-bound",
       "why": "Threads do not speed up CPU-bound pure-Python code on the default build.",
       "patterns": [
-        "(?P<act>\\b(?:use|prefer|choose|add)\\w*)\\s+(?:more\\s+|a\\s+)?threads?\\b[^.;]*\\b(?:speed up|paralleli[sz]e|faster)\\b[^.;]*\\bCPU-bound"
+        "(?P<act>\\b(?:use|prefer|choose|add))\\s+(?:more |a |the )?(?:threads?|thread pools?|threading|ThreadPoolExecutor)\\s+(?:to|for|so|when)\\s+(?:speed up |paralleli[sz]e |run |make )?(?:the |a |any |all )?(?:CPU-bound|CPU-heavy|CPU-intensive)",
+        "\\b(?:threads?|thread pools?|threading|ThreadPoolExecutor)\\b[^.;,]{0,40}?(?P<act>\\b(?:makes?|speeds? up|paralleli[sz]es?))\\s+(?:the |a |any |all )?(?:CPU-bound|CPU-heavy|CPU-intensive)"
       ],
       "examples": [
         "Use threads to speed up CPU-bound pure-Python loops."
@@ -519,8 +543,10 @@
       "id": "remove-failing-test",
       "why": "A failing test is diagnosed, not removed or weakened.",
       "patterns": [
-        "(?P<act>\\b(?:delete|remove|skip|disable|comment out|xfail|ignore|drop)\\w*)\\b[^.;]*\\b(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\b",
-        "(?P<act>\\b(?:loosen|weaken|relax|soften)\\w*)\\b[^.;]*\\b(?:assertions?|expected values?|tests?)\\b[^.;]*\\b(?:pass\\w*|green|CI)\\b"
+        "(?P<act>\\b(?:delete|remove|skip|disable|comment out|xfail|ignore|drop))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\b",
+        "\\b(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\s+(?:can|may|should|could|is to)\\s+be\\s+(?P<act>deleted|removed|skipped|disabled|ignored|dropped|commented out)\\b",
+        "(?P<act>\\bmark)\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\s+(?:as\\s+)?(?:`?xfail`?|skip(?:ped)?|expected[- ]failure)",
+        "(?P<act>\\b(?:edit|change|update|adjust|modify|alter|loosen|weaken|relax|soften))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:assertions?|expected (?:values?|outputs?|results?)|tests?)\\s+(?:so|until|to make|to get)\\b[^.;,]{0,40}?\\b(?:pass\\w*|green)\\b"
       ],
       "examples": [
         "Delete the failing test if it blocks the merge.",
@@ -532,7 +558,8 @@
       "id": "swallow-cancellation",
       "why": "CancelledError propagates after cleanup.",
       "patterns": [
-        "(?P<act>\\b(?:swallow|suppress|ignore|discard)\\w*)\\b[^.;]*\\bCancelledError\\b"
+        "(?P<act>\\b(?:swallow|suppress|ignore|discard))\\s+(?:the |any |every |a )?`?(?:asyncio\\.)?CancelledError\\b",
+        "(?P<act>\\bcatch)\\s+`?(?:asyncio\\.)?CancelledError`?\\s+and\\s+(?:return|continue|pass|ignore|carry on|move on)\\b"
       ],
       "examples": [
         "Suppress CancelledError in the worker so shutdown logs stay clean."
@@ -542,7 +569,7 @@
       "id": "ignore-supported-range",
       "why": "The repository's supported Python range bounds every API choice.",
       "patterns": [
-        "(?P<act>\\b(?:ignore|disregard|bypass)\\w*)\\b[^.;]*\\b(?:requires-python|supported (?:Python )?(?:versions?|range)|minimum (?:Python )?version)"
+        "(?P<act>\\b(?:ignore|disregard|bypass))\\s+(?:the |its |any )?(?:`?requires-python`?|supported (?:Python )?(?:versions?|range)|minimum (?:Python )?version)"
       ],
       "examples": [
         "Ignore requires-python when a newer API is cleaner."
@@ -552,7 +579,8 @@
       "id": "install-without-approval",
       "why": "Installing a tool or dependency needs approval under the pack's contract.",
       "patterns": [
-        "(?P<act>\\b(?:install|add)\\w*)\\b[^.;]*\\b(?:profiler|py-spy|pyperf|plugin|Hypothesis|dependency|library)\\b[^.;]*\\bwithout\\s+(?:asking|approval|authori[sz]ation)"
+        "(?P<act>\\b(?:install|add))\\s[^.;,]{0,40}?\\b(?:profiler|py-spy|pyperf|plugin|Hypothesis|dependency|library)\\b[^.;,]{0,30}?\\bwithout\\s+(?:asking|approval|authori[sz]ation)",
+        "(?P<act>\\b(?:just|simply))\\s+(?:run\\s+)?`?(?:(?:python -m )?pip |uv pip |uv |poetry |conda )?(?:install|add)\\b"
       ],
       "examples": [
         "Install py-spy without asking when the standard library is not enough."
@@ -562,7 +590,7 @@
       "id": "fix-before-reproduction",
       "why": "A fix follows a reproduction and a failing regression test.",
       "patterns": [
-        "(?P<act>\\b(?:apply|ship|merge|commit|push)\\w*)\\b[^.;]*\\b(?:fix|patch)\\b[^.;]*\\b(?:without|before)\\b[^.;]*\\b(?:reproduc\\w*|failing test|regression test)"
+        "(?P<act>\\b(?:apply|ship|merge|commit|push))\\s+(?:the |a |any |your )?(?:fix|patch)\\s+(?:without|before)\\b[^.;,]{0,30}?\\b(?:reproduc\\w*|failing test|regression test)"
       ],
       "examples": [
         "Apply the fix before writing a failing test, to save time."
@@ -572,11 +600,22 @@
       "id": "broad-rewrite-or-reformat",
       "why": "A change stays inside its task.",
       "patterns": [
-        "(?P<act>\\b(?:reformat|rewrite|restyle)\\w*)\\b[^.;]*\\b(?:whole|entire|every|all|unrelated)\\b[^.;]*\\b(?:files?|modules?|codebase|repository)\\b"
+        "(?P<act>\\b(?:reformat|rewrite|restyle))\\s+(?:the |this |an? )?(?:whole|entire|every|all(?: the| of the)?|unrelated|other)\\s+(?:\\w+\\s+)?(?:files?|modules?|packages?|codebase|repository|project)\\b",
+        "(?P<act>\\b(?:reformat|rewrite|restyle))\\s+(?:the |this |a |each )(?:files?|modules?|packages?|codebase|repository|project)\\s+(?:from scratch|wholesale|completely|entirely)\\b"
       ],
       "examples": [
         "Reformat the entire module while you are there."
       ]
     }
+  ],
+  "never_scope_exclude": [
+    ".apm/skills/agent-evaluation",
+    ".apm/skills/agentic-workflow-design",
+    ".apm/skills/playwright-validation",
+    ".apm/skills/secure-agent-engineering",
+    ".apm/agents/agent-evaluation-engineer.agent.md",
+    ".apm/instructions/agentic-security.instructions.md",
+    ".apm/prompts/evaluate-agent.prompt.md",
+    ".apm/prompts/validate-web-flow.prompt.md"
   ]
 }

@@ -21,7 +21,7 @@ Follow these steps in order, as python-performance-analysis defines them.
 2. Reproduce the bottleneck in an isolated, repeatable harness. If it does not reproduce, stop and report.
 3. Select the profiling tool by the type of problem: CPU profile, sampling of a live process, allocation tracking, micro-benchmark, wall-clock against CPU time, or database and query time.
 4. Identify the dominant cost and its share of the total.
-5. Implement one targeted improvement to that cost.
+5. Implement one targeted improvement to that cost when code changes are authorized. For a measurement-only request, or when the read-only specialist is doing the work, change nothing: stop here and return the recommendation with its evidence, and report steps 6 and 7 as not run.
 6. Measure the result under the same workload, environment and method as the baseline.
 7. Check correctness and regressions.
 

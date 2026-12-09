@@ -9,7 +9,7 @@
 | build-python-api.prompt.md | Versioned contract, runtime validation, typed implementation, auth/error/idempotency tests, telemetry and rollback. |
 | build-python-mcp-server.prompt.md | Tool schema/effects/authz/approval contract, implementation, protocol/negative tests, redaction, eval and rollback. |
 | debug-python-issue.prompt.md | DEBUG. Minimal reproduction, cause labelled confirmed or hypothesis, minimal proposed fix or requested patch with a regression test that failed first, checks, limits and recovery. |
-| refactor-python-code.prompt.md | REFACTOR. Characterization tests, steps marked mechanical or behavioral, behavior-preserving diff, public-API impact statement, checks and per-step revert. |
+| refactor-python-code.prompt.md | REFACTOR. Characterization tests, steps marked mechanical or logic-restructuring (and any authorized behavioral step), behavior-preserving diff, public-API impact statement, checks and per-step revert. |
 | optimize-python-performance.prompt.md | OPTIMIZE. Baseline, reproduction, tool chosen by problem type, dominant cost, one targeted change, before-and-after measurements with workload and variance, correctness checks and rollback. |
 | modernize-python-code.prompt.md | MODERNIZE. Supported-version range with evidence, classified inventory and risks, incremental reversible steps, deprecation plan, checks per interpreter and versions left unverified. |
 | validate-web-flow.prompt.md | Shared with the TypeScript pack. Journey assertions in the existing suite's language, visible error and keyboard behavior, sanitized evidence, persistence checks and cleanup. |

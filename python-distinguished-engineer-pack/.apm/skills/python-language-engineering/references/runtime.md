@@ -10,7 +10,7 @@ Verified on 2026-12-08 against the pages listed under Sources, which documented 
 
 ### What is atomic
 
-- On the default build one bytecode instruction, and the C code it reaches, runs without another Python thread interleaving. Single operations on built-in types such as `L.append(x)`, `x = L.pop()`, `D[k] = v` and `D1.update(D2)` therefore behave atomically.
+- On the default build one bytecode instruction, and the C code it reaches, runs without another Python thread interleaving. Single operations on built-in types such as `L.append(x)`, `x = L.pop()`, `D[k] = v` and `D1.update(D2)` therefore behave atomically. Two caveats: an operation that replaces or removes an object can run that object's `__del__` when its reference count reaches zero, and a key with a user-defined `__hash__` or `__eq__` runs Python code inside the dict or set operation, so other threads can interleave there. When in doubt, use a lock.
 - Operations that read and then write do not: `i = i + 1`, `D[k] = D[k] + 1`, `L.append(L[-1])`, `L[i] = L[j]`, and every check-then-act sequence such as `if k not in d: d[k] = ...`.
 - On the free-threaded build the built-in `dict`, `list` and `set` use internal locks to give similar behavior, and the documentation recommends `threading.Lock` or another primitive over relying on those internal locks.
 - Rule for both builds: state shared between threads and mutated by more than one single operation is guarded by a lock or handed over through a `queue.Queue`. "It worked under the GIL" is not a design.
@@ -49,7 +49,7 @@ Confirm with measurement, not by reading code: take `tracemalloc` snapshots unde
 Work through this in order. Do not start from "use asyncio".
 
 1. Is there a measured need? If the work is small, strictly ordered, or limited by one downstream resource (a rate limit, a single connection, a lock), plain sequential code is the right answer. It is the easiest to test and debug, and concurrency would only queue in front of the same limit.
-2. Classify the dominant cost by measuring wall-clock time against CPU time. Mostly waiting on network, disk, a database or a subprocess is I/O-bound. Mostly executing Python bytecode is CPU-bound. CPU time spent inside a native library that releases the GIL behaves like I/O-bound work for this decision.
+2. Classify the dominant cost by measuring wall-clock time against CPU time. `time.process_time()` counts every thread of this process and no child process, so CPU-bound work done in a subprocess or a process pool looks like waiting from the parent: add the children's CPU time (the children fields of `os.times()`, or `resource.getrusage(resource.RUSAGE_CHILDREN)` on Unix, which covers only children that have ended and been waited for) or measure inside the worker. Mostly waiting on network, disk, a database or a subprocess is I/O-bound. Mostly executing Python bytecode is CPU-bound. CPU time spent inside a native library that releases the GIL behaves like I/O-bound work for this decision.
 3. I/O-bound:
    - The codebase is already async, or it must hold many connections open at once, and async client libraries exist for what it calls: asyncio, or the repository's async framework.
    - The codebase is synchronous, the libraries block, and the number of simultaneous operations is modest: a `ThreadPoolExecutor`. Do not convert a synchronous codebase to async for a few parallel calls.
@@ -83,7 +83,7 @@ Default start method of `multiprocessing` and `ProcessPoolExecutor`:
 
 - From 3.14, fork is not the default on any platform. From 3.15.1 the default falls back to spawn when there is no writable temporary directory, which forkserver needs. Since 3.12, forking a process that has several threads raises a `DeprecationWarning`, because forking a multithreaded process is unsafe.
 - Do not depend on the default. Choose a method with `multiprocessing.get_context("spawn")` (or another) and pass it as `mp_context`, and write code that works under spawn, which behaves the same on every platform.
-- Under spawn and forkserver the child starts a fresh interpreter and imports the main module again. So: guard the entry point with `if __name__ == "__main__":`; define worker functions at the top level of an importable module (no lambdas, closures or functions typed into a REPL); make every argument and result picklable; do not expect globals changed in the parent after import to be visible in the child. Import-time side effects run again in every worker.
+- Under spawn the child is a fresh interpreter; under forkserver it is forked from a clean server process. In both the child does not inherit the parent's state, and the main module is imported again. So: guard the entry point with `if __name__ == "__main__":`; define worker functions at the top level of an importable module (no lambdas, closures or functions typed into a REPL); make every argument and result picklable; do not expect globals changed in the parent after import to be visible in the child. Import-time side effects run again in every worker.
 - Pickling limits: open files, sockets, locks, database connections and generators are not picklable. Create those inside the worker, for example in the pool's `initializer`. Large arguments and results are copied through a pipe on every call, so send a path or a key in place of the data where that is possible.
 - A worker that dies (killed, out of memory, a crash in native code) breaks the pool: pending futures raise `BrokenProcessPool` and the pool must be recreated. `max_tasks_per_child` (3.11) recycles workers to limit growth; it is incompatible with fork.
 - Shut down with the context manager or `shutdown(wait=True)`; `cancel_futures=True` (3.9) drops work that has not started. Running tasks are not interrupted. `terminate_workers()` and `kill_workers()` exist from 3.14. Avoid `Process.terminate()` on a process that uses shared locks, queues or pipes, because it can leave them broken.
@@ -122,6 +122,7 @@ Fetched 2026-12-08:
 - https://docs.python.org/3/howto/free-threading-python.html
 - https://docs.python.org/3/library/threading.html
 - https://docs.python.org/3/library/multiprocessing.html (start methods; programming guidelines)
+- https://docs.python.org/3/library/time.html (`process_time` is process-wide) and https://docs.python.org/3/library/resource.html (`RUSAGE_CHILDREN`)
 - https://docs.python.org/3/library/concurrent.futures.html
 - https://docs.python.org/3/library/concurrent.interpreters.html
 - https://docs.python.org/3/library/contextlib.html
@@ -131,4 +132,4 @@ Fetched 2026-12-08:
 - https://docs.python.org/3/reference/import.html
 - https://docs.python.org/3/whatsnew/3.14.html
 
-Not re-checked against a page on that date, stated from long-standing documented behavior: the Memory section (reference counting, the cyclic collector, `__slots__`, generators, `weakref`), the version given for `@dataclass(slots=True)`, `ExceptionGroup` and `except*`, the circular-import and `TYPE_CHECKING` guidance, and the statement that blocking I/O releases the GIL. Confirm these against the documentation for the repository's Python version when a decision depends on them.
+Not re-checked against a page on that date, stated from long-standing documented behavior: the Memory section (reference counting, the cyclic collector, `__slots__`, generators, `weakref`), the version given for `@dataclass(slots=True)`, `ExceptionGroup` and `except*`, the circular-import and `TYPE_CHECKING` guidance, the statement that blocking I/O releases the GIL, the fields of `os.times()`, and that a user-defined `__hash__` or `__eq__` runs inside a dict or set operation. Confirm these against the documentation for the repository's Python version when a decision depends on them.
