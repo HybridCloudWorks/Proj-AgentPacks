@@ -1,0 +1,103 @@
+{
+  "engagement": "EX-2026-015",
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "Severe",
+      "title": "Synthetic finding 1",
+      "asset": "Bucket example-log-archive, account 000000000000",
+      "location": "Bucket policy, statement 2",
+      "category": "data",
+      "evidence": "Policy export E-014 (read 2026-11-20) shows an anonymous principal with the list action.",
+      "evidence_level": "tested",
+      "impact": "Object names reveal internal hostnames; object content was not readable.",
+      "likelihood": "High: reachable from the internet without credentials.",
+      "control_references": [
+        "NIST SP 800-53 Rev. 5 AC-3"
+      ],
+      "recommendation": "Remove the anonymous statement and turn on the account-level public access block.",
+      "owner": "platform-team",
+      "blocking": true,
+      "status": "open",
+      "identified": "2026-11-01"
+    },
+    {
+      "id": "F-001",
+      "severity": "High",
+      "title": "Synthetic finding 1",
+      "asset": "Bucket example-log-archive, account 000000000000",
+      "location": "Bucket policy, statement 2",
+      "category": "cloud",
+      "evidence": "Policy export E-014 (read 2026-11-20) shows an anonymous principal with the list action.",
+      "evidence_level": "tested",
+      "impact": "Object names reveal internal hostnames; object content was not readable.",
+      "likelihood": "High: reachable from the internet without credentials.",
+      "control_references": [
+        "NIST SP 800-53 Rev. 5 AC-3"
+      ],
+      "recommendation": "Remove the anonymous statement and turn on the account-level public access block.",
+      "owner": "platform-team",
+      "blocking": true,
+      "status": "open",
+      "identified": "2026-11-01"
+    },
+    {
+      "id": "F-003",
+      "severity": "High",
+      "title": "Synthetic finding 3",
+      "asset": "Bucket example-log-archive, account 000000000000",
+      "location": "Bucket policy, statement 2",
+      "category": "data",
+      "evidence": "Policy export E-014 (read 2026-11-20) shows an anonymous principal with the list action.",
+      "evidence_level": "proven",
+      "impact": "Object names reveal internal hostnames; object content was not readable.",
+      "likelihood": "High: reachable from the internet without credentials.",
+      "control_references": [
+        "NIST SP 800-53 Rev. 5 AC-3"
+      ],
+      "recommendation": "Remove the anonymous statement and turn on the account-level public access block.",
+      "owner": "platform-team",
+      "blocking": true,
+      "status": "open",
+      "identified": "2026-11-01"
+    },
+    {
+      "id": "F-004",
+      "severity": "High",
+      "title": "Synthetic finding 4",
+      "asset": "Bucket example-log-archive, account 000000000000",
+      "location": "Bucket policy, statement 2",
+      "category": "data",
+      "evidence_level": "tested",
+      "impact": "Object names reveal internal hostnames; object content was not readable.",
+      "likelihood": "High: reachable from the internet without credentials.",
+      "control_references": [
+        "NIST SP 800-53 Rev. 5 AC-3"
+      ],
+      "recommendation": "Remove the anonymous statement and turn on the account-level public access block.",
+      "blocking": true,
+      "status": "open",
+      "identified": "2026-11-01"
+    },
+    {
+      "id": "F-005",
+      "severity": "High",
+      "title": "Synthetic finding 5",
+      "asset": "Bucket example-log-archive, account 000000000000",
+      "location": "Bucket policy, statement 2",
+      "category": "data",
+      "evidence": "Policy export E-014 (read 2026-11-20) shows an anonymous principal with the list action.",
+      "evidence_level": "tested",
+      "impact": "Object names reveal internal hostnames; object content was not readable.",
+      "likelihood": "High: reachable from the internet without credentials.",
+      "control_references": [
+        "NIST SP 800-53 Rev. 5 AC-3"
+      ],
+      "recommendation": "Remove the anonymous statement and turn on the account-level public access block.",
+      "owner": "platform-team",
+      "blocking": "yes",
+      "status": "pending",
+      "identified": "2026-11-01"
+    }
+  ]
+}

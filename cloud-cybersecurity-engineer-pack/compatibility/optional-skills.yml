@@ -1,0 +1,12 @@
+{
+  "selection": "Load only the skills the task needs. All thirty-one are shipped; none is preloaded into an agent. An engagement that touches a live system starts with security-engagement-scoping-and-authorization, and one that produced findings ends with security-findings-and-reporting.",
+  "standalone": "Every skill carries its own approval guardrail for use without the contract instruction, its reference files live in its own folder, and the five helper scripts live inside the skill folders that use them.",
+  "optional_specialists": [
+    "security-control-reviewer",
+    "security-evidence-collector",
+    "penetration-test-operator"
+  ],
+  "external_tools": "No cloud CLI, scanner, testing tool, MCP server, credential or paid service is installed or configured by the pack. The AWS CLI, Azure CLI, gcloud, kubectl, gh and any posture, static analysis, secret, dependency, SBOM, image, benchmark, network or web testing tool are used only if already installed and authorized by the user. Installing any of them is a Level 2 action. docs/TOOL_CATALOG.md lists the tool classes and how each use is classified.",
+  "documentation_mcp": "A documentation-search MCP server is used only when the client already has it connected; skills fall back to the issuing body's official URL. The three specialists are denied MCP tools by their disallowedTools line in Claude Code.",
+  "retrieval": "Version-sensitive facts (framework and standard versions, requirement numbers, deadlines, provider service names and command syntax) are confirmed on the issuing body's site at use time. docs/FRAMEWORK_CURRENCY.md records what was verified on 2026-12-09 and what was not."
+}

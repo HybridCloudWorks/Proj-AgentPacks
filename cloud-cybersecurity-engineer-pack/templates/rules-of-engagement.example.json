@@ -1,0 +1,77 @@
+{
+  "engagement_id": "ENG-2027-003",
+  "engagement_type": "penetration-test",
+  "status": "signed",
+  "version": "1",
+  "authorization_reference": "Authorization letter AUTH-2027-003, signed 2027-01-08",
+  "authorizer": {
+    "name": "Morgan Example",
+    "role": "Chief Information Security Officer, Example Retail Ltd, with authority over the order platform accounts and domains",
+    "statement_of_authority": "Authorization letter AUTH-2027-003, signed 2027-01-08"
+  },
+  "targets": {
+    "cidrs": ["203.0.113.0/28"],
+    "hostnames": ["shop.example.com"],
+    "urls": ["https://api.example.com/v2"],
+    "cloud_accounts": [
+      {"provider": "aws", "id": "111122223333"}
+    ]
+  },
+  "exclusions": {
+    "cidrs": ["203.0.113.8/30"],
+    "hostnames": ["status.example.com"],
+    "urls": ["https://api.example.com/v2/payments"],
+    "cloud_accounts": [
+      {"provider": "aws", "id": "444455556666"}
+    ]
+  },
+  "window": {
+    "start": "2027-01-18T08:00:00+00:00",
+    "end": "2027-01-22T18:00:00+00:00",
+    "timezone": "UTC"
+  },
+  "permitted_techniques": [
+    "configuration-review",
+    "host-discovery",
+    "port-scan",
+    "vulnerability-scan",
+    "web-application-testing",
+    "api-testing",
+    "authenticated-testing",
+    "exploitation-proof-of-concept",
+    "privilege-escalation"
+  ],
+  "prohibited_techniques": [
+    "social-engineering",
+    "credential-testing",
+    "fuzzing",
+    "lateral-movement",
+    "persistence",
+    "detection-evasion"
+  ],
+  "data_handling": {
+    "classification": "Confidential, engagement team only",
+    "storage": "Encrypted engagement evidence store, readable by the test lead and the two named testers",
+    "retention": "Deleted 30 days after report acceptance, with the deletion recorded in the custody log",
+    "sensitive_data_rule": "Stop at proof of access; record the location and type, never the value; notify the emergency contact"
+  },
+  "emergency_contacts": [
+    {"name": "Riley Example", "role": "SOC duty manager", "channel": "+1-555-0100"},
+    {"name": "Sam Example", "role": "Order platform owner", "channel": "+1-555-0101"}
+  ],
+  "stop_conditions": [
+    "Service degradation, errors or alerts on any target that correlate with testing",
+    "Access to real customer, payment or other regulated data",
+    "Signs that another party has compromised a target",
+    "Any doubt about whether a target, time or technique is in scope"
+  ],
+  "provider_policy_confirmation": [
+    {
+      "provider": "aws",
+      "policy_url": "https://aws.amazon.com/security/penetration-testing/",
+      "checked_on": "2027-01-07",
+      "confirmed_by": "Morgan Example",
+      "permits_activity": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "Reviewed example for manual wiring; APM does not deploy it. Put the folder where this pack's hooks and tooling folders were copied in place of <PACK_HOME>, and check the preToolUse payload fields and how your client version treats exit code 2 before relying on it. The classifier returns exit code 3 for a payload with no shell command, so limit the hook to shell tool calls where the client allows it. To unlock active testing for one engagement, a person sets SECURITY_ROE_FILE to the approved rules-of-engagement file, and SECURITY_SCOPE_GUARD to the installed scope_guard.py when it is not beside the pack.",
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 -I -B <PACK_HOME>/tooling/security_command_guard.py hook",
+        "powershell": "python -I -B <PACK_HOME>/tooling/security_command_guard.py hook",
+        "cwd": ".",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

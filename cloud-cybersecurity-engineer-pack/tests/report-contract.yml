@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "required_fields": [
+    "outcome",
+    "engagement_scope",
+    "acceptance_criteria",
+    "deliverables",
+    "findings_summary",
+    "control_conclusions",
+    "risk_decisions",
+    "actions_on_systems",
+    "data_handling",
+    "checks",
+    "independent_review",
+    "assumptions",
+    "unverified",
+    "remaining_risks",
+    "rollback",
+    "followups"
+  ],
+  "statuses": [
+    "COMPLETE_VERIFIED",
+    "ASSESSMENT_READY_FOR_REVIEW",
+    "PREPARED_NOT_VERIFIED",
+    "ANALYSIS_ONLY",
+    "CHANGES_REQUIRED",
+    "BLOCKED_ON_HUMAN_DECISION"
+  ],
+  "criterion_statuses": [
+    "passed",
+    "failed",
+    "unverified"
+  ],
+  "risk_decision_statuses": [
+    "Proposed",
+    "Accepted",
+    "Mitigated",
+    "Transferred",
+    "Avoided"
+  ],
+  "engagement_scope_fields": [
+    "targets",
+    "exclusions",
+    "window",
+    "authorization_reference"
+  ],
+  "check_fields": [
+    "command",
+    "target",
+    "exit_code",
+    "status",
+    "evidence"
+  ],
+  "actions_on_systems_fields": [
+    "target",
+    "action",
+    "approval",
+    "time",
+    "cleanup"
+  ],
+  "fallback": "The security work is prepared, but completion is not verified.",
+  "finding_fields": [
+    "id",
+    "severity",
+    "title",
+    "asset",
+    "location",
+    "category",
+    "evidence",
+    "evidence_level",
+    "impact",
+    "likelihood",
+    "control_references",
+    "recommendation",
+    "owner",
+    "blocking"
+  ],
+  "severity": [
+    "Critical",
+    "High",
+    "Medium",
+    "Low",
+    "Informational"
+  ],
+  "categories": [
+    "identity",
+    "network",
+    "infrastructure",
+    "application",
+    "data",
+    "supply-chain",
+    "detection",
+    "response",
+    "governance",
+    "ai"
+  ],
+  "evidence_levels": [
+    "stated",
+    "documented",
+    "static",
+    "configuration",
+    "tested",
+    "observed-over-time"
+  ],
+  "control_conclusions": [
+    "Satisfied",
+    "Other Than Satisfied",
+    "Not Assessed",
+    "Not Applicable"
+  ],
+  "handoff_artifacts": [
+    "ENGAGEMENT-SCOPE",
+    "FINDINGS-REGISTER",
+    "CONTROL-MAP",
+    "RISK-REGISTER",
+    "EVIDENCE-MANIFEST",
+    "REMEDIATION-REQUEST",
+    "ATTESTATION-PACKAGE",
+    "INCIDENT-RECORD"
+  ],
+  "approval_levels": [
+    "Level 0",
+    "Level 1",
+    "Level 2"
+  ]
+}

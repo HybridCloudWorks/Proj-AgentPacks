@@ -1,0 +1,63 @@
+{
+  "system": "example-claims-portal (synthetic fixture)",
+  "prepared": "2026-12-09",
+  "controls": [
+    {
+      "control_id": "CTL-ACC-01",
+      "obligation": "Customer master agreement, security schedule section 4",
+      "framework_refs": [
+        {
+          "framework": "NIST SP 800-53",
+          "ref": "AC-2"
+        },
+        {
+          "framework": "ISO/IEC 27001",
+          "ref": "A.5.18"
+        }
+      ],
+      "implementation": "Access is granted by identity provider group after manager approval; membership is reviewed each quarter.",
+      "owner": "Identity platform lead",
+      "responsibility": "customer",
+      "evidence_refs": [
+        "EV-031-group-export",
+        "EV-032-q3-review-tickets"
+      ],
+      "evidence_level": "observed-over-time",
+      "test_method": [
+        "examine",
+        "test"
+      ],
+      "conclusion": "Satisfied"
+    },
+    {
+      "control_id": "CTL-LOG-04",
+      "obligation": "Internal policy SEC-09",
+      "framework_refs": [
+        {
+          "framework": "ISO/IEC 27001",
+          "ref": "A.8.16"
+        }
+      ],
+      "implementation": "Alerts on administrative policy changes are routed to the on-call analyst.",
+      "owner": "Detection engineering lead",
+      "conclusion": "Other Than Satisfied",
+      "gap": "The alert rule is deployed in one of the two production accounts."
+    },
+    {
+      "control_id": "CTL-PHY-01",
+      "obligation": "Internal policy SEC-02",
+      "framework_refs": [
+        {
+          "framework": "NIST SP 800-53",
+          "ref": "PE-3"
+        }
+      ],
+      "implementation": "Physical access to the data centre is controlled by the cloud provider.",
+      "owner": "Compliance lead",
+      "responsibility": "inherited",
+      "inherited_from": "Provider SOC 2 Type II report, period 2025-10-01 to 2026-09-30",
+      "conclusion": "Not Applicable",
+      "reason": "The organization operates no data centre; the control is inherited from the provider."
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "register_id": "RR-2027-01",
+  "scope": "Example order platform, production account 111122223333",
+  "scales": "Five-level likelihood and impact scales and the 5x5 matrix from the organization's risk method, version 3",
+  "risks": [
+    {
+      "id": "R-001",
+      "asset": "Customer order records",
+      "threat_source": "Authenticated external user",
+      "threat_event": "A customer reads other customers' orders by changing the order identifier (CWE-639)",
+      "vulnerability": "The order service does not check that the order belongs to the caller (finding F-001)",
+      "likelihood": "High",
+      "impact": "High",
+      "existing_controls": ["Rate limiting at the API gateway, configuration evidence", "Request logging with customer id, configuration evidence"],
+      "treatment": "mitigate",
+      "owner": "Order service engineering manager",
+      "residual_likelihood": "Low",
+      "residual_impact": "High",
+      "finding_ids": ["F-001"],
+      "decision": "Proposed",
+      "treatment_plan": "Ownership check in the service layer with a regression test; retest under the rules of engagement",
+      "due": "2027-02-18"
+    },
+    {
+      "id": "R-002",
+      "asset": "Deployment role in account 111122223333",
+      "threat_source": "External adversary with access to the CI system",
+      "threat_event": "A stored long-lived access key is copied from the CI secret store and used outside the pipeline (ATT&CK T1552)",
+      "condition": "The build user authenticates with a static key that predates the federation project (finding F-003)",
+      "likelihood": "Moderate",
+      "impact": "High",
+      "existing_controls": ["Key readable only by workflows on the default branch, static evidence", "Alert on use of the key from outside the CI address range, tested once"],
+      "treatment": "accept",
+      "owner": "Head of platform",
+      "approver": "Chief Information Security Officer",
+      "expiry": "2027-06-30",
+      "finding_ids": ["F-003"],
+      "decision": "Accepted",
+      "decision_date": "2027-01-27",
+      "review_trigger": "Any alert on the key, or completion of the federation project"
+    },
+    {
+      "id": "R-003",
+      "asset": "Legacy reporting host",
+      "threat_source": "External adversary",
+      "threat_event": "Exploitation of an unsupported operating system on an internal host (ATT&CK T1210)",
+      "condition": "Vendor support has ended; the host is reachable only from the administration subnet",
+      "likelihood": "Low",
+      "impact": "Moderate",
+      "existing_controls": [],
+      "treatment": "avoid",
+      "owner": "Reporting manager",
+      "decision": "Proposed",
+      "treatment_plan": "Retire the host once the reports move to the managed analytics service"
+    },
+    {
+      "id": "R-004",
+      "asset": "Order platform revenue",
+      "threat_source": "External adversary",
+      "threat_event": "Extortion following encryption of the order database (ATT&CK T1486)",
+      "vulnerability": "Snapshots are in the same account as the database and can be deleted by the database administrator role",
+      "likelihood": "Low",
+      "impact": "Very High",
+      "existing_controls": ["Daily snapshots, configuration evidence"],
+      "treatment": "transfer",
+      "owner": "Chief Financial Officer",
+      "decision": "Proposed",
+      "treatment_plan": "Cyber insurance renewal to cover business interruption; a separate mitigation moves snapshot copies to the log archive account"
+    }
+  ]
+}

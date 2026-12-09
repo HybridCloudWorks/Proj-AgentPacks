@@ -1,0 +1,82 @@
+{
+  "system": "example-claims-portal (synthetic fixture with gaps)",
+  "controls": [
+    {
+      "control_id": "CTL-GAP-01",
+      "obligation": "Customer master agreement, security schedule section 4",
+      "framework_refs": [
+        {
+          "framework": "NIST SP 800-53",
+          "ref": "AC-2"
+        },
+        {
+          "framework": "ISO/IEC 27001",
+          "ref": "A.5.18"
+        }
+      ],
+      "implementation": "Access is granted by identity provider group after manager approval; membership is reviewed each quarter.",
+      "owner": "Identity platform lead",
+      "responsibility": "customer",
+      "evidence_refs": [],
+      "evidence_level": "observed-over-time",
+      "test_method": [
+        "examine",
+        "test"
+      ],
+      "conclusion": "Satisfied"
+    },
+    {
+      "control_id": "CTL-GAP-02",
+      "obligation": "Customer master agreement, security schedule section 4",
+      "framework_refs": [
+        {
+          "framework": "NIST SP 800-53",
+          "ref": "AC-2"
+        },
+        {
+          "framework": "ISO/IEC 27001",
+          "ref": "A.5.18"
+        }
+      ],
+      "implementation": "Access is granted by identity provider group after manager approval; membership is reviewed each quarter.",
+      "owner": "Identity platform lead",
+      "responsibility": "customer",
+      "evidence_refs": [
+        "EV-031-group-export",
+        "EV-032-q3-review-tickets"
+      ],
+      "evidence_level": "stated",
+      "test_method": [
+        "examine",
+        "test"
+      ],
+      "conclusion": "Satisfied"
+    },
+    {
+      "control_id": "CTL-GAP-03",
+      "obligation": "Internal policy SEC-02",
+      "framework_refs": [
+        {
+          "framework": "NIST SP 800-53",
+          "ref": "PE-3"
+        }
+      ],
+      "implementation": "Not operated by the organization.",
+      "owner": "Compliance lead",
+      "conclusion": "Not Applicable"
+    },
+    {
+      "control_id": "CTL-GAP-04",
+      "obligation": "Internal policy SEC-11",
+      "framework_refs": [
+        {
+          "framework": "NIST SP 800-53",
+          "ref": "IR-4"
+        }
+      ],
+      "implementation": "Incident handling follows the response plan.",
+      "owner": "Response lead",
+      "conclusion": "Not Assessed"
+    }
+  ]
+}
