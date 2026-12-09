@@ -17,9 +17,12 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | build-typescript-mcp-server.prompt.md | Canonical prompt: Build or Review an MCP Server | .apm/prompts/build-typescript-mcp-server.prompt.md |
 | design-agentic-system.prompt.md | Canonical prompt: Design an Agentic System | .apm/prompts/design-agentic-system.prompt.md |
 | design-typescript-change.prompt.md | Canonical prompt: Design a Change | .apm/prompts/design-typescript-change.prompt.md |
-| diagnose-failure.prompt.md | Canonical prompt: Diagnose a Failure | .apm/prompts/diagnose-failure.prompt.md |
+| diagnose-failure.prompt.md | Canonical prompt: Diagnose a failure in TypeScript or Node.js code: reproduce it, test hypotheses one at a time, confirm the cause with evidence, and fix it with a regression test only when a fix was requested | .apm/prompts/diagnose-failure.prompt.md |
 | evaluate-agent.prompt.md | Canonical prompt: Evaluate an agent workflow written in Python or TypeScript: scenarios, deterministic and judged checks, budgets, cost and a release recommendation | .apm/prompts/evaluate-agent.prompt.md |
 | implement-typescript-feature.prompt.md | Canonical prompt: Implement a Feature | .apm/prompts/implement-typescript-feature.prompt.md |
+| modernize-typescript-code.prompt.md | Canonical prompt: Modernize a TypeScript or JavaScript codebase safely: a newer Node.js or TypeScript version, a module-system or toolchain migration, or replacement of deprecated APIs, with compatibility and migration risks identified before any edit | .apm/prompts/modernize-typescript-code.prompt.md |
+| optimize-typescript-performance.prompt.md | Canonical prompt: Optimize TypeScript or Node.js performance from measurements: baseline, reproduce, profile with the tool that fits the problem, change the dominant cost, re-measure under the same workload and check correctness | .apm/prompts/optimize-typescript-performance.prompt.md |
+| refactor-typescript-code.prompt.md | Canonical prompt: Refactor TypeScript or JavaScript without changing behaviour: characterisation tests first, mechanical steps kept apart from behavioural ones, public API frozen unless a change is authorised | .apm/prompts/refactor-typescript-code.prompt.md |
 | release-readiness.prompt.md | Canonical prompt: Assess Release Readiness | .apm/prompts/release-readiness.prompt.md |
 | review-typescript-pull-request.prompt.md | Canonical prompt: Review a Pull Request | .apm/prompts/review-typescript-pull-request.prompt.md |
 | validate-web-flow.prompt.md | Canonical prompt: Validate a web journey with Playwright in Python or TypeScript, with accessible locators, web-first assertions, isolated authentication and replayable evidence | .apm/prompts/validate-web-flow.prompt.md |
@@ -38,10 +41,13 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | adr-template.md | Canonical skill | .apm/skills/enterprise-architecture-and-adr/adr-template.md |
 | SKILL.md | Canonical skill: Make consequential TypeScript system decisions explicit through boundaries, trade-offs, ADRs, migration plans, and operational ownership. | .apm/skills/enterprise-architecture-and-adr/SKILL.md |
 | SKILL.md | Canonical skill: Design and implement maintainable React and modern web changes with accessible behavior, state clarity, performance awareness, and browser evidence. | .apm/skills/frontend-react-engineering/SKILL.md |
-| SKILL.md | Canonical skill: Engineer Node.js services and JavaScript modules with correct ESM/CommonJS behavior, lifecycle management, resource cleanup, and operational readiness. | .apm/skills/javascript-node-runtime-engineering/SKILL.md |
+| async-and-lifecycle.md | Canonical skill | .apm/skills/javascript-node-runtime-engineering/references/async-and-lifecycle.md |
+| modules-and-runtime-types.md | Canonical skill | .apm/skills/javascript-node-runtime-engineering/references/modules-and-runtime-types.md |
+| SKILL.md | Canonical skill: Engineer Node.js services and JavaScript modules for what happens when the code runs: event-loop behaviour, promises, cancellation, error propagation, resource cleanup, graceful shutdown, ESM and CommonJS interoperability, and the gap between compiled types and runtime. Use when asynchronous behaviour, a hang, leak or crash, process lifecycle, a module-resolution or import error, or running TypeScript directly in Node is in scope. | .apm/skills/javascript-node-runtime-engineering/SKILL.md |
 | SKILL.md | Canonical skill: Build a proportionate layered test strategy for TypeScript systems, public contracts, integrations, browser journeys, and regression coverage. | .apm/skills/layered-testing-and-test-engineering/SKILL.md |
 | SKILL.md | Canonical skill: Build or review TypeScript MCP servers and clients with precise schemas, safe transports, authorization, bounded results, and approval-aware actions. | .apm/skills/mcp-typescript-engineering/SKILL.md |
-| SKILL.md | Canonical skill: Improve TypeScript system performance and production operability using measured bottlenecks, resilience controls, and recovery evidence. | .apm/skills/performance-reliability-and-operability/SKILL.md |
+| measurement.md | Canonical skill | .apm/skills/performance-reliability-and-operability/references/measurement.md |
+| SKILL.md | Canonical skill: Improve TypeScript and Node.js performance and production operability from measurements: a baseline, the right profiling tool for the problem, the dominant cost, a targeted change and a re-measurement under the same workload, plus resilience controls and recovery evidence. Use when something is slow, memory grows, the event loop stalls, a bundle or build is too large or slow, or timeouts, overload and recovery behaviour need design or review. | .apm/skills/performance-reliability-and-operability/SKILL.md |
 | python.md | Canonical skill | .apm/skills/playwright-validation/references/python.md |
 | typescript.md | Canonical skill | .apm/skills/playwright-validation/references/typescript.md |
 | SKILL.md | Canonical skill: Validate web journeys with Playwright in Python or TypeScript, using accessible locators, web-first assertions, isolated authentication and diagnostic traces, and prove observable user outcomes. Use when a web flow, accessibility behavior, browser regression or UI-to-backend integration needs verification. | .apm/skills/playwright-validation/SKILL.md |
@@ -53,7 +59,9 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | typescript.md | Canonical skill | .apm/skills/secure-agent-engineering/references/typescript.md |
 | SKILL.md | Canonical skill: Assess and harden agentic applications written in Python or TypeScript: prompt injection, tool misuse, memory poisoning, tenant isolation, unsafe code execution, supply chain, privacy and responsible AI, plus each language's own dangerous APIs. Use when agent, retrieval, browser, model output, MCP, dependency or durable-memory boundaries are in scope. | .apm/skills/secure-agent-engineering/SKILL.md |
 | SKILL.md | Canonical skill: Route substantial enterprise TypeScript and JavaScript work through repository discovery, scoped planning, implementation, validation, and evidence-based completion. | .apm/skills/typescript-distinguished-engineer-orchestration/SKILL.md |
-| SKILL.md | Canonical skill: Design, implement, or review maintainable strict TypeScript with explicit contracts, safe narrowing, runtime validation, and reliable asynchronous behavior. | .apm/skills/typescript-strict-engineering/SKILL.md |
+| boundaries-and-compatibility.md | Canonical skill | .apm/skills/typescript-strict-engineering/references/boundaries-and-compatibility.md |
+| type-design.md | Canonical skill | .apm/skills/typescript-strict-engineering/references/type-design.md |
+| SKILL.md | Canonical skill: Design, implement, or review maintainable strict TypeScript: type modelling, generics, narrowing, inference, runtime validation at trust boundaries, and compatibility of exported types. Use when TypeScript types, a compiler error, a public type or declaration, a tsconfig strictness option, or validation of external data is in scope. | .apm/skills/typescript-strict-engineering/SKILL.md |
 | apm.yml | APM manifest: name, version, targets. | apm.yml |
 | capability-map.yml | Vendor compatibility metadata | compatibility/capability-map.yml |
 | compatibility-matrix.yml | Vendor compatibility metadata | compatibility/compatibility-matrix.yml |
@@ -93,7 +101,10 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | capability-coverage.yml | Local test or recorded evidence | tests/capability-coverage.yml |
 | report-contract.yml | Local test or recorded evidence | tests/report-contract.yml |
 | skill-coverage.yml | Local test or recorded evidence | tests/skill-coverage.yml |
+| skill-invariants.yml | Local test or recorded evidence | tests/skill-invariants.yml |
+| test_behavior.py | Local test or recorded evidence | tests/test_behavior.py |
 | trigger-cases.yml | Local test or recorded evidence | tests/trigger-cases.yml |
+| check_skill_guidance.py | Pack-specific helper code | tooling/check_skill_guidance.py |
 | command_guard.py | Pack-specific helper code | tooling/command_guard.py |
 | repository_inventory.py | Pack-specific helper code | tooling/repository_inventory.py |
 | validate_engineering_report.py | Pack-specific helper code | tooling/validate_engineering_report.py |
