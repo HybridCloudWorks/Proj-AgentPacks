@@ -79,10 +79,16 @@ How a URL path is compared:
 - A decoded path that holds `?` or `#`, or a segment that ends in a space or a dot, cannot be parsed either:
   `/admin%3Fx`, `/admin%20` and `/admin.` are out of scope. Servers disagree on what these mean. The same rule
   applies to URL entries in the file.
-- Targets match exactly: same scheme, same port (80 and 443 are the defaults) and the same letter case.
+- A path that holds a percent-encoded slash or backslash (`%2F`, `%5C`, in either letter case) cannot be parsed,
+  and neither can a segment that is `.` or `..` only once its `;` path parameters are removed: `/v2/..;/v1`,
+  `/v2/.;x/..;/v1` and `/v1/files/..%2F..%2Fv2` are out of scope. A server may route these on a different
+  spelling from the one the script would compare. A plain `/v2/../v1` is still resolved to `/v1`. The same rule
+  applies to URL entries in the file, where such an entry is a validation error.
+- Targets match exactly: same scheme, same port (80 and 443 are the defaults) and the same letter case. A URL
+  with port `0` cannot be parsed, as a target or as an entry in the file.
 - Exclusions match widely, so that an excluded path cannot be reached under another spelling: the scheme and the
   port are ignored, letter case is ignored (`/Admin` is excluded by `/admin`), and `;` path parameters are
-  ignored (`/admin;x=1` and `/public/..;/admin` are excluded by `/admin`). Path parameters are ignored in the
+  ignored (`/admin;x=1` and `/admin;v=2/users` are excluded by `/admin`). Path parameters are ignored in the
   exclusion entry too: an entry `/admin;v=1` excludes `/admin`.
 
 Further rules:
@@ -95,6 +101,10 @@ Further rules:
   scope (exit 1). The reason says that part of it is excluded by a URL exclusion. The script cannot know which
   paths a host-level action will touch. Check a full URL instead: a URL that is not at or below the excluded
   path stays in scope.
+- A URL target that sits above an excluded path stays in scope, and `check` adds one note line that names the
+  excluded paths below it: with `/v2/admin` excluded, `https://api.example.com/v2` is IN SCOPE with
+  `note: excluded paths below this URL stay out of scope: /v2/admin`. Activity against the target must not
+  reach those paths.
 - An excluded hostname also excludes every subdomain of it: excluding `admin.example.com` excludes
   `x.admin.example.com`. A listed hostname covers only itself; use `*.example.com` to list subdomains.
 - The script never resolves names. A hostname exclusion does not exclude the addresses behind it, and a network

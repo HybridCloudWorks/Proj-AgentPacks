@@ -22,8 +22,11 @@ every string in the register, including register-level keys. A value that
 matches a secret pattern is never printed: a redaction marker takes its
 place. Long values are cut and control characters are escaped.
 
-A risk-accepted finding whose acceptance has expired is not settled: it
-counts as a blocking finding when it is one, and it can be overdue.
+A risk-accepted finding whose acceptance has expired, or whose
+'acceptance_expires' date is missing or malformed, is not settled: it counts
+as a blocking finding when it is one, and it can be overdue.
+
+A register larger than 20 MiB is refused as unreadable input.
 
 Exit codes: 0 valid, 1 problems found, 2 usage error or unreadable input.
 """
@@ -88,7 +91,7 @@ STATUSES = (
 )
 
 # A finding in one of these states no longer counts as overdue. A risk acceptance
-# settles a finding only until its 'acceptance_expires' date.
+# settles a finding only until its 'acceptance_expires' date, and only when it has one.
 SETTLED_STATUSES = ("closed", "risk-accepted", "false-positive")
 
 # Printed in place of any value that matches a secret pattern.
@@ -97,6 +100,8 @@ REDACTED = "[REDACTED: looks like a secret]"
 MAX_ECHO = 80
 # Largest number of days an SLA entry may hold; larger values are input mistakes.
 MAX_SLA_DAYS = 3650
+# Largest register read. A larger file is unreadable input (exit 2), the same limit control_coverage.py applies.
+MAX_INPUT_BYTES = 20 * 1024 * 1024
 
 # EXAMPLE DEFAULT ONLY. This table is not a policy and not a recommendation.
 # It is used only when neither the register ("sla_days") nor --sla supplies
@@ -119,7 +124,9 @@ SECRET_PATTERNS = (
     ("Slack token shape", re.compile(r"\bxox[abprs]-[0-9A-Za-z\-]{10,}")),
     (
         "JSON Web Token shape",
-        re.compile(r"\beyJ[0-9A-Za-z_\-]{8,}\.eyJ[0-9A-Za-z_\-]{8,}\.[0-9A-Za-z_\-]{8,}"),
+        # The header and the payload are bounded: an unbounded run makes the search quadratic on a long value
+        # that never reaches a dot. A header or payload longer than the bound is not matched by this pattern.
+        re.compile(r"\beyJ[0-9A-Za-z_\-]{8,1024}\.eyJ[0-9A-Za-z_\-]{8,8192}\.[0-9A-Za-z_\-]{8,}"),
     ),
     (
         "storage account key assignment",
@@ -131,14 +138,18 @@ SECRET_PATTERNS = (
     ),
     (
         "password or secret assignment",
-        # The name may sit inside a longer one (DB_PASSWORD, access_token, AWS_SECRET_ACCESS_KEY).
+        # The name may sit inside a longer one (DB_PASSWORD, access_token, AWS_SECRET_ACCESS_KEY) and may
+        # be closed by a quote before the "=" or ":" ({"password": "..."}).
         # A value is skipped only when the whole of it is a placeholder: xxxx, ****, "redacted",
         # or text closed in <...> or [...]. A value that merely starts like one is reported.
+        # An unquoted value is also skipped when it reads as prose: a word of lower-case letters followed
+        # by two more such words ("token: validation is missing"). Anything else is reported.
         re.compile(
-            r"(?i)(?<![A-Za-z0-9])"
-            r"(?:password|passwd|pwd|secret(?:[_-]?access)?(?:[_-]?key)?|api[_-]?key|access[_-]?key|token)"
-            r"\s*[=:]\s*[\"']?"
-            r"(?!(?:[x*]{3,}|redacted)[.,;:)]*(?:[\s\"'<>\[\]]|$))"
+            r"(?<![A-Za-z0-9])"
+            r"(?i:password|passwd|pwd|secret(?:[_-]?access)?(?:[_-]?key)?|api[_-]?key|access[_-]?key|token)"
+            r"[\"']?\s*[=:]\s*[\"']?"
+            r"(?!(?i:[x*]{3,}|redacted)[.,;:)]*(?:[\s\"'<>\[\]]|$))"
+            r"(?!(?<![\"'])[a-z]+\s+[a-z]+\s+[a-z]+(?![^\s.,;:!?)]))"
             r"(?:[<\[](?![^\s<>\[\]\"']*[>\]]))?[^\s\"'<>\[\]]{8,}"
         ),
     ),
@@ -185,10 +196,14 @@ def parse_date(value: Any) -> _dt.date | None:
 
 def load_register(path: str) -> tuple[list[Any], dict[str, Any]]:
     try:
-        with open(path, "r", encoding="utf-8-sig") as handle:
-            document = json.load(handle, object_pairs_hook=_unique_keys)
+        with open(path, "rb") as handle:
+            raw = handle.read(MAX_INPUT_BYTES + 1)
     except OSError as exc:
         raise InputError(f"cannot read {path}: {exc.strerror or exc}") from exc
+    if len(raw) > MAX_INPUT_BYTES:
+        raise InputError(f"{path} is larger than {MAX_INPUT_BYTES} bytes")
+    try:
+        document = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_unique_keys)
     except RecursionError:
         raise InputError(f"{path} is not valid UTF-8 JSON: it is nested too deeply") from None
     except ValueError as exc:  # malformed JSON, bytes that are not UTF-8, or a duplicate key
@@ -255,15 +270,19 @@ def is_blank(value: Any) -> bool:
 
 
 def iter_strings(value: Any):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, list):
-        for item in value:
-            yield from iter_strings(item)
-    elif isinstance(value, dict):
-        for key in sorted(value):
-            yield key
-            yield from iter_strings(value[key])
+    """Yield every string in the value, each key before its value. It keeps its own stack, so nesting that the
+    JSON loader accepts cannot exhaust the call stack here."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, list):
+            stack.extend(reversed(item))
+        elif isinstance(item, dict):
+            for key in sorted(item, reverse=True):
+                stack.append(item[key])
+                stack.append(key)
 
 
 def looks_secret(value: Any) -> bool:
@@ -425,7 +444,9 @@ def build_summary(
         expires = parse_date(finding.get("acceptance_expires"))
         expired = status == "risk-accepted" and expires is not None and expires < as_of
         # An expired risk acceptance settles nothing: the finding is open again until a human renews it.
-        settled = status in SETTLED_STATUSES and not expired
+        # Neither does one with no valid expiry date: an acceptance without an end is not an acceptance.
+        undated = status == "risk-accepted" and expires is None
+        settled = status in SETTLED_STATUSES and not expired and not undated
         if finding.get("blocking") is True and not settled:
             blocking_open += 1
         due = parse_date(finding.get("due"))
@@ -619,13 +640,24 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _safe_output() -> None:
+    """Keep a character the console or pipe cannot encode from raising: it is written as a backslash escape."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_output()
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         return args.handler(args)
     except InputError as exc:
         print(f"ERROR: {_one_line(str(exc))}", file=sys.stderr)
+        return 2
+    except RecursionError:  # a value nested more deeply than this interpreter can print or serialize
+        print(f"ERROR: {_one_line(args.register)} is nested too deeply", file=sys.stderr)
         return 2
 
 

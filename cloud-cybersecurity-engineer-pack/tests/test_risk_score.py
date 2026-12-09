@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from datetime import date
 
-from support import call, fixture, load, run, write_json
+from support import call, call_legacy_console, fixture, load, run, write_json
 
 risk = load("risk_score")
 AS_OF = "2026-12-09"
@@ -314,6 +314,33 @@ class ReviewFindingTests(unittest.TestCase):
         self.assertNotIn("\x1b", out)
         self.assertNotIn("\r", out)
         self.assertIn("R-1\\nRESULT: OK", out)
+
+    def test_text_output_survives_a_console_that_is_not_utf_8(self):
+        document = fixture("risk-register.valid.json")
+        document["risks"][0].update(owner="Team \u2603", asset="Ledger \u2603")
+        path = write_json(self.folder.name, "snow.json", document)
+        code, out, err = call_legacy_console(risk, [path, "--as-of", AS_OF])
+        self.assertEqual((0, ""), (code, err))
+        self.assertIn("Team \\u2603 | Ledger \\u2603", out)
+        self.assertTrue(out.splitlines()[-1].startswith("RESULT: OK"), out)
+        code, out, err = call_legacy_console(risk, [self.folder.name + "/missing-\u2603.json", "--as-of", AS_OF])
+        self.assertEqual((2, ""), (code, out))
+        self.assertIn("missing-\\u2603.json", err)
+
+    def test_nesting_that_the_loader_accepts_never_raises(self):
+        marker = "@@DEEP@@"
+        deep = "[" * 3000 + '"x"' + "]" * 3000
+        for field in ("id", "owner", "asset", "likelihood", "treatment", "decision", "existing_controls", "expiry", "note"):
+            document = fixture("risk-register.valid.json")
+            document["risks"][0][field] = marker
+            path = self.folder.name + "/nested.json"
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps(document).replace(json.dumps(marker), deep))
+            for extra in ([], ["--json"]):
+                with self.subTest(field=field, extra=extra):
+                    code, out, err = call(risk, [path, "--as-of", AS_OF, *extra])
+                    self.assertIn(code, (0, 1))
+                    self.assertNotIn("Traceback", out + err)
 
 
 if __name__ == "__main__":

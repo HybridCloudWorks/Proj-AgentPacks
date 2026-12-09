@@ -5,7 +5,7 @@ import json
 import tempfile
 import unittest
 
-from support import call, fixture, load, run, write_json
+from support import call, call_legacy_console, fixture, load, run, write_json
 
 guard = load("scope_guard")
 INSIDE = "2026-12-15T10:00:00-06:00"
@@ -334,7 +334,7 @@ class TargetTests(unittest.TestCase):
     def test_other_spellings_of_an_excluded_path_stay_excluded(self):
         for target in ("https://api.example.com/v2/x/../admin", "https://api.example.com/v2/./admin",
                        "https://api.example.com/v2//admin", "https://api.example.com/v2/%61dmin",
-                       "https://api.example.com/v2/admin/", "https://api.example.com/v2/admin%2Fusers",
+                       "https://api.example.com/v2/admin/",
                        "https://api.example.com/v2/%2e/admin", "https://API.example.com./v2/orders/../admin"):
             with self.subTest(target=target):
                 self.assertFalse(in_scope(target))
@@ -383,8 +383,6 @@ class TargetTests(unittest.TestCase):
             "path parameter below the path": "https://app.example.com/admin;v=1/users",
             "percent-encoded path parameter": "https://app.example.com/admin%3Bx",
             "empty parameter segment": "https://app.example.com/;/admin",
-            "parameter on a dot segment": "https://app.example.com/public/..;/admin",
-            "parameter on a dot segment below the path": "https://app.example.com/admin/..;/public",
             "every trick at once": "HTTP://APP.Example.com.:8080/public/./..//%41dmin;x=1/",
         }
         for label, target in bypasses.items():
@@ -871,6 +869,98 @@ class ReviewFindingTests(unittest.TestCase):
         document["exclusions"]["cidrs"] = []
         self.assertNotIn(note, verdict(document, "app.example.com")[1])
         self.assertTrue(in_scope("app.example.com"))
+
+    def test_a_dot_segment_hidden_by_path_parameters_or_an_encoded_slash_cannot_be_parsed(self):
+        for target in ("https://api.example.com/v2/..;/v1", "https://api.example.com/v2/.;/..;/v1",
+                       "https://api.example.com/v1/files/..%2F..%2Fv2", "https://api.example.com/v2/..;x=1/v1",
+                       "https://api.example.com/v2/%2e%2e;/v1", "https://api.example.com/v2/.;x/orders",
+                       "https://api.example.com/v2/orders%2f..%2f..%2fv1", "https://api.example.com/v2/orders%2Fitems",
+                       "https://api.example.com/v2/orders%5C..%5Cadmin", "https://api.example.com/v2/orders%5cx"):
+            with self.subTest(target=target):
+                self.assertFalse(in_scope(target))
+                self.assertIn("cannot be parsed", reasons(target))
+        # These reached an excluded path before; they stay out, now because the spelling itself is refused.
+        for target in ("https://app.example.com/public/..;/admin", "https://app.example.com/admin/..;/public",
+                       "https://app.example.com/admin%2Fusers"):
+            with self.subTest(target=target):
+                allowed, why = verdict(h4_document(), target)
+                self.assertFalse(allowed, why)
+                self.assertIn("cannot be parsed", why)
+        # Plain dot segments and ordinary path parameters keep the handling they had.
+        for target in ("https://api.example.com/v2/./orders", "https://api.example.com/v2/orders/../items",
+                       "https://api.example.com/v2/orders;v=1/items", "https://api.example.com/v2/%2e%2e/v2/orders",
+                       "https://api.example.com/v2/a..b/c", "https://api.example.com/v2/..a;x/c"):
+            with self.subTest(target=target):
+                self.assertTrue(in_scope(target), reasons(target))
+        self.assertFalse(in_scope("https://api.example.com/v2/../v1"))
+        self.assertIn("url is not covered by any listed target", reasons("https://api.example.com/v2/../v1"))
+        for key in ("targets", "exclusions"):
+            for entry in ("https://api.example.com/v3/..;/v2", "https://api.example.com/v3%2Fadmin",
+                          "https://api.example.com/v3%5cadmin"):
+                with self.subTest(key=key, entry=entry):
+                    errors = self.errors_for(lambda doc: doc[key]["urls"].append(entry))
+                    self.assertTrue(any(f"{key}.urls[1]: cannot be parsed" in error for error in errors), errors)
+
+    def test_port_zero_is_not_the_default_port(self):
+        for target in ("https://api.example.com:0/v2", "https://api.example.com:00/v2/orders", "http://app.example.com:0/"):
+            with self.subTest(target=target):
+                self.assertFalse(in_scope(target))
+                self.assertIn("cannot be parsed", reasons(target))
+        self.assertTrue(in_scope("https://api.example.com:443/v2"))
+        self.assertTrue(in_scope("https://api.example.com:/v2"))
+        errors = self.errors_for(lambda doc: doc["targets"]["urls"].append("https://api.example.com:0/v3"))
+        self.assertTrue(any("targets.urls[1]: cannot be parsed" in error for error in errors), errors)
+
+    def test_a_url_target_above_an_excluded_path_names_the_paths_that_stay_out(self):
+        note = "note: excluded paths below this URL stay out of scope: "
+        self.assertTrue(in_scope("https://api.example.com/v2"))
+        self.assertIn(note + "/v2/admin", reasons("https://api.example.com/v2").split(" | "))
+        for target in ("https://api.example.com/v2/orders", "https://api.example.com/v2/admin",
+                       "https://api.example.com/v2/admin/users", "https://api.example.com/v1", "app.example.com"):
+            with self.subTest(target=target):
+                self.assertNotIn(note, reasons(target))
+        document = fixture("rules-of-engagement.valid.json")
+        document["exclusions"]["urls"] += ["http://api.example.com:8080/V2/Internal;x/keys",
+                                           "https://other.example.com/v2/admin", "https://api.example.com/v3/admin"]
+        allowed, why = verdict(document, "https://api.example.com/v2")
+        self.assertTrue(allowed, why)
+        self.assertIn(note + "/V2/Internal;x/keys, /v2/admin", why.split(" | "))
+        self.assertIn(note + "/V2/Internal;x/keys", verdict(document, "https://api.example.com/v2/internal")[1].split(" | "))
+        code, out, _ = self.cli(document, "--target", "https://api.example.com/v2", "--at", INSIDE, "--technique", "port-scan")
+        self.assertEqual(0, code)
+        self.assertEqual(1, sum(1 for line in out.splitlines() if "stay out of scope" in line), out)
+        self.assertEqual("RESULT: IN SCOPE for target https://api.example.com/v2", out.splitlines()[-1])
+
+    def test_text_output_survives_a_console_that_is_not_utf_8(self):
+        roe = write_json(self.folder.name, "roe.json", fixture("rules-of-engagement.valid.json"))
+        code, out, err = call_legacy_console(guard, ["check", roe, "--target", "198.51.100.1\u2603", "--at", INSIDE])
+        self.assertEqual((1, ""), (code, err))
+        self.assertEqual("RESULT: OUT OF SCOPE for target 198.51.100.1\\u2603", out.splitlines()[-1])
+        code, out, err = call_legacy_console(guard, ["validate", self.folder.name + "/missing-\u2603.json"])
+        self.assertEqual((2, ""), (code, out))
+        self.assertIn("missing-\\u2603.json", err)
+
+    def test_nesting_that_the_loader_accepts_never_raises(self):
+        marker = "@@DEEP@@"
+        deep = "[" * 3000 + '"x"' + "]" * 3000
+        changes = {"engagement_id": lambda doc: doc.update(engagement_id=marker),
+                   "version": lambda doc: doc.update(version=marker),
+                   "a target": lambda doc: doc["targets"]["urls"].append(marker),
+                   "an exclusion list": lambda doc: doc["exclusions"].update(hostnames=marker),
+                   "the window": lambda doc: doc["window"].update(timezone=marker),
+                   "a technique": lambda doc: doc["permitted_techniques"].append(marker),
+                   "a contact": lambda doc: doc["emergency_contacts"].append(marker),
+                   "a confirmation": lambda doc: doc["provider_policy_confirmation"][0].update(checked_on=marker),
+                   "an unknown key": lambda doc: doc.update(notes=marker)}
+        for label, change in changes.items():
+            document = fixture("rules-of-engagement.valid.json")
+            change(document)
+            path = self.raw_file("nested.json", json.dumps(document).replace(json.dumps(marker), deep))
+            for argv in (["validate", path], ["check", path, "--target", "192.0.2.10", "--at", INSIDE]):
+                with self.subTest(where=label, command=argv[0]):
+                    code, out, err = call(guard, argv)
+                    self.assertIn(code, (0, 1))
+                    self.assertNotIn("Traceback", out + err)
 
 
 if __name__ == "__main__":

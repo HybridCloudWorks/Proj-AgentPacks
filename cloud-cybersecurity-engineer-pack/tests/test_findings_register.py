@@ -8,9 +8,11 @@ from __future__ import annotations
 import datetime
 import json
 import tempfile
+import time
 import unittest
+from unittest import mock
 
-from support import call, fixture, load, run, write_json
+from support import call, call_legacy_console, fixture, load, run, write_json
 
 register = load("findings_register")
 AS_OF = "2026-12-09"
@@ -489,6 +491,140 @@ class ReviewFindingTests(unittest.TestCase):
                     self.assertEqual((2, ""), (code, out))
                     self.assertIn(expected, err)
                     self.assertNotIn("Traceback", err)
+
+    def test_an_oversized_register_exits_two(self):
+        path = write_json(self.folder.name, "findings.json", fixture("findings.valid.json"))
+        self.assertEqual(0, call(register, ["validate", path])[0])
+        with open(path, "rb") as handle:
+            size = len(handle.read())
+        with mock.patch.object(register, "MAX_INPUT_BYTES", size - 1):
+            for argv in (["validate", path], ["summary", path, "--as-of", AS_OF]):
+                with self.subTest(command=argv[0]):
+                    code, out, err = call(register, argv)
+                    self.assertEqual((2, ""), (code, out))
+                    self.assertIn("is larger than", err)
+        self.assertGreaterEqual(register.MAX_INPUT_BYTES, 8 * 1024 * 1024)
+
+    def test_adversarial_text_is_scanned_in_linear_time(self):
+        jwt_start = "ey" + "J" + "a" * 8
+        key = "pass" + "word"
+        shapes = (jwt_start + "-", jwt_start + "_", jwt_start + "." + jwt_start + "-", "-" + jwt_start + "." + "ey" + "J",
+                  key + "=<", key + " : ", key + "=xxx*", key + ": aaaa bbbb ", key + '"', "'" + key + "' ",
+                  "-----BEGIN A", "bearer \t", "xox" + "b-", "gh" + "p_a", "Account" + "Key=A", "?sig" + "=a", " ", "a")
+        for shape in shapes:
+            with self.subTest(shape=shape):
+                text = shape * (300_000 // len(shape) + 1)
+                started = time.perf_counter()
+                register.looks_secret(text)
+                self.assertLess(time.perf_counter() - started, 2.0)
+        path = write_json(self.folder.name, "long.json", [finding(evidence=(jwt_start + "-") * 25_000)])
+        started = time.perf_counter()
+        code, out, err = call(register, ["validate", path])
+        self.assertLess(time.perf_counter() - started, 3.0)
+        self.assertEqual((0, ""), (code, err), out)
+        # A token of ordinary size is still caught: a long header, a payload of several thousand characters.
+        token = ".".join(("ey" + "J" + "h" * 400, "ey" + "J" + "p" * 6000, "s" * 342))
+        found = problems(finding(evidence=f"The job printed {token} in its log."))
+        self.assertEqual(1, len(found), found)
+        self.assertIn("(JSON Web Token shape)", found[0])
+
+    def test_quoted_assignment_names_are_caught(self):
+        fake = "not-a-real-value-0000"
+        key = "pass" + "word"
+        for text in ('{"%s": "%s"}' % (key, fake), "'api_" + "key': '%s'" % fake, '"%s" : "%s"' % (key, fake),
+                     '{"DB_%s":"%s"}' % (key.upper(), fake), '"client_' + 'secret"=%s' % fake, "'%s'=%s" % (key, fake),
+                     '{"access_' + 'token": "%s", "expires_in": 3600}' % fake):
+            with self.subTest(text=text.replace(fake, "...")):
+                found = problems(finding(evidence=f"The response body was {text} in the trace."))
+                self.assertEqual(1, len(found), found)
+                self.assertIn("(password or secret assignment)", found[0])
+                self.assertNotIn(fake, found[0])
+        for text in ('{"%s": "[REDACTED]"}' % key, '{"%s": "<redacted>"}' % key, "'api_" + "key': '********'",
+                     '{"%s": null}' % key, '{"%s": ""}' % key, '{"%s": "xxxxxxxx", "user": "svc-build"}' % key,
+                     '{"%s_policy": "minimum-14-characters"}' % key, 'The "token" field: see the vault entry.'):
+            with self.subTest(text=text):
+                self.assertEqual([], problems(finding(evidence=text)))
+
+    def test_prose_after_a_secret_word_and_a_colon_is_not_flagged(self):
+        key = "pass" + "word"
+        for text in ("token: validation is missing", f"{key}: complexity is not enforced",
+                     f"Finding summary. {key}: complexity is not enforced on the admin console.",
+                     "api_key: rotation was never scheduled", f"{key} = rotation is manual, see the runbook",
+                     "secret: management relies on a shared spreadsheet"):
+            with self.subTest(text=text):
+                self.assertEqual([], problems(finding(evidence=text)))
+        fake = "not-a-real-value-0000"
+        for text in (f"{key}: {fake} is in the file", f"{key}: Complexity1 is not enforced", "token: abcdefgh12 is set",
+                     f'{key}: "validation is missing"', f"{key}: validation", f"{key}=validation;",
+                     f"{key}: validationismissing x9", f'"{key}": "complexity is not enforced"'):
+            with self.subTest(text=text):
+                found = problems(finding(evidence=text))
+                self.assertEqual(1, len(found), found)
+                self.assertIn("(password or secret assignment)", found[0])
+
+    def test_a_risk_acceptance_without_a_valid_expiry_is_not_settled(self):
+        for label, value in (("missing", ...), ("malformed", "next quarter"), ("not text", 20261130),
+                             ("not a calendar date", "2026-02-30"), ("empty", "")):
+            with self.subTest(acceptance_expires=label):
+                accepted = finding(status="risk-accepted", acceptance_expires=value, blocking=True, due="2026-10-01")
+                result = summary([accepted], as_of="2026-12-01")
+                self.assertEqual(1, result["blocking_unsettled"])
+                self.assertEqual([("F-001", 61)], [(item["id"], item["days_overdue"]) for item in result["overdue"]])
+                self.assertEqual([], result["expired_risk_acceptances"])
+                undated = finding(status="risk-accepted", acceptance_expires=value, identified=..., due=...)
+                self.assertEqual(["F-001"], summary([undated], as_of="2026-12-01")["without_due_date"])
+        dated = finding(status="risk-accepted", acceptance_expires="2027-01-31", blocking=True, due="2026-10-01")
+        result = summary([dated], as_of="2026-12-01")
+        self.assertEqual((0, []), (result["blocking_unsettled"], result["overdue"]))
+
+    def test_nesting_that_the_loader_accepts_never_raises(self):
+        marker = "@@DEEP@@"
+        deep = "[" * 3000 + '"x"' + "]" * 3000
+        wide = json.dumps({"k": {"k": [{"k": ["x"] * 3}] * 3}})
+        cases = {"an extra field": lambda doc: doc["findings"][0].update(retest=marker),
+                 "the owner": lambda doc: doc["findings"][0].update(owner=marker),
+                 "the severity": lambda doc: doc["findings"][0].update(severity=marker),
+                 "the id": lambda doc: doc["findings"][0].update(id=marker),
+                 "a register-level key": lambda doc: doc.update(engagement=marker)}
+        for label, change in cases.items():
+            document = fixture("findings.valid.json")
+            change(document)
+            for name, nested in (("deep", deep), ("wide", wide)):
+                path = self.folder.name + "/nested.json"
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write(json.dumps(document).replace(json.dumps(marker), nested))
+                for argv in (["validate", path], ["validate", path, "--format", "json"], ["summary", path, "--as-of", AS_OF],
+                             ["summary", path, "--as-of", AS_OF, "--format", "json"]):
+                    with self.subTest(where=label, nesting=name, command=" ".join(argv[:1] + argv[2:])):
+                        code, out, err = call(register, argv)
+                        self.assertIn(code, (0, 1, 2))
+                        self.assertNotIn("Traceback", out + err)
+                        if code == 2:
+                            self.assertEqual("", out)
+                            self.assertIn("nested too deeply", err)
+        strings = list(register.iter_strings({"b": ["x", {"d": "y", "c": ["z"]}], "a": "w"}))
+        self.assertEqual(["a", "w", "b", "x", "c", "z", "d", "y"], strings)
+        # Whatever an interpreter still cannot print or serialize ends as unreadable input, never as a traceback.
+        valid = write_json(self.folder.name, "valid.json", fixture("findings.valid.json"))
+        for argv in (["validate", valid], ["summary", valid, "--as-of", AS_OF]):
+            with self.subTest(backstop=argv[0]), mock.patch.object(register, "validate_findings", side_effect=RecursionError):
+                code, out, err = call(register, argv)
+                self.assertEqual((2, ""), (code, out))
+                self.assertIn("nested too deeply", err)
+
+    def test_text_output_survives_a_console_that_is_not_utf_8(self):
+        document = fixture("findings.valid.json")
+        document["findings"][0].update(id="F-\u2603", severity="Sev\u2603re", owner="Team \u2603", due="2026-01-01")
+        path = write_json(self.folder.name, "snow.json", document)
+        for argv in (["validate", path], ["summary", path, "--as-of", AS_OF]):
+            with self.subTest(command=argv[0]):
+                code, out, err = call_legacy_console(register, argv)
+                self.assertEqual((1, ""), (code, err))
+                self.assertIn("F-\\u2603", out)
+                self.assertTrue(out.splitlines()[-1].startswith("INVALID:"), out)
+        code, out, err = call_legacy_console(register, ["validate", self.folder.name + "/missing-\u2603.json"])
+        self.assertEqual((2, ""), (code, out))
+        self.assertIn("missing-\\u2603.json", err)
 
 
 if __name__ == "__main__":

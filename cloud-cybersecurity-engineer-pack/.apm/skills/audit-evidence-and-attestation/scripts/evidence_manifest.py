@@ -115,10 +115,11 @@ def scan(folder: str, exclude: str | None = None) -> tuple[list[dict], list[str]
                 skipped.append(_relative(folder, full))
         for name in sorted(filenames):
             full = os.path.join(current, name)
-            if exclude_real and os.path.realpath(full) == exclude_real:
-                continue
+            # The link test comes first: a link that points at the manifest is still a link, and it is listed.
             if _is_link(full) or not _inside(root_real, full):
                 skipped.append(_relative(folder, full))
+                continue
+            if exclude_real and os.path.realpath(full) == exclude_real:
                 continue
             if not os.path.isfile(full):
                 skipped.append(_relative(folder, full))
@@ -202,7 +203,7 @@ def load_manifest(path: str) -> dict:
     if len(data) > MAX_MANIFEST_BYTES:
         raise InputError(f"manifest is larger than {MAX_MANIFEST_BYTES} bytes")
     try:
-        manifest = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_keys)
+        manifest = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique_keys)
     except RecursionError:
         raise InputError("manifest is not valid JSON: it is nested too deeply")
     except ValueError as error:
@@ -348,7 +349,15 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
+def _safe_output() -> None:
+    """Keep a character the console or pipe cannot encode from raising: it is written as a backslash escape."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_output()
     args = parser().parse_args(argv)
     try:
         return args.run(args)

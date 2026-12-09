@@ -54,19 +54,21 @@ Other keys are allowed (for example `affected_instances`, `retest`, `related_fin
 4. Dates parse as `YYYY-MM-DD`.
 5. A CVSS record carries its version and vector.
 6. A risk-accepted finding has an expiry date.
-7. No string in the register matches an obvious secret pattern: private key headers, cloud access key id shapes, common token shapes, signed URL signatures, bearer credentials, and password or secret assignments with a value. The check reads every string, including `id`, `severity`, `status`, `owner`, key names and register-level keys. An assignment is found inside a longer name too, such as `DB_PASSWORD=`, `access_token=` or `AWS_SECRET_ACCESS_KEY=`. A value is not flagged only when the whole of it is a placeholder: `[REDACTED]`, `<redacted>`, `redacted`, `xxxxxxxx` or `********`. A value that only starts like a placeholder is flagged.
+7. No string in the register matches an obvious secret pattern: private key headers, cloud access key id shapes, common token shapes, signed URL signatures, bearer credentials, and password or secret assignments with a value. The check reads every string, including `id`, `severity`, `status`, `owner`, key names and register-level keys. An assignment is found inside a longer name too, such as `DB_PASSWORD=`, `access_token=` or `AWS_SECRET_ACCESS_KEY=`, and when the name is quoted, as in `{"password": "..."}` or `'api_key': '...'`. A value is not flagged when the whole of it is a placeholder: `[REDACTED]`, `<redacted>`, `redacted`, `xxxxxxxx` or `********`. A value that only starts like a placeholder is flagged. An unquoted value is also not flagged when it reads as prose: a word of lower-case letters followed by two more such words, as in `token: validation is missing` or `password: complexity is not enforced`. Any other value of eight or more characters is flagged, so `password: validation` (one word) and `"password": "complexity is not enforced"` (quoted) are flagged; rephrase the sentence (`validation of the token is missing`) when it is prose. The prose rule means a real secret made of lower-case letters only, followed by two lower-case words, is not caught by this pattern. The token pattern matches a JSON Web Token whose header is up to 1,024 characters and whose payload is up to 8,192 characters after the `eyJ` prefix; a longer one is not matched by that pattern.
 
 8. The register holds at least one finding. An empty register is a problem unless `--allow-empty` is given (both subcommands accept it), so that an empty file is never mistaken for a clean result.
 
 The secret check is a heuristic. It misses secrets with no recognizable shape and cannot see personal data. A person still reads the evidence before release.
+
+A register file larger than 20 MiB is not read: the script reports it as unreadable input (exit 2).
 
 The script never prints a value that matches a secret pattern. Where it would echo one, in a problem line or in the summary (text or JSON), it prints `[REDACTED: looks like a secret]`. In problem lines and the text summary, an echoed value is cut at 80 characters and control characters are printed in escaped form.
 
 ## What the summary computes
 
 - Due date per finding: the `due` field if present, otherwise `identified` plus the days for its severity. No `identified` date or no SLA entry means no due date, and the finding is listed as such.
-- Settled: status `closed` or `false-positive`, or `risk-accepted` with an `acceptance_expires` date that is not earlier than the as-of date. A finding whose risk acceptance has expired is not settled.
-- Overdue: due date earlier than the as-of date and the finding is not settled. A finding with an expired risk acceptance can be overdue.
+- Settled: status `closed` or `false-positive`, or `risk-accepted` with an `acceptance_expires` date that is not earlier than the as-of date. A finding whose risk acceptance has expired is not settled, and neither is a `risk-accepted` finding whose `acceptance_expires` is missing or is not a valid date.
+- Overdue: due date earlier than the as-of date and the finding is not settled. A finding with an expired risk acceptance, or with no valid `acceptance_expires` date, can be overdue.
 - Expired risk acceptances: `risk-accepted` with `acceptance_expires` earlier than the as-of date.
 - Counts by severity, category and status, and the number of blocking findings not yet settled.
 - The SLA source is printed on every run: the `--sla` argument, the register, or the labelled example default. The example default is Critical=7, High=30, Medium=90, Low=180 days, the same numbers as the example in the skill and in vulnerability-management-operations. It is not a policy.

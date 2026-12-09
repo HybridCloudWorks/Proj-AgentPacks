@@ -5,7 +5,7 @@ import json
 import tempfile
 import unittest
 
-from support import call, fixture, load, run, write_json
+from support import call, call_legacy_console, fixture, load, run, write_json
 
 coverage = load("control_coverage")
 
@@ -271,6 +271,29 @@ class ReviewFindingTests(unittest.TestCase):
                          [line for line in lines if line.startswith("Result:")])
         self.assertNotIn("\x1b", out)
         self.assertIn("CTL-1\\nResult: COMPLETE", out)
+
+    def test_text_output_survives_a_console_that_is_not_utf_8(self):
+        path = write_json(self.folder.name, "snow.json", [control(control_id="AC-\u2603", owner="TBD")])
+        code, out, err = call_legacy_console(coverage, [path])
+        self.assertEqual((1, ""), (code, err))
+        self.assertIn("[owner] AC-\\u2603: no owner", out)
+        code, out, err = call_legacy_console(coverage, [self.folder.name + "/missing-\u2603.json"])
+        self.assertEqual((2, ""), (code, out))
+        self.assertIn("missing-\\u2603.json", err)
+
+    def test_nesting_that_the_loader_accepts_never_raises(self):
+        marker = "@@DEEP@@"
+        deep = "[" * 3000 + '"x"' + "]" * 3000
+        for field in ("control_id", "owner", "conclusion", "evidence_refs", "framework_refs", "test_method",
+                      "evidence_level", "responsibility", "gap", "note"):
+            path = self.folder.name + "/nested.json"
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps([control(**{field: marker})]).replace(json.dumps(marker), deep))
+            for extra in ([], ["--format", "json"]):
+                with self.subTest(field=field, extra=extra):
+                    code, out, err = call(coverage, [path, *extra])
+                    self.assertIn(code, (0, 1))
+                    self.assertNotIn("Traceback", out + err)
 
 
 if __name__ == "__main__":

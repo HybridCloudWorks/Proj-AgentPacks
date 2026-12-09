@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from support import FIXTURES, call, load, run
+from support import FIXTURES, call, call_legacy_console, load, run
 
 manifest_tool = load("evidence_manifest")
 COLLECTED = "2026-12-09T15:00:00Z"
@@ -444,6 +444,79 @@ class RobustInputTests(ManifestCase):
         self.manifest.write_text(json.dumps(manifest), encoding="utf-8")
         code, _, err = call(manifest_tool, ["verify", str(self.manifest), str(self.folder)])
         self.assertEqual((2, 1), (code, len(err.splitlines())))
+
+    def test_a_link_to_the_manifest_is_listed_as_skipped(self):
+        link = self.folder / "manifest-link.json"
+        if make_link(link, self.manifest) != "symlink":
+            self.skipTest("this account cannot create a symbolic link to a file, so a link to the manifest was not exercised")
+        self.assertEqual(0, self.build()[0])
+        manifest = self.loaded()
+        self.assertEqual((FILES, ["manifest-link.json"]),
+                         ([entry["path"] for entry in manifest["files"]], manifest["skipped_links"]))
+        code, out, _ = call(manifest_tool, ["verify", str(self.manifest), str(self.folder), "--json"])
+        result = json.loads(out)
+        self.assertEqual((0, ["manifest-link.json"], []), (code, result["skipped_links"], result["skipped_not_in_manifest"]))
+        os.unlink(link)
+        code, out, _ = call(manifest_tool, ["verify", str(self.manifest), str(self.folder), "--json"])
+        self.assertEqual((1, ["manifest-link.json"]), (code, json.loads(out)["skipped_only_in_manifest"]))
+
+    def test_the_link_test_runs_before_the_manifest_exclusion(self):
+        # Needs no privilege: the manifest sits inside the folder and is reported as a link by a stand-in.
+        inside = self.folder / "manifest.json"
+        self.assertEqual(0, self.build(None, inside)[0])
+        entries, skipped = manifest_tool.scan(str(self.folder), exclude=str(inside))
+        self.assertEqual((FILES, []), ([entry["path"] for entry in entries], skipped))
+        real = manifest_tool._is_link
+        with mock.patch.object(manifest_tool, "_is_link", lambda path: Path(path).name == "manifest.json" or real(path)):
+            entries, skipped = manifest_tool.scan(str(self.folder), exclude=str(inside))
+        self.assertEqual((FILES, ["manifest.json"]), ([entry["path"] for entry in entries], skipped))
+
+    def test_a_manifest_with_a_byte_order_mark_still_verifies(self):
+        self.assertEqual(0, self.build()[0])
+        self.manifest.write_bytes(b"\xef\xbb\xbf" + self.manifest.read_bytes())
+        code, out, err = call(manifest_tool, ["verify", str(self.manifest), str(self.folder)])
+        self.assertEqual((0, ""), (code, err))
+        self.assertIn("result: match", out)
+
+    def test_text_output_survives_a_console_that_is_not_utf_8(self):
+        self.assertEqual(0, self.build()[0])
+        try:
+            (self.folder / "snow-\u2603.txt").write_bytes(b"added after the build\n")
+        except OSError:
+            self.skipTest("this file system cannot hold the test file name")
+        code, out, err = call_legacy_console(manifest_tool, ["verify", str(self.manifest), str(self.folder)])
+        self.assertEqual((1, ""), (code, err))
+        self.assertIn("  snow-\\u2603.txt", out.splitlines())
+        code, out, err = call_legacy_console(manifest_tool, ["verify", str(self.base / "missing-\u2603.json"), str(self.folder)])
+        self.assertEqual((2, ""), (code, out))
+        self.assertTrue(err.startswith("error: cannot read manifest"), err)
+        output = self.base / "snow-\u2603.json"
+        code, out, err = call_legacy_console(manifest_tool, ["build", str(self.folder), "--collector", "c", "--source", "s",
+                                                             "--collected-at", COLLECTED, "-o", str(output)])
+        self.assertEqual((0, ""), (code, err))
+        self.assertIn("snow-\\u2603.json", out)
+
+    def test_nesting_that_the_loader_accepts_never_raises(self):
+        self.assertEqual(0, self.build()[0])
+        marker = "@@DEEP@@"
+        deep = "[" * 3000 + '"x"' + "]" * 3000
+        changes = {"a file path": lambda doc: doc["files"][0].update(path=marker),
+                   "a digest": lambda doc: doc["files"][0].update(sha256=marker),
+                   "a modification time": lambda doc: doc["files"][0].update(modified_utc=marker),
+                   "the skipped list": lambda doc: doc.update(skipped_links=[marker]),
+                   "the schema": lambda doc: doc.update(schema=marker),
+                   "the collector": lambda doc: doc.update(collector=marker),
+                   "an unknown key": lambda doc: doc.update(notes=marker)}
+        original = self.manifest.read_text(encoding="utf-8")
+        for label, change in changes.items():
+            document = json.loads(original)
+            change(document)
+            self.manifest.write_text(json.dumps(document).replace(json.dumps(marker), deep), encoding="utf-8")
+            for extra in ([], ["--json"]):
+                with self.subTest(where=label, extra=extra):
+                    code, out, err = call(manifest_tool, ["verify", str(self.manifest), str(self.folder), *extra])
+                    self.assertIn(code, (0, 1, 2))
+                    self.assertNotIn("Traceback", out + err)
 
 
 class InputTests(ManifestCase):

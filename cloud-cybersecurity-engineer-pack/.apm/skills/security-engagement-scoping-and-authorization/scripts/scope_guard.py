@@ -46,6 +46,8 @@ TECHNIQUE_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LABEL_RE = re.compile(r"^(?!-)[a-z0-9_-]{1,63}(?<!-)$")
 OFFSET_RE = re.compile(r"^(?:UTC)?([+-])(\d{2}):?(\d{2})$")
 DEFAULT_PORTS = {"http": 80, "https": 443}
+# A percent-encoded "/" or "\\". Servers disagree on whether it separates segments, so a path that holds one is rejected.
+ENCODED_SEPARATOR_RE = re.compile(r"%(?:2f|5c)", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"^(tbd|todo|n/?a|none|unknown|\?+|-+)$", re.IGNORECASE)
 STATUSES = ("draft", "signed")
 # A listed network broader than this is an error: no single authorizer controls that much address space.
@@ -100,8 +102,12 @@ def _path(raw: str) -> str | None:
     The path is percent-decoded once, empty and "." segments are dropped and ".." segments are resolved, so that
     two spellings of the same resource compare equal and an excluded path cannot be reached under another
     spelling. A path that still holds "%", a backslash or a control character after decoding is rejected, and so
-    is a decoded path that holds "?" or "#" or a segment that ends in a space or a dot.
+    is a decoded path that holds "?" or "#" or a segment that ends in a space or a dot. A path whose raw form holds
+    an encoded "/" or "\\" is rejected, and so is a segment that is "." or ".." only once its ";" path parameters
+    are removed ("..;x"): inclusion is decided on one spelling, and a server may route either on another one.
     """
+    if ENCODED_SEPARATOR_RE.search(raw):
+        return None
     text = unquote(raw or "/", errors="strict") if "%" in raw else (raw or "/")
     if "%" in text or "\\" in text or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
         return None
@@ -114,6 +120,8 @@ def _path(raw: str) -> str | None:
         # A trailing space or dot is dropped by some servers and file systems, so "admin." may be "admin".
         if any(part not in ("", ".", "..") and part.endswith((" ", ".")) for part in (segment, segment.split(";", 1)[0])):
             return None
+        if segment not in (".", "..") and segment.split(";", 1)[0] in (".", ".."):
+            return None  # "..;x" climbs on a server that drops path parameters and is a plain name on one that keeps them
         if segment == "..":
             if kept:
                 kept.pop()
@@ -164,9 +172,9 @@ def _url(value: str) -> tuple[str, str, int, str] | None:
         path = _path(parts.path)
     except ValueError:  # percent-encoded bytes that are not UTF-8
         return None
-    if path is None:
+    if path is None or port == 0:  # port 0 is not a port a client can reach, and it is not the default port
         return None
-    return scheme, host, port or DEFAULT_PORTS[scheme], path
+    return scheme, host, DEFAULT_PORTS[scheme] if port is None else port, path
 
 
 def _account_id(value: object) -> str | None:
@@ -432,6 +440,14 @@ def _url_matches(url: tuple[str, str, int, str], entries: list[tuple[str, str, i
     return False
 
 
+def _excluded_below(url: tuple[str, str, int, str], exclusions: dict[str, list]) -> list[str]:
+    """Return the excluded URL paths that lie below a URL target, under any spelling an exclusion is compared in."""
+    _scheme, host, _port, path = url
+    return sorted({e_path for _e_scheme, e_host, _e_port, e_path in exclusions["urls"]
+                   if e_host == host and any(_at_or_below(entry, spelling) for spelling in _exclusion_paths(path)
+                                             for entry in _exclusion_paths(e_path))})
+
+
 def _show(kind: str, value: object) -> str:
     if kind == "url":
         scheme, host, port, path = value
@@ -510,6 +526,9 @@ def decide(rules: dict, target: str, at: str | None, technique: str | None) -> t
         reasons.append(f"excluded by {excluded} (exclusions win over inclusions)")
     elif included:
         reasons.append(f"listed target: {included}")
+        below = _excluded_below(value, rules["exclusions"]) if kind == "url" else []
+        if below:
+            reasons.append(f"note: excluded paths below this URL stay out of scope: {', '.join(below)}")
     else:
         in_scope = False
         reasons.append(f"{kind} is not covered by any listed target")
@@ -591,7 +610,15 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _safe_output() -> None:
+    """Keep a character the console or pipe cannot encode from raising: it is written as a backslash escape."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_output()
     args = build_parser().parse_args(argv)
     try:
         document = read_document(args.roe)

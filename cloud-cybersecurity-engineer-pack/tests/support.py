@@ -60,6 +60,22 @@ def call(module, argv: list[str]) -> tuple[int, str, str]:
     return code, out.getvalue(), err.getvalue()
 
 
+def call_legacy_console(module, argv: list[str], encoding: str = "cp1252") -> tuple[int, str, str]:
+    """Run a script's main() with stdout and stderr as strict text streams in a legacy encoding, the way a Windows
+    console or a pipe can be. Returns (exit code, stdout, stderr), each decoded from the bytes that were written."""
+    raw_out, raw_err = io.BytesIO(), io.BytesIO()
+    out = io.TextIOWrapper(raw_out, encoding=encoding, errors="strict", newline="\n")
+    err = io.TextIOWrapper(raw_err, encoding=encoding, errors="strict", newline="\n")
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = module.main(argv)
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else 1
+    out.flush()
+    err.flush()
+    return code, raw_out.getvalue().decode(encoding), raw_err.getvalue().decode(encoding)
+
+
 def run(name: str, *args: str, stdin: str | None = None, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     """Run a script as a separate, isolated interpreter, the way a user or a hook would."""
     return subprocess.run([sys.executable, "-I", "-B", str(SCRIPTS[name]), *args], input=stdin, capture_output=True,

@@ -115,13 +115,13 @@ Exit codes: 0 the folder matches (or the build succeeded), 1 differences found, 
 - Files are sorted by path, and the output is identical for identical input.
 - Only regular files inside the folder are hashed. A link pointing outside the folder is never read.
 - File contents never appear in the manifest or in the verify report.
-- The manifest file itself is left out of the listing when it sits inside the folder. Prefer keeping it outside.
+- The manifest file itself is left out of the listing when it sits inside the folder. Prefer keeping it outside. A link inside the folder that points at the manifest is not left out: it is listed in `skipped_links` like any other link.
 - Verify reports `missing` (in the manifest, not in the folder), `extra` (in the folder, not in the manifest) and `changed` (size or digest differs). A changed modification time with identical content is reported for information and is not a difference, because copying evidence to another store can change it.
 - Verify also compares the entries it skips with `skipped_links` in the manifest. A link, junction or special file added since the build is listed under `skipped_not_in_manifest`. One that was recorded and is gone is listed under `skipped_only_in_manifest`. Either is a difference (exit 1).
 - Empty folders are not recorded in the manifest. An empty folder added or removed after the build is not detected.
 - A manifest whose paths are absolute or climb out of the folder is rejected as unreadable input.
 - Verify checks the manifest header before it compares anything: `schema` must be `evidence-manifest/1`, and `file_count` and `total_bytes` must agree with the file entries. A size must be a whole number, not `true` or `false` and not negative. A header that fails is unreadable input (exit 2).
-- A manifest larger than 64 MiB, one with a key that appears twice in a JSON object, and one nested too deeply are unreadable input (exit 2). So is a file whose modification time cannot be written as a date.
+- A manifest larger than 64 MiB, one with a key that appears twice in a JSON object, and one nested too deeply are unreadable input (exit 2). So is a file whose modification time cannot be written as a date. A manifest that starts with a UTF-8 byte order mark is read normally.
 - In text output, control characters in a file name are printed in escaped form (a line break appears as `\n`), so a name cannot add a line to the report.
 
 ### What a match means
