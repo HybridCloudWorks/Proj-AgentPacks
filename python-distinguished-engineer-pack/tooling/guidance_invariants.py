@@ -231,12 +231,16 @@ def check(root: Path, table: dict | None = None) -> list[str]:
     return problems
 
 
+HOLD_MESSAGE = ("Guidance invariants hold: the pinned phrases are present and none of the listed unsafe wordings was found. "
+                "This is a lexical check of listed patterns, not of arbitrary unsafe advice or of model behavior.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("root", nargs="?", type=Path, default=Path(__file__).resolve().parent.parent)
     args = parser.parse_args()
     problems = check(args.root.resolve())
-    print("\n".join(problems) if problems else "Guidance invariants hold: the pinned phrases are present and none of the listed unsafe wordings was found. This is a lexical check of listed patterns, not of arbitrary unsafe advice or of model behavior.")
+    print("\n".join(problems) if problems else HOLD_MESSAGE)
     return int(bool(problems))
 
 

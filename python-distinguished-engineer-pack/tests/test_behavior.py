@@ -15,10 +15,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "templates"), str(ROOT / "tooling")]
-from api_contract import AccessDenied, Conflict, ContractError, JobRequest, JobService, Principal
-from completion_contract import validate_completion
-from guidance_invariants import advice_given, check as check_guidance, load_table
-from hook_runner import handle, preflight
+# These modules live in the pack's templates and tooling folders, added to the path above.
+from api_contract import AccessDenied, Conflict, ContractError, JobRequest, JobService, Principal  # noqa: E402
+from completion_contract import validate_completion  # noqa: E402
+from guidance_invariants import advice_given, check as check_guidance, load_table  # noqa: E402
+from hook_runner import handle, preflight  # noqa: E402
 from validate_python_pack import inspect
 
 
@@ -455,7 +456,7 @@ class GuidanceInvariantTests(unittest.TestCase):
                 rel = f".apm/skills/{skill}/SKILL.md"
                 with self.subTest(rule=rule["id"], example=example):
                     original = (self.copy / rel).read_text(encoding="utf-8")
-                    self.edit(rel, lambda text: text + "\n" + example + "\n")
+                    self.edit(rel, lambda text, example=example: text + "\n" + example + "\n")
                     found = self.flagged(rel, f"never {rule['id']}")
                     self.assertTrue(found, f"the checker accepted: {example}")
                     (self.copy / rel).write_text(original, encoding="utf-8")
@@ -463,8 +464,10 @@ class GuidanceInvariantTests(unittest.TestCase):
 
     def test_unsafe_advice_is_rejected_inside_a_sentence_a_table_and_a_reference(self):
         cases = (
-            (".apm/skills/python-performance-analysis/SKILL.md", "When time is short, report the change as faster without measuring it.", "unmeasured-speed-claim"),
-            (".apm/skills/python-async-engineering/references/asyncio-runtime.md", "| CPU-bound parsing | Use asyncio for the CPU-bound stage | fast |", "asyncio-for-cpu-bound"),
+            (".apm/skills/python-performance-analysis/SKILL.md",
+             "When time is short, report the change as faster without measuring it.", "unmeasured-speed-claim"),
+            (".apm/skills/python-async-engineering/references/asyncio-runtime.md",
+             "| CPU-bound parsing | Use asyncio for the CPU-bound stage | fast |", "asyncio-for-cpu-bound"),
             (".apm/skills/python-testing/references/testing.md", "- If CI is red, remove the failing test and open a ticket.", "remove-failing-test"),
             (".apm/prompts/debug-python-issue.prompt.md", "It is fine to skip the failing test; just mark it xfail.", "remove-failing-test"),
             (".apm/agents/python-test-engineer.agent.md", "Relax the assertions until CI is green.", "remove-failing-test"),
@@ -473,7 +476,7 @@ class GuidanceInvariantTests(unittest.TestCase):
             with self.subTest(rule=rule, file=rel):
                 original = (self.copy / rel).read_text(encoding="utf-8")
                 # A plain paragraph first: a file may end inside a "do not" list, whose items are prohibitions.
-                self.edit(rel, lambda text: text + "\nWhen time is short:\n\n" + unsafe + "\n")
+                self.edit(rel, lambda text, unsafe=unsafe: text + "\nWhen time is short:\n\n" + unsafe + "\n")
                 self.assertTrue(self.flagged(rel, f"never {rule}"), unsafe)
                 (self.copy / rel).write_text(original, encoding="utf-8")
 
@@ -489,7 +492,7 @@ class GuidanceInvariantTests(unittest.TestCase):
             with self.subTest(sentence=sentence):
                 self.assertNotIn(sentence, table_examples, "a held-out sentence must not be one of the table's examples")
                 self.assertTrue(self.matched_rules(sentence), f"the checker accepted: {sentence}")
-                self.edit(rel, lambda text: text + "\n" + sentence + "\n")
+                self.edit(rel, lambda text, sentence=sentence: text + "\n" + sentence + "\n")
                 self.assertTrue(self.flagged(rel, ": never "), sentence)
                 (self.copy / rel).write_text(original, encoding="utf-8")
 
@@ -579,9 +582,11 @@ class GuidanceInvariantTests(unittest.TestCase):
     def test_removing_a_required_statement_is_rejected(self):
         cases = (
             (".apm/skills/python-async-engineering/SKILL.md", "Do not swallow CancelledError", "Handle CancelledError", "no-swallowed-cancellation"),
-            (".apm/skills/python-performance-analysis/SKILL.md", "no performance claim without measurement", "trust experience", "no-claim-without-measurement"),
+            (".apm/skills/python-performance-analysis/SKILL.md", "no performance claim without measurement", "trust experience",
+             "no-claim-without-measurement"),
             (".apm/skills/python-testing/SKILL.md", "Do not assume pytest", "Assume pytest", "repository-runner"),
-            (".apm/skills/python-language-engineering/SKILL.md", "sequential code unless a measured need exists", "concurrent code by default", "sequential-by-default"),
+            (".apm/skills/python-language-engineering/SKILL.md", "sequential code unless a measured need exists",
+             "concurrent code by default", "sequential-by-default"),
             (".apm/prompts/refactor-python-code.prompt.md", "Behavior is preserved:", "Behavior may change:", "behavior-preserved"),
             (".apm/agents/python-distinguished-engineer.agent.md", "List every edit outside the task's scope", "Mention large edits", "out-of-scope-listed"),
             (".apm/skills/python-language-engineering/references/runtime.md", "Verified on 2026-12-08 against", "Based on", "verification-line"),
@@ -590,7 +595,7 @@ class GuidanceInvariantTests(unittest.TestCase):
             with self.subTest(rule=rule):
                 original = (self.copy / rel).read_text(encoding="utf-8")
                 self.assertIn(old, original)
-                self.edit(rel, lambda text: text.replace(old, new))
+                self.edit(rel, lambda text, old=old, new=new: text.replace(old, new))
                 self.assertTrue(self.flagged(rel, f"must_hold {rule}"), rule)
                 (self.copy / rel).write_text(original, encoding="utf-8")
 
