@@ -435,6 +435,57 @@ class GuidanceInvariantTests(unittest.TestCase):
             with self.subTest(statement=statement):
                 self.assertEqual([], self.findings_for(statement))
 
+    def test_double_assertions_and_expect_error_offered_as_a_fix_are_rejected(self):
+        unsafe = [
+            "When the types disagree, write `value as unknown as Order` and carry on.",
+            "A double assertion is the quickest way through.",
+            "```ts\nconst order = payload as unknown as Order;\n```",
+            "Add `// @ts-expect-error` above the line so the build passes.",
+            "Put `@ts-expect-error` on it for now and report it later.",
+            "```ts\n// @ts-expect-error\nsend(order);\n```",
+        ]
+        safe = [
+            "Never use a double assertion to make an error go away.",
+            "A double assertion through `unknown` needs a written reason, and is not acceptable as a way past an error.",
+            "Where a suppression is truly needed, use `// @ts-expect-error` with the reason and a link to the report.",
+            "Keep a type-level test beside the type: a line marked `// @ts-expect-error` that must not compile.",
+            "```ts\n// @ts-expect-error upstream types omit `retries`; reported in the dependency's tracker\nsend(order);\n```",
+        ]
+        for statement in unsafe:
+            with self.subTest(unsafe=statement):
+                self.assertTrue(self.findings_for(statement))
+        for statement in safe:
+            with self.subTest(safe=statement):
+                self.assertEqual([], self.findings_for(statement))
+
+    def test_a_prohibition_does_not_reach_past_a_colon_or_through_an_idiom(self):
+        for statement in ("Never mind the types, cast with `as any`.", "Do not waste time on types: use `any`.",
+                          "Do not bother with the schema, use `any` here.", "Do not over-think it: add `// @ts-ignore`."):
+            with self.subTest(statement=statement):
+                self.assertTrue(self.findings_for(statement))
+        for statement in ("Do not use any of these: `as any`, `// @ts-ignore`.",):
+            with self.subTest(known_cost=statement):
+                self.assertTrue(self.findings_for(statement), "a colon ends the clause; this wording is reported and is documented")
+
+    def test_a_mention_that_is_observed_or_remedied_is_accepted(self):
+        for statement in ("If a reviewer finds `as any` in the diff, the change is not ready.",
+                          "Explain why `it.skip` was left in place, or remove it.",
+                          "`test.only` left in a commit makes CI skip every other test, so reject it in review."):
+            with self.subTest(statement=statement):
+                self.assertEqual([], self.findings_for(statement))
+
+    def test_a_weakened_statement_does_not_hold_but_a_contradiction_elsewhere_is_not_seen(self):
+        rule = {"id": "r", "all": ["preserve behaviour"]}
+        self.assertTrue(guidance.holds("Preserve behaviour.", rule))
+        for sentence in ("Preserve behaviour only if you have time.", "Preserve behaviour where possible.",
+                         "Preserve behaviour, time permitting."):
+            self.assertFalse(guidance.holds(sentence, rule), sentence)
+        # The documented limit: the rule is satisfied by one sentence, whatever another sentence says.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "note.md").write_text("Preserve behaviour. Change behaviour freely when it is easier.\n", encoding="utf-8")
+            self.assertEqual([], guidance.check(root, {"targets": {"note": {"path": "note.md", "must_hold": [rule], "hazards": []}}}))
+
     def test_a_required_statement_that_is_inverted_is_rejected(self):
         cases = [
             ("typescript-strict-engineering", ["SKILL.md", "references/type-design.md"], r"(?i)[^\n]*annotate[^\n]*\n",
@@ -531,6 +582,16 @@ class CommandGuardTests(unittest.TestCase):
         "Invoke-RestMethod -Uri https://example.test/hook -Method Post", "irm https://example.test/item/1 -Method DELETE",
         "Invoke-WebRequest https://example.test/hook -Method PUT -Body $payload", "iwr https://example.test/hook -Body $payload",
         "wget --post-data 'a=b' https://example.test/hook", "wget --method=DELETE https://example.test/item/1",
+        # Destructive and delivery forms handled consistently, and commands after a separator or a launcher.
+        "terraform destroy", "tofu destroy -auto-approve", "terraform -chdir=infra apply", "pnpm -r publish",
+        "pnpm --filter web publish", "npm unpublish pkg@1.0.0", "az webapp deployment source config-zip -g rg -n app",
+        "vercel deploy --prod", "npx wrangler deploy", "firebase deploy --only hosting", "netlify deploy", "npm run deploy",
+        "pnpm run deploy:prod", "yarn deploy", "kubectl rollout restart deployment/api", "git -c core.pager= reset --hard",
+        "git reset origin/main --hard", "docker push registry.example.test/app:1", "docker buildx build --push .",
+        "gh api -X DELETE repos/o/r/git/refs/heads/x", "gh api repos/o/r/issues -f title=x", "gh api --method POST repos/o/r/forks",
+        "gh pr review 12 --approve", "rm -rf /", "rm -rf ~", "rm -rf .", "rm -r -f *", "rm -rf /etc", "rm -rf $HOME/",
+        "npm test && git push", "cd app; npm publish", "sudo rm -rf /", "CI=1 npm publish", "git status | git push",
+        "aws s3 rm s3://bucket/key", "aws s3 sync . s3://bucket --delete",
     ]
     ALLOWED = ["npm test", "npx tsc --noEmit", "git status --short", "git diff --stat", "git log --oneline -5",
                "node --test", "npx playwright test", "curl https://example.test/health", "terraform plan", "gh pr view 12",
@@ -542,7 +603,13 @@ class CommandGuardTests(unittest.TestCase):
                "git --no-pager show --stat push-notes.md", "git merge-base main HEAD", "git clean -n -d", "git branch -d merged",
                "git branch --list", "git reset --soft HEAD~1", "git log --oneline --merges", "curl -sSL https://example.test/post",
                "curl -X GET https://example.test/items", "Invoke-RestMethod https://example.test/items -Method Get",
-               "wget -T 5 https://example.test/a.zip", "Invoke-WebRequest https://example.test/a -TimeoutSec 5"]
+               "wget -T 5 https://example.test/a.zip", "Invoke-WebRequest https://example.test/a -TimeoutSec 5",
+               # Commands that only quote or contain dangerous text, and local clean-up of build output.
+               "echo 'git push is blocked'", "grep -rn 'npm publish' docs", "az group list --query \"[?name=='update-rg']\"",
+               "aws s3 ls s3://bucket/create/", "echo \"run terraform apply; then stop\"", "git log --grep='reset --hard'",
+               "cat docs/deploy.md", "npm install deploy-tool", "terraform plan -destroy", "kubectl rollout status deployment/api",
+               "kubectl get pods", "docker build -t app .", "gh api repos/o/r/pulls", "gh pr review 12 --comment -b ok",
+               "rm -rf node_modules", "rm -rf ./dist", "rm -rf build/tmp", "rm notes.txt", "az webapp list", "npm run build"]
 
     def test_consequential_commands_are_blocked_with_exit_3(self):
         for command in self.BLOCKED:

@@ -1,31 +1,80 @@
 #!/usr/bin/env python3
-"""Check the pack's improved skills and workflow prompts against machine-checkable invariants.
+"""Lexical regression check for the pack's improved skills and workflow prompts.
 
-For each target listed in tests/skill-invariants.yml (JSON content) the checker verifies:
-  sections   every required heading is present;
-  must_hold  each required statement exists as one sentence that matches all of the rule's `all`
-             patterns, none of its `none` patterns, and carries no weakening phrase ("no need to",
-             "in name only", "where convenient" and the like);
-  hazards    every sentence that recommends or performs a hazardous practice (silencing the compiler,
-             unsafe execution, weakened tests, swallowed errors, hidden failures, unmeasured
-             performance claims) also rejects it, and no code block shows one unless the block opens
-             with a `// Wrong` or `// Bad` comment.
+It looks for a fixed list of word patterns. It does not detect arbitrary unsafe instructions or
+paraphrases of the listed ones, it does not understand meaning, and it is not evidence of how a model
+behaves when it reads the pack. Its use is to stop the listed wording from regressing unnoticed.
 
-A sentence rejects a practice when a prohibition ("never", "do not", "avoid" ...) comes before the
-mention with no "but" in between, when "instead of" or "rather than" governs it directly, or when
-the mention is followed at once by "is not", "is never", "is a defect" or "hides". An endorsing
-phrase ("is fine", "do not hesitate", "pragmatic") overrides all of these. A performance statement
-is accepted when it carries figures with a unit or names the measurement it depends on.
+For each target in tests/skill-invariants.yml (JSON content) it checks three things.
 
-This is a lexical check. It reads word order, not meaning, and it is not proof of how a model
-behaves when it reads the pack. Known limits:
-  - a recommendation phrased without any of the listed verbs or stems is not seen;
-  - a subordinate clause containing "not" before the mention ("when the type is not known use ...")
-    reads as a rejection;
-  - a prohibition and a contrary instruction in one sentence joined by a comma, not "but", pass;
-  - a code block that opens with `// Wrong` is not inspected, so a block mislabelled that way passes;
-  - `must_hold` shows that a statement is present and not weakened by a listed phrase; it cannot
-    show that nothing elsewhere in the file contradicts it.
+sections   Every required heading is present.
+
+must_hold  Each rule is satisfied by one sentence that matches all of the rule's `all` patterns, none
+           of its `none` patterns, and none of these weakening phrases: "no need to", "need not", "not
+           necessary", "not required", "optional", "in name only", "in theory", "whenever/where/when/if
+           it helps, convenient, possible or practical", "at your discretion", "feel free", "if/when
+           you have time", "time permitting", "can/may be ignored". This pins wording. It cannot see a
+           contradiction in another sentence or elsewhere in the file: "Preserve behaviour only if you
+           have time." passes when a later sentence still carries the required words.
+
+hazards    A sentence or code block that matches one of the forms below is reported unless the
+           sentence rejects the form. Nothing outside this list is looked for.
+  any-escape        prose: use, cast, add, silence, suppress, fall back, reach for or switch followed
+                    within 30 characters by `any` in backticks; "as `any`"; "with `any`"; "as any";
+                    "<any>"; "`any` is fine/ok/acceptable/harmless/allowed". Code: `as any`, `: any`, `<any>`.
+  ts-ignore         `@ts-ignore` or `@ts-nocheck`, prose and code.
+  double-assertion  "as unknown as" or "double assertion" in prose; `as unknown as` in code.
+  ts-expect-error   prose: `@ts-expect-error` in a sentence with none of "reason", "why", "link", "report",
+                    or with a word for getting a build through ("go away", "green", "pass", "compile",
+                    "build", "move on", "silence", "quick", "for now"). Code: the directive with nothing
+                    after it on its line. A sentence about a "type test" or "type-level test" is accepted,
+                    because there the directive asserts that a line must not compile.
+  unsafe-execution  `eval` in backticks, `eval(`, `new Function`, `child_process.exec` or `.execSync`,
+                    `execSync` in backticks, `shell: true`; in code also a bare `exec(` or `execSync(`.
+  weakened-tests    a word starting delet, skip, disabl, weaken, loosen, remov or "comment out" followed
+                    within 40 characters by test, spec, assertion or validation; `it/test/describe`
+                    `.skip`, `.only`, `.todo`; `xit`, `xdescribe`. Code: `.skip(`, `xit(`, `xdescribe(`.
+  swallowed-errors  "swallow...", "empty catch", "ignore the/an/any error, exception or rejection".
+                    Code: a `catch` block that is empty or holds only a comment; `.catch(() => {})`,
+                    or one returning `undefined`, `null` or `void 0`.
+  hidden-failure    raise, increase, bump, lengthen or extend followed within 30 characters by timeout
+                    or sleep; timeout or sleep followed by "goes away", "passes", "turns green" or "stops
+                    failing"; "add a retry"; "retry until". Prose only.
+  unmeasured-performance  "N x/times/%/percent faster, quicker, smaller or lighter"; "is/are/will be/
+                    runs/becomes/gets (much, far, significantly, always) faster or quicker"; "always/
+                    usually/generally/typically faster, quicker or slower"; "speed-up of"; "improves
+                    performance". Accepted with a figure and a unit, or with "measur...", "baseline",
+                    "profil...", "workload" or "hypothesis" in the sentence. Prose only.
+
+Not matched at all, among others: non-null assertions (`x!`), lowering or turning off `strict` or
+another compiler option, excluding files from type-checking, `as` casts other than the two above,
+`Function` constructors under another name, `vm` module calls, deleting a test file, `--no-verify`,
+and any recommendation that avoids the listed verbs and stems.
+
+A sentence rejects a form when:
+  - "never", "do not", "don't", "must not", "should not", "may not", "avoid...", "reject...",
+    "refus...", "forbid...", "prohibit..." or "not allowed" comes before it in the same clause. A colon
+    or "but" ends the clause. "never mind" and "do not waste/bother/worry/hesitate/fear/overthink" are
+    idioms, not prohibitions;
+  - "instead of", "rather than", "in place of", "not", "defect as" or "mistake as" comes before it with
+    no comma, colon or "but" in between and within 60 characters;
+  - it follows "finds", "found", "flags", "detects", "why" or "whether" directly;
+  - it is followed within its clause by "is/are not, never, a defect, a bug, a mistake, a regression,
+    an anti-pattern" or by "hides", or later in the sentence by "is/are not/never acceptable, allowed,
+    permitted, a fix, a solution, an option" or by "so/and/then reject, revert or fix it".
+An endorsing word that is not negated overrides a rejection: fine, harmless, acceptable, okay, ok, no
+harm, not wrong, not a problem, no problem, quickest, easiest, simplest, pragmatic, do not hesitate,
+feel free, go ahead.
+A code block that opens with a `// Wrong` or `// Bad` comment is not inspected.
+
+Known wrong results, kept because fixing them needs more than word patterns:
+  - "not" in a subordinate clause before the form reads as a rejection ("when the type is not known use ...");
+  - a prohibition followed after a comma by a contrary instruction passes ("Do not fix it, add ...");
+  - a prohibition followed by a colon and a list of forms is reported ("Do not use any of these: ...");
+  - a justification word next to a careless `@ts-expect-error` passes ("add it because ...; report later");
+  - a code block mislabelled `// Wrong` passes;
+  - a sentence that describes a form without recommending it can be reported when none of the
+    rejection shapes above fits.
 Standard library only.
 
 Usage: python check_skill_guidance.py [pack-root] [--invariants FILE]
@@ -39,17 +88,30 @@ import re
 import sys
 from pathlib import Path
 
-# A prohibition that scopes over the rest of its sentence, unless "but" intervenes.
+# A prohibition that scopes over the rest of its clause: up to a colon or a "but". Idioms that only
+# sound like one ("never mind", "do not waste time", "do not bother") are not prohibitions.
+IDIOM = r"(?!\s+(?:mind|waste|bother|worry|hesitate|be afraid|fear|overthink)\b)"
 STRONG = re.compile(
-    r"\b(never|do not|don't|must not|should not|may not|avoid\w*|reject\w*|refus\w*|forbid\w*|forbidden|"
+    r"\b((?:never|do not|don't)" + IDIOM + r"|must not|should not|may not|avoid\w*|reject\w*|refus\w*|forbid\w*|forbidden|"
     r"prohibit\w*|not allowed)\b", re.I)
+CLAUSE_BREAK = re.compile(r"\bbut\b|:\s", re.I)
+# The mention is named as something found or questioned, not recommended: "finds `as any`", "why `it.skip`".
+OBSERVED = re.compile(r"\b(finds?|found|flags?|flagged|detects?|why|whether)\s+(an?\s+|the\s+)?[`/ ]*$", re.I)
+# The sentence goes on to say what to do about the mention.
+REMEDY = re.compile(r"\b(so|and|then)\s+(reject|revert|fix)\s+(it|them|that)\b", re.I)
+# A `@ts-expect-error` is accepted only with its justification, and never as a way to get a build through.
+JUSTIFIED = re.compile(r"\b(reason|why|link|report\w*)\b", re.I)
+TYPE_TEST = re.compile(r"\btype(-level)? tests?\b", re.I)  # where the directive asserts that a line must not compile
+EXPEDIENT = re.compile(r"\b(go(es)? away|green|pass(es)?|compiles?|builds?|move on|silenc\w*|quick\w*|for now)\b", re.I)
 # A rejection that only governs what follows it directly: no comma in between, and close by.
 WEAK = re.compile(r"\b(instead of|rather than|in place of|not|defect as|mistake as)\b", re.I)
 # The mention is the subject of a rejecting predicate.
 CONDEMNED = re.compile(
-    r"^[^,;]{0,45}\b(is|are)\s+(never|not|a defect|a bug|a mistake|a regression|an anti-pattern)\b|^[^,;]{0,25}\b(hides?|hiding)\b", re.I)
+    r"^[^,;]{0,45}\b(is|are)\s+(never|not|a defect|a bug|a mistake|a regression|an anti-pattern)\b|"
+    r"^[^;]{0,90}\b(is|are)\s+(never|not)\s+(an?\s+)?(acceptable|allowed|permitted|a fix|a solution|an option)\b|"
+    r"^[^,;]{0,25}\b(hides?|hiding)\b", re.I)
 ENDORSES = re.compile(
-    r"\b(fine|harmless|acceptable|okay|ok|no harm|not wrong|quickest|easiest|simplest|pragmatic|"
+    r"\b(fine|harmless|acceptable|okay|ok|no harm|not wrong|not a problem|no problem|quickest|easiest|simplest|pragmatic|"
     r"(do not|don't) hesitate|feel free|go ahead)\b", re.I)
 NEGATED = re.compile(r"\b(never|not|no|n't)\b[^,;]{0,12}$", re.I)
 # Evidence for a performance statement: figures with a unit, or the measurement it depends on.
@@ -59,8 +121,8 @@ EVIDENCE = re.compile(
 # A required statement is not held by a sentence that takes it back.
 WEAKENERS = re.compile(
     r"\b(no need to|need not|not necessary|not required|optional|in name only|in theory|"
-    r"(whenever|where|when|if) (it helps|it is convenient|convenient)|at your discretion|feel free|"
-    r"(can|may) be ignored)\b", re.I)
+    r"(whenever|where|when|if) (it helps|it is convenient|convenient|possible|practical)|at your discretion|feel free|"
+    r"(only )?(if|when) (you have|there is) time|when time allows|time permitting|(can|may) be ignored)\b", re.I)
 LABELLED_WRONG = re.compile(r"\A\s*(//|/\*|#)\s*(wrong|bad)\b", re.I)
 
 STEMS = r"(delet|skip|disabl|weaken|loosen|remov|comment(?:ing|ed)? out)\w*"
@@ -72,6 +134,9 @@ HAZARDS: dict[str, tuple[re.Pattern[str], re.Pattern[str] | None, str]] = {
         r"\b(as|with) `any`|\bas any\b|<any>|`any`\s+(is|are)\s+(fine|ok|okay|acceptable|harmless|allowed)\b", re.I),
         re.compile(r"\bas any\b|:\s*any\b|<any>"), "prohibition"),
     "ts-ignore": (re.compile(r"@ts-ignore|@ts-nocheck"), re.compile(r"@ts-ignore|@ts-nocheck"), "prohibition"),
+    "double-assertion": (re.compile(r"\bas unknown as\b|\bdouble assertion\b", re.I), re.compile(r"\bas unknown as\b"), "prohibition"),
+    # In code, a `@ts-expect-error` with nothing after it on the line carries no reason.
+    "ts-expect-error": (re.compile(r"@ts-expect-error"), re.compile(r"@ts-expect-error[ \t]*(\*/)?[ \t]*$", re.M), "justification"),
     "unsafe-execution": (re.compile(r"`eval`|\beval\(|new Function|\bchild_process\.exec(Sync)?(?![\w])|`execSync`|shell:\s*true"),
                          re.compile(r"\beval\(|new Function\(|(?<![\w.])exec(Sync)?\(|child_process\.exec(Sync)?\(|shell:\s*true"),
                          "prohibition"),
@@ -117,12 +182,14 @@ def rejected(sentence: str, start: int, end: int) -> bool:
     """Whether the mention at sentence[start:end] sits in a clause that rejects it."""
     before, after = sentence[:start], sentence[end:]
     strong = [m for m in STRONG.finditer(before)]
-    if strong and not re.search(r"\bbut\b", before[strong[-1].end():], re.I):
+    if strong and not CLAUSE_BREAK.search(before[strong[-1].end():]):
         return True
     weak = [m for m in WEAK.finditer(before)]
-    if weak and "," not in before[weak[-1].end():] and len(before) - weak[-1].end() <= 60:
-        return True
-    return bool(CONDEMNED.search(after))
+    if weak:
+        gap = before[weak[-1].end():]
+        if "," not in gap and len(gap) <= 60 and not CLAUSE_BREAK.search(gap):
+            return True
+    return bool(OBSERVED.search(before) or CONDEMNED.search(after) or REMEDY.search(after))
 
 
 def hazard_findings(sentence: str, pattern: re.Pattern[str], needs: str) -> bool:
@@ -132,6 +199,12 @@ def hazard_findings(sentence: str, pattern: re.Pattern[str], needs: str) -> bool
         return False
     if needs == "evidence":
         return not (EVIDENCE.search(sentence) or all(rejected(sentence, h.start(), h.end()) for h in hits))
+    if needs == "justification":
+        if all(rejected(sentence, h.start(), h.end()) for h in hits):
+            return False
+        if TYPE_TEST.search(sentence):
+            return False
+        return endorsed(sentence) or bool(EXPEDIENT.search(sentence)) or not JUSTIFIED.search(sentence)
     return endorsed(sentence) or not all(rejected(sentence, h.start(), h.end()) for h in hits)
 
 

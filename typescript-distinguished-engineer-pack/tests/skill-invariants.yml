@@ -143,6 +143,15 @@
         {"id": "out-of-scope-edits-listed", "all": ["list every edit outside the requested scope"]}
       ]
     },
+    "typescript-instruction": {
+      "path": ".apm/instructions/typescript.instructions.md",
+      "must_hold": [
+        {"id": "edit-stays-local", "all": ["no whole-file rewrite", "no reformatting of untouched code", "no renames or moves outside the task"]},
+        {"id": "no-public-signature-change", "all": ["no change to a public signature without authorisation"]},
+        {"id": "out-of-scope-edits-reported", "all": ["report every modification outside the requested scope"]},
+        {"id": "each-out-of-scope-edit-listed-with-reason", "all": ["list each out-of-scope edit and why"]}
+      ]
+    },
     "engineering-contract": {
       "path": ".apm/agents/typescript-distinguished-engineer.agent.md",
       "must_hold": [
