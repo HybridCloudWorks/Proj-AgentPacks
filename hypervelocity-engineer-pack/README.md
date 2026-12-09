@@ -54,6 +54,8 @@ These are for people reading the pack. They are not installed, and installed con
 
 ## Scope boundary
 
+The pack is not a general Hypervelocity Engineering method and is not an implementation of Microsoft's HVE Core.
+
 This Agent improves AI-assisted software delivery and developer productivity. It does not replace application, infrastructure, security, or product ownership. It must not merge code, publish releases, alter production systems, grant permissions, or enable autonomous writes without explicit authorization and repository policy.
 
 ## Build and validate
