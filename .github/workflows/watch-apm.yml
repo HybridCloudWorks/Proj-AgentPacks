@@ -22,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: compare the pinned APM version with the latest release
+        # An explicit shell runs with pipefail, so a failed issue lookup fails the step instead of opening a duplicate.
+        shell: bash
         run: |
           pinned=$(tr -d '[:space:]' < tooling/apm-version.txt)
           latest=$(gh api repos/microsoft/apm/releases/latest --jq .tag_name | sed 's/^v//')
@@ -48,7 +50,7 @@ jobs:
             gh issue create --title "$TITLE" --body-file body.md
             exit 0
           fi
-          if gh issue view "$number" --json body,comments --jq '.body, .comments[].body' | grep -Fq "$marker"; then
+          if gh issue view "$number" --json body,comments --jq '.body, .comments[].body' | grep -F "$marker" > /dev/null; then
             echo "issue #$number already names APM $latest"; exit 0
           fi
           gh issue comment "$number" --body-file body.md

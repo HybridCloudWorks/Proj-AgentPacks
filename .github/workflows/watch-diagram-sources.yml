@@ -53,6 +53,8 @@ jobs:
         if: (steps.catalog.outputs.exit == '1' || steps.facts.outcome == 'failure') && github.event_name != 'push'
         env:
           CATALOG_EXIT: ${{ steps.catalog.outputs.exit }}
+        # An explicit shell runs with pipefail, so a failed issue lookup fails the step instead of opening a duplicate.
+        shell: bash
         run: |
           rm -f body.md
           if [ "$CATALOG_EXIT" = "1" ] && [ -f catalog.md ]; then cat catalog.md >> body.md; echo >> body.md; fi
