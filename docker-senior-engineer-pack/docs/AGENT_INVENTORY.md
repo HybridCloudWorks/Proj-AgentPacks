@@ -4,7 +4,7 @@
 |---|---|---|---|
 | docker-senior-engineer | Owns every workflow: containerising, optimising and hardening images, Compose environments, multi-platform builds and supply chain, runtime diagnosis and change review. Integrates specialist results and owns the completion report. | User-facing primary (`user-invocable: true`) | read, edit, shell, web, delegate |
 | container-security-reviewer | Independent, read-only security review of Dockerfiles, Compose files, engine settings and image supply chain; returns located findings and negative checks. | Optional specialist (`user-invocable: false`) | read |
-| container-build-verifier | Runs the builds, static checks, scans and disposable smoke tests the handoff assigns, and returns commands, environments, exit codes and evidence; cleans up only what it created. | Optional specialist (`user-invocable: false`) | edit, read, shell |
+| container-build-verifier | Runs the builds, static checks, scans and disposable smoke tests the handoff assigns, and returns commands, environments, exit codes and evidence; cleans up only what it created. | Optional specialist (`user-invocable: false`) | handoff, read, shell |
 
 ## Why these specialists exist
 

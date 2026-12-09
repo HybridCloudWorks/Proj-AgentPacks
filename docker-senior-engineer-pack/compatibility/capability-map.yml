@@ -27,14 +27,14 @@
     },
     {
       "name": "container-build-verifier",
-      "description": "Runs assigned container builds, static checks, scans and disposable smoke tests in isolation and returns exact commands, environments, exit codes and evidence; never edits files, logs in or publishes.",
-      "intent": ["read", "shell"],
-      "tools": ["read", "search", "execute"],
+      "description": "Runs assigned container builds, static checks, scans and disposable smoke tests in isolation and returns exact commands, environments, exit codes and evidence; writes only its own handoff and evidence files, and does not log in or publish.",
+      "intent": ["handoff", "read", "shell"],
+      "tools": ["read", "search", "edit", "execute"],
       "user_invocable": false,
-      "claude_tools": ["Read", "Grep", "Glob", "Bash", "PowerShell"],
-      "gemini_tools": ["read_file", "glob", "grep_search", "run_shell_command"],
-      "kiro_tools": ["read", "shell"],
-      "note": "Shell without edit: a shell can write files, so the no-edit rule is behavioural unless the host sandboxes this profile. The agent body states this openly."
+      "claude_tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash", "PowerShell"],
+      "gemini_tools": ["read_file", "glob", "grep_search", "write_file", "replace", "run_shell_command"],
+      "kiro_tools": ["read", "write", "shell"],
+      "note": "Intent handoff: Write and Edit are only for its own handoff and evidence files, and web, delegation and MCP stay denied by disallowedTools. Edit tools and a shell can still write other files, so that limit is a rule the agent follows unless the host sandboxes this profile. The agent body states this openly."
     }
   ],
   "skills": [

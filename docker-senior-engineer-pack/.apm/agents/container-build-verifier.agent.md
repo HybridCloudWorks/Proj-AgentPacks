@@ -3,6 +3,7 @@ name: container-build-verifier
 description: "Runs assigned container builds, static checks, scans and disposable smoke tests in isolation and returns exact commands, environments, exit codes and evidence; writes only its own handoff and evidence files, and does not log in or publish."
 user-invocable: false
 include-custom-instructions: true
+disallowedTools: EnterWorktree, ExitWorktree, Artifact, DesignSync, PushNotification, ShareOnboardingGuide, Agent, Workflow, SendMessage, RemoteTrigger, CronCreate, CronDelete, WebFetch, WebSearch, mcp__*, ListMcpResourcesTool, ReadMcpResourceTool, ReadMcpResourceDirTool
 ---
 
 # Container Build Verifier

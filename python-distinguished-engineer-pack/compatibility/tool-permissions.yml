@@ -2,9 +2,9 @@
 # APM copies the agents' frontmatter verbatim and does not translate tool names, so the
 # canonical agents omit `tools`. An agent whose intent has no `edit` (and is not `inherit`)
 # carries a matching `disallowedTools` line, which Claude Code enforces. Installers that generate
-# vendor files themselves map these intents: read, edit, shell, web, delegate, todo.
-# python-performance-engineer: edit is for its own handoff and measurement output only; leaving source
-# files unchanged is a rule it follows, not one the host enforces.
+# vendor files themselves map these intents: read, edit, handoff (writes only its own handoff and evidence files; every other limit stays), shell, web, delegate, todo.
+# python-performance-engineer: handoff is for its own handoff and measurement output only; leaving source
+# files unchanged is a rule it follows, not one the host enforces. Web, delegation and MCP stay denied.
 version: 1
 agents:
   agent-evaluation-engineer:
@@ -12,7 +12,7 @@ agents:
   python-distinguished-engineer:
     intent: [delegate, edit, read, shell]
   python-performance-engineer:
-    intent: [edit, read, shell]
+    intent: [handoff, read, shell]
   python-security-reviewer:
     intent: [read]
   python-test-engineer:

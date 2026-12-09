@@ -313,10 +313,11 @@ class PackConsistencyTests(unittest.TestCase):
                    for name, values in re.findall(r"(?m)^  ([a-z0-9-]+):\s*\n    intent: \[([^\]]*)\]", text)}
         agents = {p.name[: -len(".agent.md")] for p in (APM / "agents").glob("*.agent.md")}
         self.assertEqual(agents, set(intents))
-        self.assertTrue(all(set(v) <= {"read", "edit", "shell", "web", "delegate", "todo"} for v in intents.values()))
+        self.assertTrue(all(set(v) <= {"read", "edit", "handoff", "shell", "web", "delegate", "todo"} for v in intents.values()))
         self.assertEqual(["read"], intents["finops-evidence-reviewer"])
-        # 1.2.0: only clear reviewers are read-only. The analyst may edit, to write its own handoff and evidence files.
-        self.assertEqual(["edit", "read", "shell"], sorted(intents["finops-data-analyst"]))
+        # 1.2.0: only clear reviewers are read-only. The analyst declares handoff, which lifts only the file-writing
+        # tools for its own handoff and evidence files; web, delegation and MCP stay denied.
+        self.assertEqual(["handoff", "read", "shell"], sorted(intents["finops-data-analyst"]))
         self.assertNotIn("delegate", intents["finops-data-analyst"])
 
     def test_coverage_and_trigger_cases_name_every_skill(self):

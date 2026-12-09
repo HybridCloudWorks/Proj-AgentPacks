@@ -4,7 +4,7 @@
 |---|---|---|---|
 | google-cloud-architect | Requirements-driven Google Cloud solution design, landing zones, decision records, Well-Architected reviews, migration and DR planning, and plan-only infrastructure validation. Owns integration and completion. | User-facing primary (`user-invocable: true`) | read, edit, shell, web, delegate |
 | gcp-security-reviewer | Independent read-only review of designs, IaC and plan output for IAM, exposure, data protection, perimeters and supply chain. | Optional specialist (`user-invocable: false`) | read |
-| gcp-estate-inspector | Discovery of a named organization, folder or project with read-only cloud CLI commands; returns a compact, cited inventory. | Optional specialist (`user-invocable: false`) | edit, read, shell |
+| gcp-estate-inspector | Discovery of a named organization, folder or project with read-only cloud CLI commands; returns a compact, cited inventory. | Optional specialist (`user-invocable: false`) | handoff, read, shell |
 
 ## Why these specialists exist
 

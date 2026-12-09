@@ -2,13 +2,14 @@
 # APM copies the agents' frontmatter verbatim and does not translate tool names, so the
 # canonical agents omit `tools`. An agent whose intent has no `edit` (and is not `inherit`)
 # carries a matching `disallowedTools` line, which Claude Code enforces. Installers that generate
-# vendor files themselves map these intents: read, edit, shell, web, delegate.
-# container-build-verifier has edit and shell so that it can write its own handoff and evidence files; its rule
-# not to edit repository source, configuration or cloud state is behavioural unless the host sandboxes it.
+# vendor files themselves map these intents: read, edit, handoff (writes only its own handoff and evidence files; every other limit stays), shell, web, delegate.
+# container-build-verifier has handoff and shell so that it can write its own handoff and evidence files; it keeps
+# a disallowedTools line denying web, delegation and MCP. Its rule not to edit repository source, configuration or
+# cloud state is behavioural unless the host sandboxes it.
 version: 1
 agents:
   container-build-verifier:
-    intent: [edit, read, shell]
+    intent: [handoff, read, shell]
   container-security-reviewer:
     intent: [read]
   docker-senior-engineer:

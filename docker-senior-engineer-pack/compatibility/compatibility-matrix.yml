@@ -22,7 +22,7 @@
       "instructions": ".claude/rules/<name>.md (applyTo becomes paths)",
       "prompts": ".claude/commands/<name>.md (the agent key is dropped)",
       "user_scope": "Full with apm install -g",
-      "limits": "The security reviewer and build verifier are limited by disallowedTools (the verifier keeps a shell); the primary inherits all tools; Copilot-only keys are ignored."
+      "limits": "The security reviewer and build verifier are limited by disallowedTools (the verifier keeps a shell and the file-writing tools for its own handoff); the primary inherits all tools; Copilot-only keys are ignored."
     },
     "codex": {
       "agents": ".codex/agents/<name>.toml with name, description and body only",
@@ -30,7 +30,7 @@
       "instructions": "folded into AGENTS.md by apm compile",
       "prompts": "not deployed",
       "user_scope": "agents, skills, hooks, mcp",
-      "limits": "Sandbox and approvals are inherited from the parent session; the verifier's no-edit rule and the reviewer's read-only rule are text, not isolation."
+      "limits": "Sandbox and approvals are inherited from the parent session; the verifier's rule to write only its own handoff and evidence files and the reviewer's read-only rule are text, not isolation."
     },
     "kiro": {
       "agents": ".kiro/agents/<name>.md with description, model and tools only",

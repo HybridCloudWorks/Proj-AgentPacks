@@ -5,7 +5,7 @@ Standard: agent-pack-prompt v2.3
 Validated: 2026-12-09
 Status: PASS
 
-Checks: 163  Passed: 162  Failed: 0  Skipped: 1
+Checks: 174  Passed: 174  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -69,7 +69,9 @@ Checks: 163  Passed: 162  Failed: 0  Skipped: 1
 | structural | agent finops-data-analyst: frontmatter is a YAML mapping | pass |  |
 | structural | agent finops-data-analyst: intent declared in compatibility/tool-permissions.yml | pass |  |
 | structural | agent finops-data-analyst: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent finops-data-analyst: handoff is not undone by another intent | pass |  |
 | structural | agent finops-data-analyst: disallowedTools matches the declared intent | pass |  |
+| structural | agent finops-data-analyst: a limited agent sets no field that widens it | pass |  |
 | structural | agent finops-data-analyst: description within 1024 characters | pass |  |
 | structural | agent finops-data-analyst: body within 300 lines | pass |  |
 | structural | agent finops-evidence-reviewer: name and description present | pass |  |
@@ -191,4 +193,13 @@ Checks: 163  Passed: 162  Failed: 0  Skipped: 1
 | structural | status names used in installed content are defined in report-contract.yml | pass |  |
 | executable | pack unit tests (python -m unittest discover -s tests) | pass | OK |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
-| executable | apm install into a scratch project | skipped | run with --install-check |
+| executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |
+| executable | copilot: 3 agents generated | pass | found 3 |
+| executable | claude: 3 agents generated | pass | found 3 |
+| executable | codex: 3 agents generated | pass | found 3 |
+| executable | kiro: 3 agents generated | pass | found 3 |
+| executable | claude: finops-data-analyst keeps its tool limits after install | pass |  |
+| executable | claude: finops-evidence-reviewer keeps its tool limits after install | pass |  |
+| executable | no hook files generated | pass |  |
+| executable | claude: instructions generated as rules | pass | found 3 |
+| executable | generated vendor files reference only installed things | pass |  |

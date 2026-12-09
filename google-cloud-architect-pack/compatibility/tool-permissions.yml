@@ -1,16 +1,17 @@
-# Intended permissions for each agent in this pack, written as intents (read, edit, shell, web, delegate).
+# Intended permissions for each agent in this pack, written as intents (read, edit, handoff (writes only its own handoff and evidence files; every other limit stays), shell, web, delegate).
 # The agent files themselves declare no tools: APM passes agent frontmatter through unchanged and no
 # single tool list is valid in every client. An agent whose intent has no `edit` carries a matching
 # `disallowedTools` line, which Claude Code enforces. An installer that writes client files translates these
 # intents into each client's tool names (see capability-map.yml).
 # The estate inspector's shell is for read-only cloud CLI commands. A shell can still change things,
 # so its real limit is the read-only cloud identity it runs as and the host's approval settings.
-# Its edit intent is only for its own handoff and evidence files.
+# Its handoff intent is only for its own handoff and evidence files; its disallowedTools line still denies web,
+# delegation and MCP.
 version: 1
 agents:
   google-cloud-architect:
     intent: [delegate, edit, read, shell, web]
   gcp-estate-inspector:
-    intent: [edit, read, shell]
+    intent: [handoff, read, shell]
   gcp-security-reviewer:
     intent: [read]

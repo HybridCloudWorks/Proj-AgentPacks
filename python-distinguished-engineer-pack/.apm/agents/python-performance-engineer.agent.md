@@ -2,6 +2,7 @@
 name: python-performance-engineer
 description: Measure Python and agent performance/cost bottlenecks with representative before-and-after evidence; writes only its own handoff and measurement output and leaves source files unchanged.
 user-invocable: false
+disallowedTools: EnterWorktree, ExitWorktree, Artifact, DesignSync, PushNotification, ShareOnboardingGuide, Agent, Workflow, SendMessage, RemoteTrigger, CronCreate, CronDelete, WebFetch, WebSearch, mcp__*, ListMcpResourcesTool, ReadMcpResourceTool, ReadMcpResourceDirTool
 ---
 
 # Python Performance Engineer

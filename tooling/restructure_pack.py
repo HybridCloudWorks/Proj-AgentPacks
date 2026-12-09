@@ -171,7 +171,9 @@ def restructure(src: Path, dest: Path, prompt: Path, repository: str, author: st
              "# APM copies the agents' frontmatter verbatim and does not translate tool names, so the",
              "# canonical agents omit `tools`. An agent whose intent has no `edit` (and is not `inherit`)",
              "# carries a matching `disallowedTools` line, which Claude Code enforces. Installers that",
-             "# generate vendor files themselves map these intents: read, edit, shell, web, delegate, todo, mcp.",
+             "# generate vendor files themselves map these intents: read, edit, shell, web, delegate, todo, mcp,",
+             "# and handoff: an agent that writes only its own handoff files keeps a disallowedTools line without",
+             "# the file-writing tools.",
              "version: 1", "agents:"]
     for agent_name, intents in perm.items():
         lines += [f"  {agent_name}:", f"    intent: [{', '.join(intents)}]"]

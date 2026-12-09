@@ -4,6 +4,7 @@ description: Run scoped queries and data-health checks over assigned billing dat
 user-invocable: false
 include-custom-instructions: true
 skills: [focus-billing-data-analysis]
+disallowedTools: EnterWorktree, ExitWorktree, Artifact, DesignSync, PushNotification, ShareOnboardingGuide, Agent, Workflow, SendMessage, RemoteTrigger, CronCreate, CronDelete, WebFetch, WebSearch, mcp__*, ListMcpResourcesTool, ReadMcpResourceTool, ReadMcpResourceDirTool
 ---
 
 # FinOps Data Analyst

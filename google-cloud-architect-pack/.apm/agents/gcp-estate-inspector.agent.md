@@ -3,6 +3,7 @@ name: gcp-estate-inspector
 description: Discovery of a named Google Cloud organization, folder or project with gcloud, bq and kubectl, using only Level 1 inspection commands; returns a compact, cited inventory and evidence, changes no cloud resource, and writes only its own handoff and evidence files.
 user-invocable: false
 include-custom-instructions: true
+disallowedTools: EnterWorktree, ExitWorktree, Artifact, DesignSync, PushNotification, ShareOnboardingGuide, Agent, Workflow, SendMessage, RemoteTrigger, CronCreate, CronDelete, WebFetch, WebSearch, mcp__*, ListMcpResourcesTool, ReadMcpResourceTool, ReadMcpResourceDirTool
 ---
 
 # Google Cloud Estate Inspector
