@@ -119,10 +119,16 @@ class ValidatorTests(unittest.TestCase):
         body = agent.read_text(encoding="utf-8")
         deny = ", ".join(validate_pack.denied_tools({"read", "shell"}))
         handoff_deny = ", ".join(validate_pack.denied_tools({"handoff", "read", "shell"}))
-        for old, new in (("; writes only its own handoff and measurement output and leaves source files unchanged.", ", without editing source files."),
-                         (f"disallowedTools: {handoff_deny}\n", f"disallowedTools: {deny}\n"),
-                         ("It has file-editing tools and a shell so that it can write its handoff and measurement output; both can modify files and systems, so these limits are rules you follow, not ones the host enforces.",
-                          "It has no file-editing tools, but it has a shell, and a shell can still modify files and systems, so the limit on commands is a rule you follow, not one the host enforces.")):
+        replacements = (
+            ("; writes only its own handoff and measurement output and leaves source files unchanged.",
+             ", without editing source files."),
+            (f"disallowedTools: {handoff_deny}\n", f"disallowedTools: {deny}\n"),
+            ("It has file-editing tools and a shell so that it can write its handoff and measurement output; "
+             "both can modify files and systems, so these limits are rules you follow, not ones the host enforces.",
+             "It has no file-editing tools, but it has a shell, and a shell can still modify files and systems, "
+             "so the limit on commands is a rule you follow, not one the host enforces."),
+        )
+        for old, new in replacements:
             self.assertIn(old, body)
             body = body.replace(old, new, 1)
         agent.write_text(body, encoding="utf-8")
