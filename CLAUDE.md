@@ -33,6 +33,17 @@ python tooling/validate_pack.py <pack-folder>           # validates one pack (ad
 
 `--install-check` needs APM installed. The pipeline installs the exact version listed in `tooling/apm-version.txt`; run `python tooling/ci_install_apm.py` to do the same. Report a check as "passed" only if you ran it and saw it pass.
 
+## Cleaning up worktrees and branches
+
+Parallel agents each work in their own **worktree** (a second checkout of the repository, under `.claude/worktrees/`) on their own branch, and both stay behind after the work merges. To clear them:
+
+```bash
+python tooling/clean_worktrees.py --fetch            # report what would be removed and why the rest is kept
+python tooling/clean_worktrees.py --fetch --apply    # remove it
+```
+
+It removes a worktree or branch only when its work is provably in `origin/main` (merged, rebased, cherry-picked or squash-merged) and the worktree has no uncommitted or untracked changes. Everything else is kept and named in the report, for a person to check. It never touches GitHub. Run the report first: `--apply` removes exactly the items it marks `remove`.
+
 ## Rules Claude must follow
 
 - **Edit the source, not the output.** Change `apm.yml` and `.apm/` files, then regenerate. If the root manifest is out of date, regenerate it with `root_manifest.py` rather than editing it by hand.
