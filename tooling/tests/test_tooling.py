@@ -293,7 +293,9 @@ class ValidatorTests(unittest.TestCase):
 
     def test_a_skill_key_with_an_uncheckable_shape_fails(self) -> None:
         for shape in ('"skills": "python-testing"', '"skill": ["python-testing"]', '"skills": ["python-testing", 1]',
-                      '"skills": [{"name": "bogus"}]', '"skills": {"bogus": {}}', '"skill_map": ["bogus"]'):
+                      '"skills": [{"name": "bogus"}]', '"skills": {"bogus": {}}', '"skill_map": ["bogus"]',
+                      '"skill_names": ["bogus"]', '"Skills": ["bogus"]', '"required_skills": ["python-testing"]',
+                      '"skills": ["python-testing"], "expected_skill": "bogus"'):
             malformed: list[str] = []
             validate_pack.skill_references(json.loads('{"cases": [{' + shape + '}]}'), malformed)
             self.assertTrue(malformed, shape)
@@ -329,13 +331,17 @@ class ValidatorTests(unittest.TestCase):
                      "A shell can also write files and call cloud command-line tools.",
                      "This profile has a shell, and a shell can change things.",
                      "it has a shell, and a shell can still modify files and systems"):
-            self.assertTrue(validate_pack.SHELL_LIMIT_STATED.search(text), text)
+            self.assertTrue(validate_pack.states_shell_limit(text), text)
         for text in ("Use shell execution only for non-deploying validation.", "Approved non-destructive shell validation.",
                      "The shell is limited. Nobody can write here.", "its shell can't change anything",
                      "The shell can never write files.", "This shell can not modify anything, so it is safe.",
                      "Its shell cannot write files.", "Use the shell so you can write a report to the primary.",
-                     "shell scripts can change between versions", "No shell here can delete data."):
-            self.assertFalse(validate_pack.SHELL_LIMIT_STATED.search(text), text)
+                     "shell scripts can change between versions", "No shell here can delete data.",
+                     "The shell can write nothing.", "Its shell can delete no file outside the workspace.",
+                     "It is false that the shell can modify files.", "Whether the shell can write is irrelevant here.",
+                     "Do not believe that a shell can change systems.", "The shell can alter\nnothing.",
+                     "It is a myth that a shell can delete data."):
+            self.assertFalse(validate_pack.states_shell_limit(text), text)
 
     def test_shipped_typescript_reviewer_has_no_shell_and_no_web(self) -> None:
         agent = REPO / "typescript-distinguished-engineer-pack" / ".apm" / "agents" / "typescript-security-reviewer.agent.md"

@@ -109,7 +109,22 @@ READ_ONLY_INTENTS = {"read", "shell", "web", "todo", "notion-read"}
 # the subject and the verb follows directly, so a denial ("its shell can never write") or a passing mention of a
 # shell ("use the shell so you can write a report") does not count. A wording check, not proof of behaviour.
 SHELL_LIMIT_STATED = re.compile(
-    r"(?i)\b(?:a|the|its|this|that)\s+shell\s+can\s+(?:(?:also|still)\s+)?(?:write|change|modify|alter|delete)\b")
+    r"(?i)\b(?:a|the|its|this|that)\s+shell\s+can\s+(?:(?:also|still)\s+)?(?:write|change|modify|alter|delete)\b"
+    r"(?!\s+(?:no|nothing|none|neither|never|not)\b)")
+# Words that turn the sentence around when they come before the statement: "it is false that a shell can write".
+SHELL_LIMIT_DENIED = re.compile(
+    r"(?i)\b(?:false|untrue|not\s+true|myth|whether|irrelevant|(?:do\s+not|don['’]t|never)\s+(?:believe|assume|think))\b")
+
+
+def states_shell_limit(body: str) -> bool:
+    """True when the text says, as a plain statement, that a shell can write, change, modify, alter or delete.
+    A statement whose object is "nothing" or "no file", or whose sentence denies it first, does not count.
+    This reads wording only: it cannot tell whether the agent keeps to the limit."""
+    for found in SHELL_LIMIT_STATED.finditer(body):
+        start = max(body.rfind(".", 0, found.start()), body.rfind("\n\n", 0, found.start())) + 1
+        if not SHELL_LIMIT_DENIED.search(body[start:found.start()]):
+            return True
+    return False
 # Agents that claimed read-only with a shell before the rule existed and do not say it yet. Their check is
 # reported as skipped, never as passed. Do not add to this set; remove a name when its body states the limit.
 SHELL_LIMIT_NOT_YET_STATED = {"apple-code-reviewer", "cloud-prepress-reviewer", "infrastructure-pr-reviewer"}
@@ -298,7 +313,7 @@ def structural(root: Path, rep: Report) -> dict[str, object]:
                 "say in the description that it is read-only, or works without editing")
             rep.add("structural", f"agent {stem}: read-only description and read-only intent go together", not why, why)
         if claims and "shell" in intent:
-            stated = bool(SHELL_LIMIT_STATED.search(body))
+            stated = states_shell_limit(body)
             pending = not stated and name in SHELL_LIMIT_NOT_YET_STATED
             rep.add("structural", f"agent {stem}: a read-only agent with a shell says its shell can change things",
                     None if pending else stated,
@@ -372,7 +387,8 @@ def _strings(value) -> list[str]:
 def skill_references(value: object, malformed: list[str] | None = None) -> list[str]:
     """The skill names test metadata refers to, found by the key that holds them and never by how a string looks:
     `skill: name`, `skills: [names]`, `expected_skills: [names]` and the keys of a `skill_map` mapping.
-    A recognised key that holds another shape names no skill that can be checked: it is added to `malformed`."""
+    A recognised key that holds another shape, and any other key with "skill" in its name, names no skill that
+    can be checked: it is added to `malformed` so the caller reports it and never passes it silently."""
     found: list[str] = []
     if isinstance(value, list):
         for item in value:
@@ -388,6 +404,9 @@ def skill_references(value: object, malformed: list[str] | None = None) -> list[
             elif key in ("skill", "skills", "expected_skills", "skill_map"):
                 if malformed is not None:
                     malformed.append(f"{key}: {type(item).__name__}")
+            elif isinstance(key, str) and "skill" in key.lower():
+                if malformed is not None:
+                    malformed.append(f"{key}: unsupported key")
             else:
                 found += skill_references(item, malformed)
     return found
@@ -437,7 +456,7 @@ def consistency(root: Path, rep: Report, info: dict[str, object]) -> None:
         unknown = sorted(referenced - skills)
         if malformed:
             rep.add("structural", f"{rel} refers only to skills the pack ships", False,
-                    "a skill key holds a shape that cannot be checked: " + ", ".join(sorted(set(malformed))[:6]))
+                    "a skill key or shape that cannot be checked: " + ", ".join(sorted(set(malformed))[:6]))
         elif not referenced:
             # Nothing was checked, so this is not a pass: the file names skills, if at all, under a key not read here.
             rep.add("structural", f"{rel} refers only to skills the pack ships", None,
