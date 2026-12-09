@@ -1,0 +1,50 @@
+{
+  "register_id": "RR-2026-01",
+  "scope": "Order platform, production accounts (synthetic fixture)",
+  "risks": [
+    {
+      "id": "R-002",
+      "asset": "Legacy reporting host",
+      "threat_event": "Exploitation of an unsupported operating system",
+      "condition": "Vendor support has ended; the host is reachable only from the admin subnet",
+      "likelihood": "Low",
+      "impact": "Moderate",
+      "existing_controls": [],
+      "treatment": "accept",
+      "owner": "Reporting manager",
+      "approver": "Chief Information Security Officer",
+      "expiry": "2027-03-31",
+      "decision": "Accepted"
+    },
+    {
+      "id": "R-001",
+      "asset": "Customer order database",
+      "threat_source": "External adversary",
+      "threat_event": "Order data copied out through an over-privileged workload role (ATT&CK T1530)",
+      "vulnerability": "The workload role can read every storage bucket in the account",
+      "likelihood": "High",
+      "impact": "Very High",
+      "existing_controls": [
+        "Bucket access logging, configuration evidence"
+      ],
+      "treatment": "mitigate",
+      "owner": "Platform lead",
+      "residual_likelihood": "Low",
+      "residual_impact": "Very High",
+      "decision": "Proposed"
+    },
+    {
+      "id": "R-003",
+      "asset": "Build pipeline",
+      "threat_event": "A compromised dependency runs in the build",
+      "vulnerability": "Dependencies are not pinned by digest",
+      "likelihood": 3,
+      "impact": "h",
+      "existing_controls": [
+        "Dependency review on pull requests"
+      ],
+      "treatment": "transfer",
+      "owner": "Engineering manager"
+    }
+  ]
+}

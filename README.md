@@ -18,6 +18,7 @@ Architecture comes first: requirements, trade-offs and recorded decisions. The p
 | Drawing it | `azure-expert-designer`, `aws-expert-designer`, `google-cloud-expert-designer` |
 | Building it | `terraform-expert-engineer`, `ansible-expert-engineer`, `docker-senior-engineer`, `github-expert-engineer`, the Python and TypeScript packs |
 | Challenging a change before it merges | `infrastructure-pr-reviewer`, `cloud-prepress-reviewer` |
+| Assessing, testing and auditing its security | `cloud-cybersecurity-engineer` |
 | Running and explaining it | `finops-professional-practitioner`, `cloud-documentation-archivist` |
 
 Install one, then ask its agent for a design or a review:
@@ -64,7 +65,7 @@ Code Workflow installs packs into the user profile so they work in every reposit
 
 ## Packs
 
-Status is the shared validator's result with an APM install check for every target, run on 2026-12-08 (2026-12-09 for the Docker, FinOps, Google Cloud Architect and Python packs); each pack's `VALIDATION_REPORT.md` has its date. Every pack meets the standard.
+Status is the shared validator's result with an APM install check for every target, run on 2026-12-08 (2026-12-09 for the Cloud Cybersecurity, Docker, FinOps, Google Cloud Architect and Python packs); each pack's `VALIDATION_REPORT.md` has its date. Every pack meets the standard.
 
 | Pack | Version | Agents | Skills | Status | Notes |
 |---|---|---|---|---|---|
@@ -74,6 +75,7 @@ Status is the shared validator's result with an APM install check for every targ
 | aws-expert-designer-pack | 1.8.1 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
 | azure-cloud-architect-pack | 1.8.1 | 1 | 20 | PASS | Leaked copy of the AWS agent removed. Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
 | azure-expert-designer-pack | 1.8.1 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| cloud-cybersecurity-engineer-pack | 1.0.0 | 4 | 31 | PASS | Written with the Cloud Cybersecurity skill collection (Apache-2.0) as reference knowledge. Release tag not yet pushed. |
 | cloud-documentation-archivist-pack | 1.2.0 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
 | cloud-prepress-reviewer-pack | 2.0.0 | 1 | 15 | PASS | Leaked copy of the AWS agent removed. Examples, templates and prompts gap-filled. |
 | cloudflare-subject-matter-expert-pack | 1.1.0 | 3 | 11 | PASS | Generated from the CloudFlare skill collection. |
@@ -94,7 +96,7 @@ Status is the shared validator's result with an APM install check for every targ
 
 Orchestrators are not packs: each client's main coordinating agent is generated per desktop from the tools found there and the agents and skills selected, so it lives in `orchestrators/` until the orchestrator standard is defined. The Codex orchestrator seed, formerly `codex-agentic-orchestrator-pack`, is kept there unchanged as reference.
 
-Five packs were generated from third-party skill collections: Notion, CloudFlare, Docker, Google Cloud and FinOps. The Cloud Cybersecurity collection is skipped for now.
+Five packs were generated from third-party skill collections: Notion, CloudFlare, Docker, Google Cloud and FinOps. The Cloud Cybersecurity pack was written in the same staging workspace and passed the same independent checks, with its collection used as reference knowledge only.
 
 ## Automation (GitHub Actions)
 

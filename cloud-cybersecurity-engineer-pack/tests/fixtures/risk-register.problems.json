@@ -1,0 +1,45 @@
+{
+  "register_id": "RR-2026-02",
+  "scope": "Synthetic fixture with one defect per entry",
+  "risks": [
+    {
+      "id": "R-101",
+      "asset": "Admin console",
+      "threat_event": "Session theft",
+      "vulnerability": "Long-lived sessions",
+      "likelihood": "High",
+      "impact": "High",
+      "existing_controls": [],
+      "treatment": "accept",
+      "owner": "Service owner",
+      "approver": "Risk committee chair",
+      "expiry": "2026-06-30"
+    },
+    {
+      "id": "R-102",
+      "asset": "Admin console",
+      "threat_event": "Password spraying",
+      "vulnerability": "No lockout",
+      "likelihood": "Moderate",
+      "impact": "High",
+      "existing_controls": [],
+      "treatment": "accept",
+      "owner": "Service owner",
+      "expiry": "2027-06-30"
+    },
+    {
+      "id": "R-103",
+      "asset": "Backup store",
+      "threat_event": "Backup deletion",
+      "vulnerability": "No immutability",
+      "likelihood": "Low",
+      "impact": "Very High",
+      "existing_controls": [
+        "Daily backup job"
+      ],
+      "treatment": "accept",
+      "owner": "Storage lead",
+      "approver": "Chief Information Security Officer"
+    }
+  ]
+}

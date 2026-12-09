@@ -1,0 +1,97 @@
+{
+  "system": "example-order-platform",
+  "scope": "Production account 111122223333 and the log archive account 777788889999; corporate IT and the payment processor's hosted page are outside the scope",
+  "prepared": "2027-02-01",
+  "frameworks": [
+    {
+      "name": "NIST SP 800-53",
+      "version": "<revision and release confirmed on the issuer's site>",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "checked": "<date the page was read, YYYY-MM-DD>"
+    },
+    {
+      "name": "ISO/IEC 27001",
+      "version": "<edition and amendments confirmed on the issuer's site>",
+      "source_url": "https://www.iso.org/standard/27001",
+      "checked": "<date the page was read, YYYY-MM-DD>"
+    }
+  ],
+  "controls": [
+    {
+      "control_id": "CTL-ACC-01",
+      "obligation": "Customer master agreement, security schedule section 4: access is approved and reviewed",
+      "framework_refs": [
+        {"framework": "NIST SP 800-53", "ref": "AC-2"},
+        {"framework": "ISO/IEC 27001", "ref": "A.5.18"}
+      ],
+      "implementation": "Access is granted by identity provider group after manager approval in the ticket system; the identity platform team reviews group membership each quarter and removes what is not confirmed.",
+      "owner": "Identity platform lead",
+      "responsibility": "customer",
+      "frequency": "per request; review quarterly",
+      "evidence_refs": ["EV-031-group-export", "EV-032-q4-review-tickets"],
+      "evidence_level": "observed-over-time",
+      "test_method": ["examine", "test"],
+      "conclusion": "Satisfied"
+    },
+    {
+      "control_id": "CTL-LOG-04",
+      "obligation": "Internal policy SEC-09: administrative changes raise an alert",
+      "framework_refs": [
+        {"framework": "NIST SP 800-53", "ref": "AU-6"},
+        {"framework": "ISO/IEC 27001", "ref": "A.8.16"}
+      ],
+      "implementation": "Alerts on administrative policy changes are routed to the on-call analyst.",
+      "owner": "Detection engineering lead",
+      "responsibility": "customer",
+      "conclusion": "Other Than Satisfied",
+      "gap": "The alert rule is deployed in the production account but not in the log archive account.",
+      "remediation": {
+        "action": "Deploy the rule to the log archive account and exercise it once",
+        "owner": "Detection engineering lead",
+        "due": "2027-03-15"
+      }
+    },
+    {
+      "control_id": "CTL-PHY-01",
+      "obligation": "Customer master agreement, security schedule section 7: physical protection of processing facilities",
+      "framework_refs": [
+        {"framework": "NIST SP 800-53", "ref": "PE-3"},
+        {"framework": "ISO/IEC 27001", "ref": "A.7.2"}
+      ],
+      "implementation": "The platform runs only on the cloud provider's facilities; the organization operates no data centre for this system.",
+      "owner": "Head of platform",
+      "responsibility": "inherited",
+      "inherited_from": "Cloud provider SOC 2 Type 2 report for the hosting Regions, period 2026-04-01 to 2026-09-30, physical security section; bridge letter requested for the months after the period",
+      "evidence_refs": ["EV-040-provider-report-cover-and-scope"],
+      "evidence_level": "documented",
+      "test_method": "examine",
+      "conclusion": "Satisfied",
+      "notes": "The provider report covers the provider's controls only. Customer-side controls in this map are assessed separately."
+    },
+    {
+      "control_id": "CTL-WLS-01",
+      "obligation": "Internal policy SEC-14: wireless network protection",
+      "framework_refs": [
+        {"framework": "NIST SP 800-53", "ref": "AC-18"}
+      ],
+      "implementation": "No wireless network exists inside the system boundary.",
+      "owner": "Head of platform",
+      "conclusion": "Not Applicable",
+      "reason": "The boundary contains cloud-hosted workloads only; office wireless is part of corporate IT, which is outside the scope."
+    },
+    {
+      "control_id": "CTL-BKP-02",
+      "obligation": "Customer master agreement, security schedule section 9: backups are restorable",
+      "framework_refs": [
+        {"framework": "NIST SP 800-53", "ref": "CP-9"},
+        {"framework": "ISO/IEC 27001", "ref": "A.8.13"}
+      ],
+      "implementation": "Database snapshots are taken daily and copied to the log archive account; a restore test is planned each quarter.",
+      "owner": "Database lead",
+      "responsibility": "customer",
+      "frequency": "daily backup; quarterly restore test",
+      "conclusion": "Not Assessed",
+      "notes": "Restore test records for the period were requested on 2027-01-25 and have not been received. This control makes the map incomplete until it is assessed."
+    }
+  ]
+}

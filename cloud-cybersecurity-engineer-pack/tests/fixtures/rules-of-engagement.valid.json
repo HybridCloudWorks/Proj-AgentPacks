@@ -1,0 +1,108 @@
+{
+  "engagement_id": "ENG-2026-014",
+  "engagement_type": "penetration-test",
+  "status": "signed",
+  "version": "1",
+  "authorization_reference": "Authorization letter AUTH-2026-014, signed 2026-12-01",
+  "authorizer": {
+    "name": "Jordan Example",
+    "role": "Chief Information Security Officer, Example Corp",
+    "statement_of_authority": "Authorization letter AUTH-2026-014, signed 2026-12-01"
+  },
+  "targets": {
+    "cidrs": [
+      "192.0.2.0/24",
+      "2001:db8:10::/48"
+    ],
+    "hostnames": [
+      "app.example.com",
+      "*.test.example.com"
+    ],
+    "urls": [
+      "https://api.example.com/v2"
+    ],
+    "cloud_accounts": [
+      {
+        "provider": "aws",
+        "id": "111122223333"
+      },
+      {
+        "provider": "azure",
+        "id": "00000000-1111-2222-3333-444444444444"
+      },
+      {
+        "provider": "gcp",
+        "id": "example-test-project"
+      }
+    ]
+  },
+  "exclusions": {
+    "cidrs": [
+      "192.0.2.128/28",
+      "2001:db8:10:ff::/64"
+    ],
+    "hostnames": [
+      "db.test.example.com",
+      "*.prod.test.example.com"
+    ],
+    "urls": [
+      "https://api.example.com/v2/admin"
+    ],
+    "cloud_accounts": []
+  },
+  "window": {
+    "start": "2026-12-14T08:00:00-06:00",
+    "end": "2026-12-18T18:00:00-06:00",
+    "timezone": "-06:00"
+  },
+  "permitted_techniques": [
+    "host-discovery",
+    "port-scan",
+    "vulnerability-scan",
+    "web-application-testing"
+  ],
+  "prohibited_techniques": [
+    "social-engineering",
+    "credential-testing"
+  ],
+  "data_handling": {
+    "classification": "Confidential",
+    "storage": "Encrypted engagement share, test team only",
+    "retention": "Deleted 30 days after report acceptance",
+    "sensitive_data_rule": "Stop at proof of access; record location and type, never the value"
+  },
+  "emergency_contacts": [
+    {
+      "name": "Riley Example",
+      "role": "SOC duty manager",
+      "channel": "+1-555-0100"
+    }
+  ],
+  "stop_conditions": [
+    "Service degradation on any target",
+    "Signs of a real intrusion"
+  ],
+  "provider_policy_confirmation": [
+    {
+      "provider": "aws",
+      "policy_url": "https://aws.amazon.com/security/penetration-testing/",
+      "checked_on": "2026-12-09",
+      "confirmed_by": "Jordan Example",
+      "permits_activity": true
+    },
+    {
+      "provider": "azure",
+      "policy_url": "https://learn.microsoft.com/azure/security/fundamentals/pen-testing",
+      "checked_on": "2026-12-09",
+      "confirmed_by": "Jordan Example",
+      "permits_activity": true
+    },
+    {
+      "provider": "gcp",
+      "policy_url": "https://support.google.com/cloud/answer/6262505",
+      "checked_on": "2026-12-09",
+      "confirmed_by": "Jordan Example",
+      "permits_activity": true
+    }
+  ]
+}
