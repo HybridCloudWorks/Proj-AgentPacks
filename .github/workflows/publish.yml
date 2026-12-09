@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+# Runs queue one at a time. GitHub keeps only the newest pending run in a concurrency group and cancels
+# the others, so when several release tags are pushed together most of their runs end "cancelled". That
+# is expected and harmless: every run pushes main and all tags (git push dist --tags), so the run that
+# does execute mirrors every tag.
 concurrency:
   group: publish
   cancel-in-progress: false
@@ -44,7 +48,7 @@ jobs:
         run: git fetch --force --tags origin
       - name: mint an installation token for hybridcloudworks/Proj-AgentPacks only
         id: token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.AGENTPACKS_PUBLISH_APP_ID }}
           private-key: ${{ secrets.AGENTPACKS_PUBLISH_APP_PRIVATE_KEY }}
