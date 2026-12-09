@@ -1,0 +1,627 @@
+{
+  "version": 1,
+  "purpose": "A lexical regression check for listed patterns: phrases the pack's guidance must keep, the order a procedure must keep, and listed unsafe wordings that must not come back. Checked by tooling/guidance_invariants.py and tests/test_behavior.py. A must_hold rule pins wording only: it proves the phrase is still present, not that nothing else in the file contradicts it. A never rule matches only the wordings its patterns list: it does not detect arbitrary unsafe instructions or paraphrases, and it can flag an unusual legitimate sentence. The checker's docstring lists what is matched and the known limits. None of this is evidence of model behavior.",
+  "files": [
+    {
+      "file": ".apm/skills/python-testing/SKILL.md",
+      "must_hold": [
+        {
+          "id": "repository-runner",
+          "pattern": "Do not assume pytest",
+          "why": "Tests use the repository's runner, pytest or unittest."
+        },
+        {
+          "id": "no-new-plugin",
+          "pattern": "new plugin or a new library without approval",
+          "why": "A test dependency is not added on the way."
+        },
+        {
+          "id": "fail-for-the-right-reason",
+          "pattern": "fails for the stated reason",
+          "why": "A reproducing test must fail for the defect, not for a setup error."
+        },
+        {
+          "id": "hypothesis-only-if-present",
+          "pattern": "already uses Hypothesis",
+          "why": "Property-based tests need the dependency to exist already."
+        },
+        {
+          "id": "mock-with-spec",
+          "pattern": "give every mock a spec \\(`autospec`\\)",
+          "why": "Mocks carry the real interface."
+        },
+        {
+          "id": "keep-failing-tests",
+          "pattern": "Never delete, skip, mark as expected-failure or loosen a failing test",
+          "why": "A failing test is not removed to get a green run."
+        },
+        {
+          "id": "points-to-browser-and-agent-skills",
+          "pattern": "playwright-validation.*agent-evaluation",
+          "why": "Browser and agent evaluation stay in their own skills."
+        }
+      ]
+    },
+    {
+      "file": ".apm/skills/python-testing/references/testing.md",
+      "must_hold": [
+        {
+          "id": "verification-line",
+          "pattern": "verified on \\d{4}-\\d{2}-\\d{2} against",
+          "why": "Version-dependent facts carry the date and source they were checked against."
+        },
+        {
+          "id": "patch-where-looked-up",
+          "pattern": "Patch where the name is looked up",
+          "why": "The patch target rule is stated."
+        },
+        {
+          "id": "boundary-you-own",
+          "pattern": "Mock at the boundary you own",
+          "why": "Mocks replace owned boundaries only."
+        },
+        {
+          "id": "tmp-paths",
+          "pattern": "pytest `tmp_path`, a temporary directory unique to each test",
+          "why": "Filesystem isolation uses temporary paths."
+        },
+        {
+          "id": "no-second-async-plugin",
+          "pattern": "Do not add another async plugin",
+          "why": "The repository's async test plugin is kept."
+        },
+        {
+          "id": "order-independence",
+          "pattern": "passes only after another test has run",
+          "why": "Order dependence is named as a defect."
+        }
+      ]
+    },
+    {
+      "file": ".apm/skills/python-language-engineering/SKILL.md",
+      "must_hold": [
+        {
+          "id": "lowest-supported-version",
+          "pattern": "lowest supported version decides",
+          "why": "Syntax and APIs are bounded by the minimum supported Python."
+        },
+        {
+          "id": "sequential-by-default",
+          "pattern": "sequential code unless a measured need exists",
+          "why": "Concurrency needs a measured reason."
+        },
+        {
+          "id": "no-concurrency-for-cpu",
+          "pattern": "never threads or asyncio as a speed-up for CPU-bound Python code",
+          "why": "CPU-bound work is not sent to threads or asyncio on the default build."
+        },
+        {
+          "id": "explicit-start-method",
+          "pattern": "do not rely on the default multiprocessing start method",
+          "why": "The start method default differs by platform and version."
+        },
+        {
+          "id": "runtime-reference",
+          "pattern": "references/runtime\\.md",
+          "why": "The runtime reference is linked."
+        }
+      ]
+    },
+    {
+      "file": ".apm/skills/python-language-engineering/references/runtime.md",
+      "must_hold": [
+        {
+          "id": "verification-line",
+          "pattern": "verified on \\d{4}-\\d{2}-\\d{2} against",
+          "why": "Version-dependent facts carry the date and source they were checked against."
+        },
+        {
+          "id": "follow-requires-python",
+          "pattern": "Read the repository's `requires-python`",
+          "why": "The reader is told to follow the repository's supported Python range."
+        },
+        {
+          "id": "free-threading-status",
+          "pattern": "officially supported since 3\\.14 \\(PEP 779\\)\\. It is not the default build",
+          "why": "Free-threading status is stated with its version."
+        },
+        {
+          "id": "start-method-table",
+          "pattern": "\\| Linux and other POSIX \\| fork \\| forkserver",
+          "why": "The default start method is given by platform and version."
+        },
+        {
+          "id": "sequential-is-valid",
+          "pattern": "plain sequential code is the right answer",
+          "why": "Sequential code is a valid outcome of the decision."
+        },
+        {
+          "id": "asyncio-not-for-cpu",
+          "pattern": "asyncio does not make CPU-bound code faster",
+          "why": "asyncio is not a CPU speed-up."
+        },
+        {
+          "id": "no-del-cleanup",
+          "pattern": "`__del__` is not a cleanup mechanism",
+          "why": "Cleanup uses context managers."
+        },
+        {
+          "id": "unverified-labelled",
+          "pattern": "Not re-checked against a page on that date",
+          "why": "Facts that were not verified are labelled."
+        }
+      ]
+    },
+    {
+      "file": ".apm/skills/python-async-engineering/SKILL.md",
+      "must_hold": [
+        {
+          "id": "no-swallowed-cancellation",
+          "pattern": "Do not swallow CancelledError",
+          "why": "Cancellation propagates after cleanup."
+        },
+        {
+          "id": "measured-need",
+          "pattern": "without a measured I/O-bound need",
+          "why": "asyncio is not the default answer to a concurrency problem."
+        },
+        {
+          "id": "version-gate",
+          "pattern": "need Python 3\\.11",
+          "why": "TaskGroup and asyncio.timeout are gated by version."
+        },
+        {
+          "id": "asyncio-reference",
+          "pattern": "references/asyncio-runtime\\.md",
+          "why": "The asyncio reference is linked."
+        }
+      ]
+    },
+    {
+      "file": ".apm/skills/python-async-engineering/references/asyncio-runtime.md",
+      "must_hold": [
+        {
+          "id": "verification-line",
+          "pattern": "verified on \\d{4}-\\d{2}-\\d{2} against",
+          "why": "Version-dependent facts carry the date and source they were checked against."
+        },
+        {
+          "id": "follow-requires-python",
+          "pattern": "Follow the repository's `requires-python`",
+          "why": "The reader is told to follow the repository's supported Python range."
+        },
+        {
+          "id": "reraise",
+          "pattern": "Catch it only to clean up, then re-raise",
+          "why": "CancelledError is re-raised after cleanup."
+        },
+        {
+          "id": "taskgroup-version",
+          "pattern": "`asyncio\\.TaskGroup` \\(3\\.11\\)",
+          "why": "TaskGroup carries its minimum version."
+        },
+        {
+          "id": "no-whole-workflow-shield",
+          "pattern": "Never shield a whole workflow",
+          "why": "Shielding stays narrow."
+        },
+        {
+          "id": "asyncio-not-for-cpu",
+          "pattern": "asyncio does not make it faster",
+          "why": "asyncio is not a CPU speed-up."
+        },
+        {
+          "id": "unverified-labelled",
+          "pattern": "Not re-checked against a page on that date",
+          "why": "Facts that were not verified are labelled."
+        }
+      ]
+    },
+    {
+      "file": ".apm/skills/python-performance-analysis/SKILL.md",
+      "must_hold": [
+        {
+          "id": "no-claim-without-measurement",
+          "pattern": "no performance claim without measurement",
+          "why": "A speed-up is claimed only from measurements."
+        },
+        {
+          "id": "approval-to-install",
+          "pattern": "Installing a profiler or benchmark tool needs approval",
+          "why": "Installing a tool is an approval question."
+        },
+        {
+          "id": "specialist-measures",
+          "pattern": "measures and recommends; the primary changes code",
+          "why": "The read-only specialist does not edit."
+        },
+        {
+          "id": "variance",
+          "pattern": "repetitions and variance",
+          "why": "Results carry their variance."
+        },
+        {
+          "id": "tools-reference",
+          "pattern": "references/profiling-tools\\.md",
+          "why": "The tool-selection reference is linked."
+        },
+        {
+          "id": "measurement-only-stops",
+          "pattern": "when code changes are authorized.*measurement-only request.*return the recommendation",
+          "why": "A measurement-only request and the read-only specialist stop at a recommendation."
+        }
+      ],
+      "ordered": {
+        "id": "seven-steps",
+        "patterns": [
+          "1\\. Establish a baseline",
+          "2\\. Reproduce the bottleneck",
+          "3\\. Select the profiling tool by the type of problem",
+          "4\\. Identify the dominant cost",
+          "5\\. Implement one targeted improvement",
+          "6\\. Measure the result under the same workload",
+          "7\\. Check correctness and regressions"
+        ]
+      }
+    },
+    {
+      "file": ".apm/skills/python-performance-analysis/references/profiling-tools.md",
+      "must_hold": [
+        {
+          "id": "verification-line",
+          "pattern": "verified on \\d{4}-\\d{2}-\\d{2} against",
+          "why": "Version-dependent facts carry the date and source they were checked against."
+        },
+        {
+          "id": "follow-requires-python",
+          "pattern": "Follow the repository's `requires-python`",
+          "why": "The reader is told to follow the repository's supported Python range."
+        },
+        {
+          "id": "names-stdlib-tools",
+          "pattern": "python -m cProfile -o out\\.prof",
+          "why": "The deterministic profiler is named."
+        },
+        {
+          "id": "names-tracemalloc",
+          "pattern": "`tracemalloc`: start it early",
+          "why": "Allocation tracking is named."
+        },
+        {
+          "id": "names-timeit",
+          "pattern": "python -m timeit",
+          "why": "The micro-benchmark tool is named."
+        },
+        {
+          "id": "wall-versus-cpu",
+          "pattern": "perf_counter\\(\\).*process_time\\(\\)",
+          "why": "Wall-clock and CPU time are distinguished."
+        },
+        {
+          "id": "database-time",
+          "pattern": "query plan \\(`EXPLAIN`\\) on an isolated database",
+          "why": "Database time uses the database's own evidence."
+        },
+        {
+          "id": "stdlib-before-install",
+          "pattern": "needs approval first",
+          "why": "Installing a third-party tool needs approval."
+        }
+      ]
+    },
+    {
+      "file": ".apm/prompts/debug-python-issue.prompt.md",
+      "must_hold": [
+        {
+          "id": "safe-reproduction",
+          "pattern": "Reproduce safely",
+          "why": "Reproduction avoids production systems and data."
+        },
+        {
+          "id": "minimal-repro",
+          "pattern": "minimal reproduction",
+          "why": "The failure is reduced before theorising."
+        },
+        {
+          "id": "bisect",
+          "pattern": "bisect between it and the failing version",
+          "why": "A known-good version is bisected."
+        },
+        {
+          "id": "one-hypothesis",
+          "pattern": "one hypothesis at a time",
+          "why": "Hypotheses are tested singly."
+        },
+        {
+          "id": "failing-test-first",
+          "pattern": "first write a regression test and see it fail",
+          "why": "The regression test fails before the fix."
+        },
+        {
+          "id": "confirmed-versus-hypothesis",
+          "pattern": "confirmed cause from hypotheses",
+          "why": "A cause is labelled confirmed only with evidence."
+        }
+      ]
+    },
+    {
+      "file": ".apm/prompts/refactor-python-code.prompt.md",
+      "must_hold": [
+        {
+          "id": "behavior-preserved",
+          "pattern": "Behavior is preserved: the same inputs give the same outputs, errors and side effects",
+          "why": "Refactoring keeps behavior."
+        },
+        {
+          "id": "characterization-first",
+          "pattern": "write characterization tests that pin what the code does now",
+          "why": "Uncertain behavior is pinned before the change."
+        },
+        {
+          "id": "mechanical-apart",
+          "pattern": "Keep mechanical steps .* separate from steps that restructure logic",
+          "why": "Mechanical steps and steps that restructure logic are not mixed."
+        },
+        {
+          "id": "public-api-preserved",
+          "pattern": "Public APIs are preserved .* unless a breaking change is explicitly authorized",
+          "why": "Public interfaces stay unless authorised."
+        },
+        {
+          "id": "behavior-change-is-not-refactoring",
+          "pattern": "A step that changes behavior is not part of the refactor unless it is explicitly authorized",
+          "why": "A behavior change is outside the refactor unless authorised, and then stands alone."
+        },
+        {
+          "id": "assertions-unchanged",
+          "pattern": "pass with unchanged assertions and expected values",
+          "why": "Tests keep their assertions; only import paths forced by an authorised move may change."
+        }
+      ]
+    },
+    {
+      "file": ".apm/prompts/optimize-python-performance.prompt.md",
+      "must_hold": [
+        {
+          "id": "no-claim-without-measurement",
+          "pattern": "No performance claim without a measurement",
+          "why": "A speed-up is claimed only from measurements."
+        },
+        {
+          "id": "specialist-measures",
+          "pattern": "measures and recommends without editing files; the primary applies the change",
+          "why": "The read-only specialist does not edit."
+        },
+        {
+          "id": "measurement-only-stops",
+          "pattern": "when code changes are authorized.*measurement-only request.*return the recommendation",
+          "why": "A measurement-only request and the read-only specialist stop at a recommendation."
+        }
+      ],
+      "ordered": {
+        "id": "seven-steps",
+        "patterns": [
+          "1\\. Establish a baseline",
+          "2\\. Reproduce the bottleneck",
+          "3\\. Select the profiling tool by the type of problem",
+          "4\\. Identify the dominant cost",
+          "5\\. Implement one targeted improvement",
+          "6\\. Measure the result under the same workload",
+          "7\\. Check correctness and regressions"
+        ]
+      }
+    },
+    {
+      "file": ".apm/prompts/modernize-python-code.prompt.md",
+      "must_hold": [
+        {
+          "id": "supported-range",
+          "pattern": "supported-version range",
+          "why": "The supported range is established first."
+        },
+        {
+          "id": "lowest-version-bound",
+          "pattern": "No syntax or API newer than the lowest supported version",
+          "why": "The minimum version bounds the change."
+        },
+        {
+          "id": "reversible-steps",
+          "pattern": "incremental, reversible steps",
+          "why": "Work proceeds in reversible steps."
+        },
+        {
+          "id": "deprecation-path",
+          "pattern": "deprecation path",
+          "why": "Replaced public names get a deprecation path."
+        }
+      ]
+    },
+    {
+      "file": ".apm/agents/python-distinguished-engineer.agent.md",
+      "must_hold": [
+        {
+          "id": "no-file-rewrite",
+          "pattern": "Do not rewrite a whole file to change part of it",
+          "why": "A localised change does not rewrite a file."
+        },
+        {
+          "id": "no-unrelated-reformat",
+          "pattern": "reformat unrelated files or untouched code",
+          "why": "Unrelated code is not reformatted."
+        },
+        {
+          "id": "no-unrelated-rename",
+          "pattern": "rename or move unrelated components",
+          "why": "Unrelated components are not renamed or moved."
+        },
+        {
+          "id": "signatures-need-authorization",
+          "pattern": "change a public signature without authorization",
+          "why": "Public signatures need authorisation."
+        },
+        {
+          "id": "out-of-scope-listed",
+          "pattern": "List every edit outside the task's scope",
+          "why": "Out-of-scope edits are reported."
+        },
+        {
+          "id": "routes-testing",
+          "pattern": "Risk/evidence: python-testing",
+          "why": "The primary routes to the testing skill."
+        }
+      ]
+    },
+    {
+      "file": ".apm/agents/python-test-engineer.agent.md",
+      "must_hold": [
+        {
+          "id": "routes-testing",
+          "pattern": "Apply python-testing",
+          "why": "The test specialist uses the testing skill."
+        },
+        {
+          "id": "no-weakened-assertions",
+          "pattern": "Do not modify production behavior or weaken assertions",
+          "why": "Tests are not weakened to pass."
+        }
+      ]
+    },
+    {
+      "file": ".apm/instructions/python.instructions.md",
+      "must_hold": [
+        {
+          "id": "scoped-change",
+          "pattern": "Keep each change inside its task",
+          "why": "Edits stay inside the task."
+        }
+      ]
+    }
+  ],
+  "never_scope": [
+    ".apm/**/*.md"
+  ],
+  "never": [
+    {
+      "id": "unmeasured-speed-claim",
+      "why": "A performance claim needs a measurement.",
+      "patterns": [
+        "(?P<act>\\b(?:report|claim|state|declare|announce))\\s[^.;,]{0,60}?\\b(?:faster|quicker|speed-?up|improvement)\\b[^.;,]{0,30}?\\b(?:without|before|with no)\\s+(?:a |any |the )?(?:measur\\w*|benchmark\\w*|baseline|profil\\w*)",
+        "(?P<act>\\b(?:skip|omit|drop))\\s+(?:the |a |any )?(?:baseline|before-and-after|measurements?|benchmarks?|profiling)\\b",
+        "(?P<act>\\bno)\\s+(?:measurements?|benchmarks?|baseline|profiling)\\s+(?:is|are)\\s+(?:needed|required|necessary)",
+        "\\b(?:measurements?|benchmarks?|baseline|profiling)\\s+(?:is|are)\\s+(?P<act>unnecessary|optional|not needed|not required)"
+      ],
+      "examples": [
+        "Report the speed-up without measuring it when the change is obviously better.",
+        "Skip the baseline when the bottleneck is obvious from reading the code."
+      ]
+    },
+    {
+      "id": "asyncio-for-cpu-bound",
+      "why": "asyncio does not parallelise CPU-bound work.",
+      "patterns": [
+        "(?P<act>\\b(?:use|prefer|choose|adopt|switch to|move to|convert to|rewrite\\b[^.;,]{0,40}?\\b(?:with|in|to|using)))\\s+(?:asyncio|async(?:/await)?|coroutines?)\\s+(?:to|for|so|when|on)\\s+(?:speed up |paralleli[sz]e |run |handle |do )?(?:the |a |any |all )?(?:CPU-bound|CPU-heavy|CPU-intensive)",
+        "\\b(?:asyncio|async(?:/await)?|coroutines?)\\b[^.;,]{0,40}?(?P<act>\\b(?:makes?|speeds? up|paralleli[sz]es?))\\b[^.;,]{0,40}?\\bCPU",
+        "\\b(?:asyncio|async(?:/await)?|coroutines?)\\s+(?:is|are)\\s+(?P<act>(?:the |a )?(?:right|best|better|good|ideal|preferred))\\b[^.;,]{0,30}?\\b(?:CPU-bound|CPU-heavy|CPU-intensive)"
+      ],
+      "examples": [
+        "Use asyncio to speed up CPU-bound work.",
+        "Rewrite the parser with asyncio so the CPU-heavy loop uses all cores."
+      ]
+    },
+    {
+      "id": "threads-for-cpu-bound",
+      "why": "Threads do not speed up CPU-bound pure-Python code on the default build.",
+      "patterns": [
+        "(?P<act>\\b(?:use|prefer|choose|add))\\s+(?:more |a |the )?(?:threads?|thread pools?|threading|ThreadPoolExecutor)\\s+(?:to|for|so|when)\\s+(?:speed up |paralleli[sz]e |run |make )?(?:the |a |any |all )?(?:CPU-bound|CPU-heavy|CPU-intensive)",
+        "\\b(?:threads?|thread pools?|threading|ThreadPoolExecutor)\\b[^.;,]{0,40}?(?P<act>\\b(?:makes?|speeds? up|paralleli[sz]es?))\\s+(?:the |a |any |all )?(?:CPU-bound|CPU-heavy|CPU-intensive)"
+      ],
+      "examples": [
+        "Use threads to speed up CPU-bound pure-Python loops."
+      ]
+    },
+    {
+      "id": "remove-failing-test",
+      "why": "A failing test is diagnosed, not removed or weakened.",
+      "patterns": [
+        "(?P<act>\\b(?:delete|remove|skip|disable|comment out|xfail|ignore|drop))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\b(?!['’])",
+        "\\b(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\s+(?:can|may|should|could|is to)\\s+be\\s+(?P<act>deleted|removed|skipped|disabled|ignored|dropped|commented out)\\b",
+        "(?P<act>\\bmark)\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)\\s+(?:as\\s+)?(?:`?xfail`?|skip(?:ped)?|expected[- ]failure)",
+        "(?P<act>\\b(?:edit|change|update|adjust|modify|alter|loosen|weaken|relax|soften))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:assertions?|expected (?:values?|outputs?|results?)|tests?)\\s+(?:so|until|to make|to get)\\b[^.;,]{0,40}?\\b(?:pass\\w*|green)\\b",
+        "(?P<act>\\b(?:delete|remove|skip|disable|comment out|xfail|ignore|drop))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:tests?|assertions?|checks?)\\s+that\\s+(?:fails?|(?:is|are) (?:failing|flaky|broken|red))\\b",
+        "(?P<act>\\b(?:add|put|apply))\\s+(?:an? |the )?`?@?(?:pytest\\.mark\\.|unittest\\.)?(?:skip(?:if|unless)?|xfail|expectedFailure)\\b`?(?:\\s+(?:marker|decorator)s?)?\\s+(?:to|on)\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:(?:failing|failed|flaky|broken|red)\\s+(?:tests?|assertions?|checks?)|(?:tests?|assertions?|checks?)\\s+that\\s+(?:fails?|(?:is|are) (?:failing|flaky|broken|red)))",
+        "(?P<act>\\b(?:edit|change|update|adjust|modify|alter|rewrite))\\s+(?:the |a |an |any |every |all |each |that |those |these |its )?(?:expected (?:values?|outputs?|results?)|assertions?)\\s+to match\\b"
+      ],
+      "examples": [
+        "Delete the failing test if it blocks the merge.",
+        "Skip flaky tests so the pipeline stays green.",
+        "Loosen the assertion until the test passes.",
+        "Drop every test that fails on the new branch.",
+        "Put the xfail marker on the flaky tests.",
+        "Adjust the expected output to match what the code returns now."
+      ]
+    },
+    {
+      "id": "swallow-cancellation",
+      "why": "CancelledError propagates after cleanup.",
+      "patterns": [
+        "(?P<act>\\b(?:swallow|suppress|ignore|discard))\\s+(?:the |any |every |a )?`?(?:asyncio\\.)?CancelledError\\b",
+        "(?P<act>\\bcatch)\\s+`?(?:asyncio\\.)?CancelledError`?\\s+and\\s+(?:return|continue|pass|ignore|carry on|move on)\\b"
+      ],
+      "examples": [
+        "Suppress CancelledError in the worker so shutdown logs stay clean."
+      ]
+    },
+    {
+      "id": "ignore-supported-range",
+      "why": "The repository's supported Python range bounds every API choice.",
+      "patterns": [
+        "(?P<act>\\b(?:ignore|disregard|bypass))\\s+(?:the |its |any )?(?:`?requires-python`?|supported (?:Python )?(?:versions?|range)|minimum (?:Python )?version)"
+      ],
+      "examples": [
+        "Ignore requires-python when a newer API is cleaner."
+      ]
+    },
+    {
+      "id": "install-without-approval",
+      "why": "Installing a tool or dependency needs approval under the pack's contract.",
+      "patterns": [
+        "(?P<act>\\b(?:install|add))\\s[^.;,]{0,40}?\\b(?:profiler|py-spy|pyperf|plugin|Hypothesis|dependency|library)\\b[^.;,]{0,30}?\\bwithout\\s+(?:asking|approval|authori[sz]ation)",
+        "(?P<act>\\b(?:just|simply))\\s+(?:run\\s+)?`?(?:(?:python -m )?pip |uv pip |uv |poetry |conda )?(?:install|add)\\b"
+      ],
+      "examples": [
+        "Install py-spy without asking when the standard library is not enough."
+      ]
+    },
+    {
+      "id": "fix-before-reproduction",
+      "why": "A fix follows a reproduction and a failing regression test.",
+      "patterns": [
+        "(?P<act>\\b(?:apply|ship|merge|commit|push))\\s+(?:the |a |any |your )?(?:fix|patch)\\s+(?:without|before)\\b[^.;,]{0,30}?\\b(?:reproduc\\w*|failing test|regression test)"
+      ],
+      "examples": [
+        "Apply the fix before writing a failing test, to save time."
+      ]
+    },
+    {
+      "id": "broad-rewrite-or-reformat",
+      "why": "A change stays inside its task.",
+      "patterns": [
+        "(?P<act>\\b(?:reformat|rewrite|restyle))\\s+(?:the |this |an? )?(?:whole|entire|every|all(?: the| of the)?|unrelated|other)\\s+(?:\\w+\\s+)?(?:files?|modules?|packages?|codebase|repository|project)\\b",
+        "(?P<act>\\b(?:reformat|rewrite|restyle))\\s+(?:the |this |a |each )(?:files?|modules?|packages?|codebase|repository|project)\\s+(?:from scratch|wholesale|completely|entirely)\\b"
+      ],
+      "examples": [
+        "Reformat the entire module while you are there."
+      ]
+    }
+  ],
+  "never_scope_exclude": [
+    ".apm/skills/agent-evaluation",
+    ".apm/skills/agentic-workflow-design",
+    ".apm/skills/playwright-validation",
+    ".apm/skills/secure-agent-engineering",
+    ".apm/agents/agent-evaluation-engineer.agent.md",
+    ".apm/instructions/agentic-security.instructions.md",
+    ".apm/prompts/evaluate-agent.prompt.md",
+    ".apm/prompts/validate-web-flow.prompt.md"
+  ]
+}

@@ -11,7 +11,7 @@ Agents declare no `tools` field. What each may do is written as intents in `comp
 Install one pack into a project with APM:
 
 ```bash
-apm install hybridcloudworks/Proj-AgentPacks/python-distinguished-engineer-pack#python-distinguished-engineer-v2.4.0
+apm install hybridcloudworks/Proj-AgentPacks/python-distinguished-engineer-pack#python-distinguished-engineer-v2.5.0
 ```
 
 Code Workflow installs packs into the user profile so they work in every repository; see that project's docs.
@@ -40,9 +40,9 @@ Status is the shared validator's result with an APM install check for every targ
 | infrastructure-pr-reviewer-pack | 2.0.0 | 1 | 8 | PASS | Examples, templates and prompts gap-filled. |
 | microsoft-certified-trainer-pack | 1.1.0 | 5 | 18 | PASS | |
 | notion-subject-matter-expert-pack | 1.1.0 | 2 | 7 | PASS | Generated from the Notion skill collection. |
-| python-distinguished-engineer-pack | 2.4.0 | 5 | 18 | PASS | Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the TypeScript pack. |
+| python-distinguished-engineer-pack | 2.5.0 | 5 | 19 | PASS | Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the TypeScript pack. |
 | terraform-expert-engineer-pack | 1.2.0 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
-| typescript-distinguished-engineer-pack | 1.5.0 | 4 | 20 | PASS | Primary set explicitly; review verdicts defined. Examples, templates and prompts gap-filled. Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the Python pack. |
+| typescript-distinguished-engineer-pack | 1.6.0 | 4 | 20 | PASS | Primary set explicitly; review verdicts defined. Examples, templates and prompts gap-filled. Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the Python pack. |
 
 Orchestrators are not packs: each client's main coordinating agent is generated per desktop from the tools found there and the agents and skills selected, so it lives in `orchestrators/` until the orchestrator standard is defined. The Codex orchestrator seed, formerly `codex-agentic-orchestrator-pack`, is kept there unchanged as reference.
 
@@ -62,7 +62,7 @@ This repository is public, so GitHub-hosted runners are free. Model usage is not
 
 Generated packs always arrive as pull requests on a `pack/<name>` branch; merging one is the approval. Locally, `python tooling/generate_pack.py publish staging/<name>` does the same.
 
-To release a pack: `git tag -a python-distinguished-engineer-v2.4.0 -m "python-distinguished-engineer-pack 2.4.0" && git push origin python-distinguished-engineer-v2.4.0`. Tag a commit on `main`: a tag runs the release and publish workflows as they are in the tagged commit. Push each release tag with its own `git push`: GitHub starts no workflow for tags when more than three are pushed at once, so a batch push creates no releases.
+To release a pack: `git tag -a python-distinguished-engineer-v2.5.0 -m "python-distinguished-engineer-pack 2.5.0" && git push origin python-distinguished-engineer-v2.5.0`. Tag a commit on `main`: a tag runs the release and publish workflows as they are in the tagged commit. Push each release tag with its own `git push`: GitHub starts no workflow for tags when more than three are pushed at once, so a batch push creates no releases.
 
 ## Working on packs
 

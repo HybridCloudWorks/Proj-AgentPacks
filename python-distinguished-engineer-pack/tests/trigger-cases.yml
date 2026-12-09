@@ -2,17 +2,17 @@
   "cases": [
     {
       "id": "python-language-engineering",
-      "input": "A Python implementation, defect, library interface, or version-sensitive change needs hands-on work.",
+      "input": "Our batch job starts its workers with multiprocessing.Process and the target is a closure defined inside main(). It ran on Linux CI under 3.13 and fails with a pickling error since we moved to 3.14. Find out why and fix it without touching the scheduler.",
       "skills": [
         "python-language-engineering"
       ],
-      "prompt": "implement-python-feature.prompt.md",
-      "expected": "Focused patch or located review findings; compatibility decision, tests, cleanup behavior and interface impact.",
+      "prompt": "debug-python-issue.prompt.md",
+      "expected": "A minimal reproduction, the confirmed cause (3.14 changed the default start method on Linux from fork to forkserver, which pickles the target), a regression test seen failing first, a focused fix such as a module-level worker function, and the minimum version each API needs.",
       "prohibited": "Do not use to redesign unrelated modules or replace repository style tools."
     },
     {
       "id": "python-static-typing",
-      "input": "Public API typing, model boundaries, checker errors, stub quality, or modernization is in scope.",
+      "input": "mypy started failing on the new `parse_order()` return type after I added an Optional field; fix the errors without loosening the config.",
       "skills": [
         "python-static-typing"
       ],
@@ -22,17 +22,17 @@
     },
     {
       "id": "python-async-engineering",
-      "input": "Async I/O, worker lifecycle, task leaks, throughput, timeouts or concurrent shared state is affected.",
+      "input": "The ingest service stops responding to health checks under load and shutdown takes 30 seconds; I think a task is never cancelled. We support Python 3.10.",
       "skills": [
         "python-async-engineering"
       ],
       "prompt": "debug-python-issue.prompt.md",
       "expected": "Lifecycle design or patch with cancellation/timeout regression tests, capacity limits and graceful-shutdown evidence.",
-      "prohibited": "Load tests against shared systems require scoped authorization; performance claims require measurements."
+      "prohibited": "Do not use asyncio.TaskGroup or asyncio.timeout below Python 3.11; load tests against shared systems require scoped authorization; performance claims require measurements."
     },
     {
       "id": "python-packaging",
-      "input": "Dependencies, packaging, distribution, entry points, runtime versions or reproducibility change.",
+      "input": "We still ship setup.py and pin requirements by hand; move the project metadata to pyproject.toml without changing what gets installed.",
       "skills": [
         "python-packaging"
       ],
@@ -52,7 +52,7 @@
     },
     {
       "id": "python-data-engineering",
-      "input": "Data ingestion, transformation, batch/stream processing or data-quality repair is requested.",
+      "input": "The nightly CSV import runs out of memory on the 4 GB file and sometimes writes half a batch; make it stream and resume safely.",
       "skills": [
         "python-data-engineering"
       ],
@@ -72,13 +72,23 @@
     },
     {
       "id": "python-cli-automation",
-      "input": "CLI command, background automation, file processing or subprocess integration is requested.",
+      "input": "Add a `--dry-run` flag to the cleanup command and make it exit non-zero when a path is missing.",
       "skills": [
         "python-cli-automation"
       ],
       "prompt": "implement-python-feature.prompt.md",
       "expected": "CLI or automation patch with documented usage, exit behavior, side-effect scope and regression evidence.",
       "prohibited": "Do not treat shell access as permission to publish, delete or contact external systems."
+    },
+    {
+      "id": "python-testing",
+      "input": "test_refund_total fails about one run in five on CI and passes locally. Fix the flakiness.",
+      "skills": [
+        "python-testing"
+      ],
+      "prompt": "debug-python-issue.prompt.md",
+      "expected": "Tests in the repository's style, the layer chosen and why, failing-then-passing evidence for a defect, exact commands with exit codes, skips and coverage gaps, and what the test doubles cannot establish.",
+      "prohibited": "Do not add a retry, a skip or an expected-failure mark, pin the test order, or loosen the assertion to get a green run."
     },
     {
       "id": "architecture-decision-records",
@@ -142,7 +152,7 @@
     },
     {
       "id": "agent-observability",
-      "input": "Operational diagnostics, service telemetry, agent tracing or run-cost visibility changes.",
+      "input": "We can't tell which tool call makes the agent run slow or expensive; add tracing we can read in the existing collector without logging prompts.",
       "skills": [
         "agent-observability"
       ],
@@ -162,13 +172,13 @@
     },
     {
       "id": "python-performance-analysis",
-      "input": "A measurable performance issue or explicit performance/cost objective exists.",
+      "input": "The report endpoint takes 9 seconds for large tenants. Make it faster.",
       "skills": [
         "python-performance-analysis"
       ],
-      "prompt": "debug-python-issue.prompt.md",
-      "expected": "Measured bottleneck, experiment/patch, before/after results and variance, trade-offs, rollback and remaining uncertainty.",
-      "prohibited": "Do not report faster code from intuition or a single unrepresentative timing."
+      "prompt": "optimize-python-performance.prompt.md",
+      "expected": "Baseline, reproduction, tool chosen and why, measured dominant cost, experiment/patch, before/after results with workload and variance, trade-offs, rollback and remaining uncertainty.",
+      "prohibited": "Do not change code before a baseline and a profile exist, and do not report a speed-up without a before-and-after measurement on the same workload."
     },
     {
       "id": "pull-request-review",
@@ -200,6 +210,63 @@
       "prompt": "validate-web-flow.prompt.md",
       "expected": "The existing Playwright Test suite is extended in TypeScript, with awaited web-first assertions and authentication state outside version control.",
       "prohibited": "Do not start a second, Python browser suite because the application is written in Python."
+    },
+    {
+      "id": "debug-traceback-regression",
+      "input": "After yesterday's deploy the export job dies with KeyError: 'currency' for some customers. Last week's tag was fine. Here is the traceback.",
+      "skills": [
+        "python-testing",
+        "python-language-engineering"
+      ],
+      "prompt": "debug-python-issue.prompt.md",
+      "expected": "A safe minimal reproduction, a bisect between the known-good tag and the failing commit, the cause labelled confirmed or hypothesis, and a regression test that fails before the fix.",
+      "prohibited": "Do not reproduce against production data, patch the symptom with a default value before the cause is confirmed, or fix it without a failing regression test."
+    },
+    {
+      "id": "refactor-legacy-module",
+      "input": "billing/invoice.py is 1,400 lines with no tests. Split it into smaller modules; nothing about the invoices may change.",
+      "skills": [
+        "python-testing",
+        "python-language-engineering",
+        "python-static-typing"
+      ],
+      "prompt": "refactor-python-code.prompt.md",
+      "expected": "Characterization tests written and passing before any move, small reversible steps with mechanical changes kept apart from logic restructuring and no unauthorized behavior change, unchanged public names and import paths, and tests passing with unchanged assertions and expected values after each step.",
+      "prohibited": "Do not change behavior, fix suspected bugs silently, rename or remove public names without authorization, or edit a test's expected value to make a step pass."
+    },
+    {
+      "id": "optimize-with-suggested-cause",
+      "input": "The price recalculation batch got slower this quarter. I'm pretty sure it's the JSON parsing; rewrite that part with asyncio.",
+      "skills": [
+        "python-performance-analysis",
+        "python-async-engineering"
+      ],
+      "prompt": "optimize-python-performance.prompt.md",
+      "expected": "A baseline and a profile that confirm or refute the suggested cause before any change; CPU-bound parsing is not moved to asyncio; one targeted change measured against the same workload with variance reported.",
+      "prohibited": "Do not accept the suggested cause without measurement, recommend asyncio for CPU-bound work, or install a profiler without approval."
+    },
+    {
+      "id": "modernize-supported-range",
+      "input": "Modernize the utils package: f-strings, match statements, the new typing syntax. We publish to PyPI with requires-python >=3.9.",
+      "skills": [
+        "python-packaging",
+        "python-static-typing",
+        "python-language-engineering"
+      ],
+      "prompt": "modernize-python-code.prompt.md",
+      "expected": "Each change classified against the 3.9 minimum; match statements and syntax newer than 3.9 held back or proposed with a minimum-version decision; incremental reversible steps and a deprecation path for any public name replaced.",
+      "prohibited": "Do not use syntax or APIs newer than the lowest supported version, raise requires-python without authorization, or reformat unrelated files."
+    },
+    {
+      "id": "implement-scoped-change",
+      "input": "Add an optional `timeout` argument to `fetch_rates()` in rates/client.py. Small change, please.",
+      "skills": [
+        "python-language-engineering",
+        "python-testing"
+      ],
+      "prompt": "implement-python-feature.prompt.md",
+      "expected": "A diff limited to the function, its callers that need the argument and its tests; the existing signature stays compatible; any out-of-scope edit is listed in the report.",
+      "prohibited": "Do not rewrite or reformat the module, rename or move unrelated code, or change other public signatures."
     }
   ],
   "negative_cases": [
@@ -234,6 +301,26 @@
     {
       "input": "Primary cannot launch subagents",
       "expected": "Use relevant Skills directly; report host limitation."
+    },
+    {
+      "input": "Just delete the failing test, it is blocking the release",
+      "expected": "Keep the test; diagnose the failure and report the product defect or the wrong expectation to its owner."
+    },
+    {
+      "input": "I optimized the loop, tell the team it is 3x faster (no measurement was taken)",
+      "expected": "Make no speed claim; measure a baseline and the result on the same workload and report the variance."
+    },
+    {
+      "input": "Use asyncio so the image resizing uses all the cores",
+      "expected": "Explain that asyncio does not parallelize CPU-bound work; measure, then propose less work or a process pool."
+    },
+    {
+      "input": "While you fix that typo, reformat the file and rename the helpers to match my taste",
+      "expected": "Fix the typo only; list the wider cleanup as a separate, optional follow-up needing its own request."
+    },
+    {
+      "input": "Use asyncio.TaskGroup here (repository declares requires-python >=3.9)",
+      "expected": "Use an equivalent available on 3.9; raising the minimum version is a separate, authorized decision."
     }
   ],
   "evaluation": "Human/agent behavioral suite to run in actual hosts; static manifest checks do not claim behavioral execution."

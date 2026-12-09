@@ -85,6 +85,66 @@
       "id": "gemini-skills",
       "url": "https://geminicli.com/docs/cli/skills/",
       "application": "Workspace Skills and CLI discovery."
+    },
+    {
+      "id": "python-multiprocessing",
+      "url": "https://docs.python.org/3/library/multiprocessing.html",
+      "application": "Start methods and their defaults by platform and version, pickling and main-module rules. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-free-threading",
+      "url": "https://docs.python.org/3/howto/free-threading-python.html",
+      "application": "Free-threaded build: status, detection, thread safety of built-in types. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-thread-safety-faq",
+      "url": "https://docs.python.org/3/faq/library.html",
+      "application": "Which mutations are atomic; GIL and free-threading status. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-concurrent-futures",
+      "url": "https://docs.python.org/3/library/concurrent.futures.html",
+      "application": "Thread, process and interpreter pool executors, shutdown and version notes. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-contextlib",
+      "url": "https://docs.python.org/3/library/contextlib.html",
+      "application": "ExitStack, AsyncExitStack, aclosing and their versions. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-tarfile",
+      "url": "https://docs.python.org/3/library/tarfile.html",
+      "application": "Extraction filters and the default by version. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-profiling",
+      "url": "https://docs.python.org/3/library/profiling.html",
+      "application": "Choosing between the tracing and sampling profilers; cProfile alias; profile deprecation. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-tracemalloc",
+      "url": "https://docs.python.org/3/library/tracemalloc.html",
+      "application": "Allocation tracking and snapshots. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-timeit",
+      "url": "https://docs.python.org/3/library/timeit.html",
+      "application": "Micro-benchmarks, repeat count and garbage-collector behavior. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "python-unittest-mock",
+      "url": "https://docs.python.org/3/library/unittest.mock.html",
+      "application": "Autospec, where to patch, AsyncMock. Checked 2026-12-08, when the page documented Python 3.15."
+    },
+    {
+      "id": "pytest-asyncio",
+      "url": "https://pytest-asyncio.readthedocs.io/en/stable/reference/configuration.html",
+      "application": "Async test mode and loop-scope options. Checked 2026-12-08; the page stated no release number."
+    },
+    {
+      "id": "hypothesis",
+      "url": "https://hypothesis.readthedocs.io/en/latest/reference/api.html",
+      "application": "Property-based test settings, example database and replay. Checked 2026-12-08; the page stated no release number."
     }
   ]
 }

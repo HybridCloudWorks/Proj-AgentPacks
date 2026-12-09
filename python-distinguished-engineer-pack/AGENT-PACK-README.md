@@ -1,4 +1,4 @@
-# python-distinguished-engineer 2.4.0: artifact catalog
+# python-distinguished-engineer 2.5.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
@@ -17,12 +17,14 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | python.instructions.md | Canonical instruction: Baseline Python engineering conventions: discover the declared Python range and preserve the framework, package manager, typing, formatting and layout. | .apm/instructions/python.instructions.md |
 | build-python-api.prompt.md | Canonical prompt: Build a Python API feature | .apm/prompts/build-python-api.prompt.md |
 | build-python-mcp-server.prompt.md | Canonical prompt: Build a Python MCP server | .apm/prompts/build-python-mcp-server.prompt.md |
-| debug-python-issue.prompt.md | Canonical prompt: Diagnose a Python defect or bottleneck | .apm/prompts/debug-python-issue.prompt.md |
+| debug-python-issue.prompt.md | Canonical prompt: Diagnose a Python defect | .apm/prompts/debug-python-issue.prompt.md |
 | design-python-change.prompt.md | Canonical prompt: Design a Python change | .apm/prompts/design-python-change.prompt.md |
 | evaluate-agent.prompt.md | Canonical prompt: Evaluate an agent workflow written in Python or TypeScript: scenarios, deterministic and judged checks, budgets, cost and a release recommendation | .apm/prompts/evaluate-agent.prompt.md |
 | implement-python-feature.prompt.md | Canonical prompt: Implement a Python feature | .apm/prompts/implement-python-feature.prompt.md |
 | investigate-repository.prompt.md | Canonical prompt: Investigate an unfamiliar Python repository | .apm/prompts/investigate-repository.prompt.md |
 | modernize-python-code.prompt.md | Canonical prompt: Modernize Python safely | .apm/prompts/modernize-python-code.prompt.md |
+| optimize-python-performance.prompt.md | Canonical prompt: Optimize Python performance from measurements | .apm/prompts/optimize-python-performance.prompt.md |
+| refactor-python-code.prompt.md | Canonical prompt: Refactor Python code without changing its behavior | .apm/prompts/refactor-python-code.prompt.md |
 | review-python-pull-request.prompt.md | Canonical prompt: Review a Python change | .apm/prompts/review-python-pull-request.prompt.md |
 | validate-web-flow.prompt.md | Canonical prompt: Validate a web journey with Playwright in Python or TypeScript, with accessible locators, web-first assertions, isolated authentication and replayable evidence | .apm/prompts/validate-web-flow.prompt.md |
 | python.md | Canonical skill | .apm/skills/agent-evaluation/references/python.md |
@@ -40,14 +42,19 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | SKILL.md | Canonical skill: Validate web journeys with Playwright in Python or TypeScript, using accessible locators, web-first assertions, isolated authentication and diagnostic traces, and prove observable user outcomes. Use when a web flow, accessibility behavior, browser regression or UI-to-backend integration needs verification. | .apm/skills/playwright-validation/SKILL.md |
 | SKILL.md | Canonical skill: Review Python and agent changes with located evidence, compatibility and operational readiness. Use when pR, branch, staged diff or requested pre-merge review is in scope. | .apm/skills/pull-request-review/SKILL.md |
 | SKILL.md | Canonical skill: Engineer Python REST, webhook, event, streaming and library contracts with validation and reliable failure behavior. Use when a Python endpoint, event consumer or public integration contract is created or changed. | .apm/skills/python-api-engineering/SKILL.md |
+| asyncio-runtime.md | Canonical skill | .apm/skills/python-async-engineering/references/asyncio-runtime.md |
 | SKILL.md | Canonical skill: Build and diagnose Python async workers and services with bounded concurrency, cancellation and deterministic cleanup. Use when async I/O, worker lifecycle, task leaks, throughput, timeouts or concurrent shared state is affected. | .apm/skills/python-async-engineering/SKILL.md |
 | SKILL.md | Canonical skill: Build Python CLI and subprocess automation with explicit arguments, exit codes and safe filesystem behavior. Use when cLI command, background automation, file processing or subprocess integration is requested. | .apm/skills/python-cli-automation/SKILL.md |
 | SKILL.md | Canonical skill: Engineer Python transformations and pipelines with schema, precision, memory, lineage and recovery controls. Use when data ingestion, transformation, batch/stream processing or data-quality repair is requested. | .apm/skills/python-data-engineering/SKILL.md |
 | SKILL.md | Canonical skill: Engineer Python persistence, transactions, schemas, pooling, migrations and recovery. Use when database access, query performance, consistency, cache behavior or schema migration changes. | .apm/skills/python-database-engineering/SKILL.md |
-| SKILL.md | Canonical skill: Implement and review Python semantics, module boundaries, resource lifetime, and compatible public interfaces. Use when a Python implementation, defect, library interface, or version-sensitive change needs hands-on work. | .apm/skills/python-language-engineering/SKILL.md |
+| runtime.md | Canonical skill | .apm/skills/python-language-engineering/references/runtime.md |
+| SKILL.md | Canonical skill: Implement and review Python semantics, module boundaries, runtime behavior (imports, memory, threads and processes), resource lifetime, and compatible public interfaces. Use when a Python implementation, defect, library interface, or version-sensitive change needs hands-on work. | .apm/skills/python-language-engineering/SKILL.md |
 | SKILL.md | Canonical skill: Maintain Python build metadata, dependency resolution, lockfiles, distributions and supply-chain compatibility. Use when dependencies, packaging, distribution, entry points, runtime versions or reproducibility change. | .apm/skills/python-packaging/SKILL.md |
-| SKILL.md | Canonical skill: Measure Python service, worker, data and agent latency, throughput, memory and cost bottlenecks. Use when a measurable performance issue or explicit performance/cost objective exists. | .apm/skills/python-performance-analysis/SKILL.md |
+| profiling-tools.md | Canonical skill | .apm/skills/python-performance-analysis/references/profiling-tools.md |
+| SKILL.md | Canonical skill: Measure Python service, worker, data and agent latency, throughput, memory and cost bottlenecks with a baseline, a profiler chosen by problem type and a before-and-after comparison. Use when a measurable performance issue or explicit performance/cost objective exists. | .apm/skills/python-performance-analysis/SKILL.md |
 | SKILL.md | Canonical skill: Design precise Python interfaces and resolve static typing errors while keeping runtime validation explicit. Use when public API typing, model boundaries, checker errors, stub quality, or modernization is in scope. | .apm/skills/python-static-typing/SKILL.md |
+| testing.md | Canonical skill | .apm/skills/python-testing/references/testing.md |
+| SKILL.md | Canonical skill: Design, write and repair Python tests with the repository's runner, choosing the test layer, fixtures, fakes and mocks, isolating state, and reproducing a failure before fixing it. Use when tests are added or changed, a defect needs a reproducing test, a suite is flaky or order-dependent, or behavior must be pinned before a refactor. | .apm/skills/python-testing/SKILL.md |
 | python.md | Canonical skill | .apm/skills/secure-agent-engineering/references/python.md |
 | typescript.md | Canonical skill | .apm/skills/secure-agent-engineering/references/typescript.md |
 | SKILL.md | Canonical skill: Assess and harden agentic applications written in Python or TypeScript: prompt injection, tool misuse, memory poisoning, tenant isolation, unsafe code execution, supply chain, privacy and responsible AI, plus each language's own dangerous APIs. Use when agent, retrieval, browser, model output, MCP, dependency or durable-memory boundaries are in scope. | .apm/skills/secure-agent-engineering/SKILL.md |
@@ -93,11 +100,13 @@ Every file in this pack, with its purpose and location. Contents are in the file
 | invalid-completion.json | Local test or recorded evidence | tests/fixtures/invalid-completion.json |
 | valid-completion-report.md | Local test or recorded evidence | tests/fixtures/valid-completion-report.md |
 | valid-completion.json | Local test or recorded evidence | tests/fixtures/valid-completion.json |
+| guidance-invariants.yml | Local test or recorded evidence | tests/guidance-invariants.yml |
 | report-contract.yml | Local test or recorded evidence | tests/report-contract.yml |
 | skill-coverage.yml | Local test or recorded evidence | tests/skill-coverage.yml |
 | test_behavior.py | Local test or recorded evidence | tests/test_behavior.py |
 | trigger-cases.yml | Local test or recorded evidence | tests/trigger-cases.yml |
 | completion_contract.py | Pack-specific helper code | tooling/completion_contract.py |
+| guidance_invariants.py | Pack-specific helper code | tooling/guidance_invariants.py |
 | hook_runner.py | Pack-specific helper code | tooling/hook_runner.py |
 | requirements.txt | Pack-specific helper code | tooling/requirements.txt |
 | validate_python_pack.py | Pack-specific helper code | tooling/validate_python_pack.py |
@@ -105,10 +114,10 @@ Every file in this pack, with its purpose and location. Contents are in the file
 
 ## Build outputs (dist/, not committed)
 
-- copilot-python-distinguished-engineer.zip: 49 files generated by `apm install --target copilot`
-- claude-python-distinguished-engineer.zip: 49 files generated by `apm install --target claude`
-- codex-python-distinguished-engineer.zip: 33 files generated by `apm install --target codex`
-- kiro-python-distinguished-engineer.zip: 49 files generated by `apm install --target kiro`
-- gemini-python-distinguished-engineer.zip: 38 files generated by `apm install --target gemini`
-- agent-skills-python-distinguished-engineer.zip: 28 files generated by `apm install --target agent-skills`
+- copilot-python-distinguished-engineer.zip: 56 files generated by `apm install --target copilot`
+- claude-python-distinguished-engineer.zip: 56 files generated by `apm install --target claude`
+- codex-python-distinguished-engineer.zip: 38 files generated by `apm install --target codex`
+- kiro-python-distinguished-engineer.zip: 56 files generated by `apm install --target kiro`
+- gemini-python-distinguished-engineer.zip: 45 files generated by `apm install --target gemini`
+- agent-skills-python-distinguished-engineer.zip: 33 files generated by `apm install --target agent-skills`
 - python-distinguished-engineer-canonical.zip, python-distinguished-engineer-prompt.zip, python-distinguished-engineer-validation.zip, python-distinguished-engineer-skills.zip, python-distinguished-engineer-full-pack.zip, SHA256SUMS.txt

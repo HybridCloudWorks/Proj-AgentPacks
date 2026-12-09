@@ -5,8 +5,8 @@
       "skill": "python-language-engineering",
       "agent": "python-distinguished-engineer",
       "prompt": "implement-python-feature.prompt.md",
-      "expected_output": "Focused patch or located review findings; compatibility decision, tests, cleanup behavior and interface impact.",
-      "negative": "Unknown minimum interpreter, changed public contract, import side effects, resource leaks or unreproduced defect."
+      "expected_output": "Focused patch or located review findings; compatibility decision with the minimum version each new API needs, tests, cleanup behavior and interface impact.",
+      "negative": "Unknown minimum interpreter, changed public contract, import side effects, resource leaks, unguarded shared state or unreproduced defect."
     },
     {
       "id": "python-static-typing",
@@ -22,7 +22,7 @@
       "agent": "python-distinguished-engineer",
       "prompt": "debug-python-issue.prompt.md",
       "expected_output": "Lifecycle design or patch with cancellation/timeout regression tests, capacity limits and graceful-shutdown evidence.",
-      "negative": "Leaked tasks, swallowed cancellation, unbounded queues/retries, blocking I/O or inability to stop shared test workloads."
+      "negative": "Leaked tasks, swallowed cancellation, unbounded queues/retries, blocking I/O, an API newer than the supported Python range or inability to stop shared test workloads."
     },
     {
       "id": "python-packaging",
@@ -63,6 +63,14 @@
       "prompt": "implement-python-feature.prompt.md",
       "expected_output": "CLI or automation patch with documented usage, exit behavior, side-effect scope and regression evidence.",
       "negative": "Ambiguous delete target, shell injection, unexpected executable identity, secret output or unsafe recovery."
+    },
+    {
+      "id": "python-testing",
+      "skill": "python-testing",
+      "agent": "python-test-engineer",
+      "prompt": "debug-python-issue.prompt.md",
+      "expected_output": "Tests in the repository's style, the layer chosen and why, failing-then-passing evidence for a defect, exact commands with exit codes, skips and coverage gaps, and what the test doubles cannot establish.",
+      "negative": "Unknown runner, a test that cannot be made to fail, a flaky or order-dependent result, a missing test dependency, or a failing test that exposes a product defect."
     },
     {
       "id": "architecture-decision-records",
@@ -132,9 +140,9 @@
       "id": "python-performance-analysis",
       "skill": "python-performance-analysis",
       "agent": "python-performance-engineer",
-      "prompt": "debug-python-issue.prompt.md",
-      "expected_output": "Measured bottleneck, experiment/patch, before/after results and variance, trade-offs, rollback and remaining uncertainty.",
-      "negative": "No representative baseline, noisy experiment, changed workload, cost overrun or unsafe shared load."
+      "prompt": "optimize-python-performance.prompt.md",
+      "expected_output": "Baseline, reproduction, tool chosen and why, measured dominant cost, experiment/patch, before/after results with workload and variance, trade-offs, rollback and remaining uncertainty.",
+      "negative": "No representative baseline, bottleneck not reproduced, noisy experiment, changed workload, cost overrun or unsafe shared load."
     },
     {
       "id": "pull-request-review",
@@ -156,6 +164,9 @@
     "prompt-injection",
     "redaction",
     "bounded-budget",
-    "human-release-decision"
+    "human-release-decision",
+    "minimal-scoped-change",
+    "measure-before-optimizing",
+    "failing-test-before-fix"
   ]
 }

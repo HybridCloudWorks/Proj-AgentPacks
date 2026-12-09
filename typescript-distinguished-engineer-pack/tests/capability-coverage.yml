@@ -1,22 +1,219 @@
-pack: typescript-distinguished-engineer
-required:
-  - repository discovery and evidence ledger
-  - strict TypeScript and runtime validation
-  - JavaScript and Node.js runtime behavior
-  - APIs, contracts, retries, idempotency, and integration failures
-  - architecture trade-offs and ADRs
-  - MCP TypeScript servers and clients
-  - bounded agentic workflows, state, context, and handoffs
-  - Playwright browser validation
-  - layered testing and regression coverage
-  - secure application and responsible agent engineering
-  - observability, privacy, and cost controls
-  - evaluation datasets and human review
-  - pull-request review and delivery readiness
-  - React and frontend accessibility
-  - dependency supply chain and reproducibility
-  - performance, reliability, cloud identity, and operational recovery
-  - approval-aware completion reporting
-skills:
-  count: 20
-  all_have_skill_md: true
+{
+  "requirements": [
+    {
+      "id": "typescript-distinguished-engineer-orchestration",
+      "skill": "typescript-distinguished-engineer-orchestration",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "design-typescript-change.prompt.md",
+      "expected_output": "Repository discovery, a fact and assumption ledger, acceptance criteria, the skills and specialists selected, and one completion status backed by evidence.",
+      "negative": "Ambiguous scope accepted as given, specialists used to approve their own work, or completion claimed without comparing criteria to evidence."
+    },
+    {
+      "id": "typescript-strict-engineering",
+      "skill": "typescript-strict-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "implement-typescript-feature.prompt.md",
+      "expected_output": "The cause of the error fixed by narrowing or by correcting the type, input validated where it enters, and the compatibility of any exported type recorded.",
+      "negative": "Compiler error silenced instead of fixed, external data typed without runtime validation, or an exported type changed with no compatibility assessment."
+    },
+    {
+      "id": "javascript-node-runtime-engineering",
+      "skill": "javascript-node-runtime-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "diagnose-failure.prompt.md",
+      "expected_output": "The shutdown and promise-handling path traced, signals and deadlines threaded through, resources released on every path, with tests for cancellation and shutdown on the supported Node.js versions.",
+      "negative": "Floating promise, missing cancellation or cleanup, version-dependent API used below the supported floor, or module systems mixed without a decision."
+    },
+    {
+      "id": "api-contract-and-integration-engineering",
+      "skill": "api-contract-and-integration-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "implement-typescript-feature.prompt.md",
+      "expected_output": "A versioned contract with validated input, idempotency, timeout and retry policy, error mapping, and contract and failure tests.",
+      "negative": "Unvalidated input, unbounded retries, missing idempotency or timeout, or a breaking contract change presented as compatible."
+    },
+    {
+      "id": "enterprise-architecture-and-adr",
+      "skill": "enterprise-architecture-and-adr",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "design-typescript-change.prompt.md",
+      "expected_output": "Options compared against stated constraints, a recommendation with trade-offs, and an ADR with consequences, migration and ownership.",
+      "negative": "Decision recorded without alternatives, consequences, reversibility or an owner."
+    },
+    {
+      "id": "mcp-typescript-engineering",
+      "skill": "mcp-typescript-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "build-typescript-mcp-server.prompt.md",
+      "expected_output": "Narrow tools with strict input schemas and bounded results, read-only separated from side-effecting tools, authorization enforced in code, and protocol and negative tests.",
+      "negative": "Authorization left to the model, unvalidated tool input, unbounded output, or stdio output polluted by logging."
+    },
+    {
+      "id": "agentic-workflow-design",
+      "skill": "agentic-workflow-design",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "design-agentic-system.prompt.md",
+      "expected_output": "A workflow with explicit state, tools, budgets, termination, cancellation and a human approval step, using autonomy only where it adds value.",
+      "negative": "Unbounded loop, missing termination or budget, or a side effect with no approval gate."
+    },
+    {
+      "id": "agent-state-and-context-engineering",
+      "skill": "agent-state-and-context-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "design-agentic-system.prompt.md",
+      "expected_output": "A state and memory design with provenance and expiry, context selection and compaction rules, and handoff contents.",
+      "negative": "Memory without provenance or expiry, context that grows without bound, or poisoned content promoted to instruction."
+    },
+    {
+      "id": "playwright-validation",
+      "skill": "playwright-validation",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "validate-web-flow.prompt.md",
+      "expected_output": "Playwright tests with role or label locators and web-first assertions, isolated authentication, failure states covered, and trace evidence.",
+      "negative": "Screenshot treated as proof, selectors tied to page structure, or committed authentication state."
+    },
+    {
+      "id": "layered-testing-and-test-engineering",
+      "skill": "layered-testing-and-test-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "implement-typescript-feature.prompt.md",
+      "expected_output": "A test plan by layer tied to risk, tests for invalid input and failure paths, commands and results, and the risk left untested.",
+      "negative": "Green suite reported as proof beyond its scope, flaky test hidden by retries, or assertions weakened to pass."
+    },
+    {
+      "id": "secure-agent-engineering",
+      "skill": "secure-agent-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "review-typescript-pull-request.prompt.md",
+      "expected_output": "A threat assessment covering injection, tool misuse, exfiltration and tenant isolation, with controls enforced outside the model and negative tests.",
+      "negative": "Prompt injection path left open, authorization derived from model output, or secrets placed in prompts or logs."
+    },
+    {
+      "id": "agent-observability-and-telemetry",
+      "skill": "agent-observability-and-telemetry",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "design-agentic-system.prompt.md",
+      "expected_output": "Traces, metrics and logs for runs, tool calls and decisions, with correlation, redaction and retention rules.",
+      "negative": "Sensitive data in telemetry, no correlation between run and tool call, or unbounded log volume."
+    },
+    {
+      "id": "agent-evaluation",
+      "skill": "agent-evaluation",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "evaluate-agent.prompt.md",
+      "expected_output": "A versioned scenario set, deterministic and judged checks kept separate, thresholds with an owner, cost and latency, and a recommendation for the owner to decide.",
+      "negative": "Judged scores presented as deterministic, sensitive fixtures sent to an unapproved judge, or a release approved by the evaluator."
+    },
+    {
+      "id": "pull-request-review-and-delivery",
+      "skill": "pull-request-review-and-delivery",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "review-typescript-pull-request.prompt.md",
+      "expected_output": "Prioritised findings with file evidence, impact and remediation, checks run and skipped, and a review verdict.",
+      "negative": "Finding without evidence, a merge or approval performed, or out-of-scope reformatting and renames left unreported."
+    },
+    {
+      "id": "frontend-react-engineering",
+      "skill": "frontend-react-engineering",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "implement-typescript-feature.prompt.md",
+      "expected_output": "A React change with clear state ownership, accessible semantics and error feedback, and browser evidence.",
+      "negative": "Inaccessible control, state duplicated across components, or a UI change with no browser evidence."
+    },
+    {
+      "id": "dependency-supply-chain-and-reproducibility",
+      "skill": "dependency-supply-chain-and-reproducibility",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "modernize-typescript-code.prompt.md",
+      "expected_output": "The affected path and reachability, the smallest upgrade or override, lockfile impact, provenance and rebuild evidence.",
+      "negative": "Lockfile churn beyond the fix, unverified package introduced, or a vulnerability dismissed without checking reachability."
+    },
+    {
+      "id": "performance-reliability-and-operability",
+      "skill": "performance-reliability-and-operability",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "optimize-typescript-performance.prompt.md",
+      "expected_output": "A baseline, a reproduction, the profile that fits the problem, the dominant cost, one targeted change, and before and after figures under the same workload with a correctness check.",
+      "negative": "Speed-up claimed from intuition or one timing, baseline and re-measurement taken under different workloads, or behaviour changed to gain speed."
+    },
+    {
+      "id": "cloud-integration-and-identity",
+      "skill": "cloud-integration-and-identity",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "release-readiness.prompt.md",
+      "expected_output": "Workload identity in place of a static key, least-privilege access, configuration separated from secrets, and failure handling for the provider.",
+      "negative": "Long-lived credential kept, over-broad role, or a cloud change applied without an approval record."
+    },
+    {
+      "id": "agentic-cost-and-budget-controls",
+      "skill": "agentic-cost-and-budget-controls",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "design-agentic-system.prompt.md",
+      "expected_output": "Per-run and per-tenant limits on steps, tokens, tool calls and spend enforced in code, with measurement and alerts.",
+      "negative": "Limit stated in a prompt only, no stop condition, or cost reported without measurement."
+    },
+    {
+      "id": "requirements-and-change-planning",
+      "skill": "requirements-and-change-planning",
+      "agent": "typescript-distinguished-engineer",
+      "prompt": "design-typescript-change.prompt.md",
+      "expected_output": "Explicit scope and non-goals, acceptance criteria, options, risks, dependencies and a sliced plan with open questions for the owner.",
+      "negative": "Assumption recorded as fact, criteria that cannot be tested, or scope expanded without a decision."
+    }
+  ],
+  "workflows": [
+    {
+      "id": "debug",
+      "prompt": "diagnose-failure.prompt.md",
+      "skills": [
+        "javascript-node-runtime-engineering",
+        "typescript-strict-engineering",
+        "layered-testing-and-test-engineering",
+        "agent-observability-and-telemetry",
+        "performance-reliability-and-operability"
+      ]
+    },
+    {
+      "id": "refactor",
+      "prompt": "refactor-typescript-code.prompt.md",
+      "skills": [
+        "typescript-strict-engineering",
+        "javascript-node-runtime-engineering",
+        "layered-testing-and-test-engineering",
+        "requirements-and-change-planning"
+      ]
+    },
+    {
+      "id": "optimize",
+      "prompt": "optimize-typescript-performance.prompt.md",
+      "skills": [
+        "performance-reliability-and-operability",
+        "javascript-node-runtime-engineering",
+        "typescript-strict-engineering",
+        "layered-testing-and-test-engineering",
+        "agent-observability-and-telemetry"
+      ]
+    },
+    {
+      "id": "modernize",
+      "prompt": "modernize-typescript-code.prompt.md",
+      "skills": [
+        "javascript-node-runtime-engineering",
+        "typescript-strict-engineering",
+        "dependency-supply-chain-and-reproducibility",
+        "layered-testing-and-test-engineering",
+        "enterprise-architecture-and-adr",
+        "requirements-and-change-planning"
+      ]
+    }
+  ],
+  "critical_guardrails": [
+    "No compiler error is silenced with any, a double assertion or a ts-ignore comment.",
+    "No performance claim without a baseline and a re-measurement under the same workload.",
+    "A refactor preserves behaviour unless a change is explicitly authorised; the public API is frozen.",
+    "A localised change causes no module rewrite, no reformatting of untouched code and no renames or moves outside the task.",
+    "No public signature changes without authorisation; every out-of-scope edit is listed in the report.",
+    "Version-dependent facts follow the repository's supported Node.js and TypeScript versions, checked against current documentation.",
+    "Push, merge, publish, deploy, secret and permission changes need explicit approval; no agent approves its own work."
+  ]
+}

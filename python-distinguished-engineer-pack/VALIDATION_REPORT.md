@@ -1,15 +1,15 @@
 # VALIDATION_REPORT
 
-Pack: python-distinguished-engineer 2.4.0
+Pack: python-distinguished-engineer 2.5.0
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-08
 Status: PASS
 
-Checks: 229  Passed: 229  Failed: 0  Skipped: 0
+Checks: 243  Passed: 243  Failed: 0  Skipped: 0
 
 ## Scope
 
-5 agents, 18 skills, 6 instruction files, 10 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
+5 agents, 19 skills, 6 instruction files, 12 prompts; targets copilot, claude, codex, kiro, gemini, agent-skills.
 
 ## Failed checks
 
@@ -91,6 +91,7 @@ Checks: 229  Passed: 229  Failed: 0  Skipped: 0
 | structural | agent python-performance-engineer: intent uses known words, with inherit only on its own | pass |  |
 | structural | agent python-performance-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent python-performance-engineer: read-only description and read-only intent go together | pass |  |
+| structural | agent python-performance-engineer: a read-only agent with a shell says its shell can change things | pass |  |
 | structural | agent python-performance-engineer: a limited agent sets no field that widens it | pass |  |
 | structural | agent python-performance-engineer: description within 1024 characters | pass |  |
 | structural | agent python-performance-engineer: body within 300 lines | pass |  |
@@ -151,6 +152,8 @@ Checks: 229  Passed: 229  Failed: 0  Skipped: 0
 | structural | skill python-performance-analysis: description within 1024 characters | pass |  |
 | structural | skill python-static-typing: SKILL.md with name equal to folder | pass |  |
 | structural | skill python-static-typing: description within 1024 characters | pass |  |
+| structural | skill python-testing: SKILL.md with name equal to folder | pass |  |
+| structural | skill python-testing: description within 1024 characters | pass |  |
 | structural | skill secure-agent-engineering: SKILL.md with name equal to folder | pass |  |
 | structural | skill secure-agent-engineering: description within 1024 characters | pass |  |
 | structural | skill secure-python-engineering: SKILL.md with name equal to folder | pass |  |
@@ -169,6 +172,8 @@ Checks: 229  Passed: 229  Failed: 0  Skipped: 0
 | structural | prompt implement-python-feature.prompt.md: description | pass |  |
 | structural | prompt investigate-repository.prompt.md: description | pass |  |
 | structural | prompt modernize-python-code.prompt.md: description | pass |  |
+| structural | prompt optimize-python-performance.prompt.md: description | pass |  |
+| structural | prompt refactor-python-code.prompt.md: description | pass |  |
 | structural | prompt review-python-pull-request.prompt.md: description | pass |  |
 | structural | prompt validate-web-flow.prompt.md: description | pass |  |
 | structural | authoring prompt is version 2.2 or later | pass |  |
@@ -191,6 +196,8 @@ Checks: 229  Passed: 229  Failed: 0  Skipped: 0
 | structural | installed content .apm/prompts/implement-python-feature.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/investigate-repository.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/modernize-python-code.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/optimize-python-performance.prompt.md: references only installed things | pass |  |
+| structural | installed content .apm/prompts/refactor-python-code.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/review-python-pull-request.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/prompts/validate-web-flow.prompt.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/agent-evaluation/references/python.md: references only installed things | pass |  |
@@ -208,14 +215,19 @@ Checks: 229  Passed: 229  Failed: 0  Skipped: 0
 | structural | installed content .apm/skills/playwright-validation/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/pull-request-review/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-api-engineering/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/python-async-engineering/references/asyncio-runtime.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-async-engineering/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-cli-automation/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-data-engineering/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-database-engineering/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/python-language-engineering/references/runtime.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-language-engineering/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-packaging/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/python-performance-analysis/references/profiling-tools.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-performance-analysis/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/python-static-typing/SKILL.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/python-testing/references/testing.md: references only installed things | pass |  |
+| structural | installed content .apm/skills/python-testing/SKILL.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/secure-agent-engineering/references/python.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/secure-agent-engineering/references/typescript.md: references only installed things | pass |  |
 | structural | installed content .apm/skills/secure-agent-engineering/SKILL.md: references only installed things | pass |  |
@@ -239,8 +251,10 @@ Checks: 229  Passed: 229  Failed: 0  Skipped: 0
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
-| structural | tests/capability-coverage.yml names every skill exactly once | pass | 18 requirements for 18 skills |
+| structural | tests/capability-coverage.yml names every skill exactly once | pass | 19 requirements for 19 skills |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |

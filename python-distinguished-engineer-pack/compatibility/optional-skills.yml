@@ -1,5 +1,5 @@
 {
-  "selection": "Load only Skills needed for this task. All eighteen are shipped, none must be eagerly preloaded.",
+  "selection": "Load only Skills needed for this task. All nineteen are shipped, none must be eagerly preloaded.",
   "optional_specialists": [
     "python-security-reviewer",
     "python-test-engineer",

@@ -53,8 +53,8 @@
       "source": ".apm/skills/frontend-react-engineering/SKILL.md"
     },
     "javascript-node-runtime-engineering": {
-      "description": "Engineer Node.js services and JavaScript modules with correct ESM/CommonJS behavior, lifecycle management, resource cleanup, and operational readiness.",
-      "activation": "Engineer Node.js services and JavaScript modules with correct ESM/CommonJS behavior, lifecycle management, resource cleanup, and operational readiness.",
+      "description": "Engineer Node.js services and JavaScript modules for what happens when the code runs: event-loop behaviour, promises, cancellation, error propagation, resource cleanup, graceful shutdown, ESM and CommonJS interoperability, and the gap between compiled types and runtime. Use when asynchronous behaviour, a hang, leak or crash, process lifecycle, a module-resolution or import error, or running TypeScript directly in Node is in scope.",
+      "activation": "Use when asynchronous behaviour, a hang, leak or crash, process lifecycle, a module-resolution or import error, or running TypeScript directly in Node is in scope.",
       "source": ".apm/skills/javascript-node-runtime-engineering/SKILL.md"
     },
     "layered-testing-and-test-engineering": {
@@ -68,8 +68,8 @@
       "source": ".apm/skills/mcp-typescript-engineering/SKILL.md"
     },
     "performance-reliability-and-operability": {
-      "description": "Improve TypeScript system performance and production operability using measured bottlenecks, resilience controls, and recovery evidence.",
-      "activation": "Improve TypeScript system performance and production operability using measured bottlenecks, resilience controls, and recovery evidence.",
+      "description": "Improve TypeScript and Node.js performance and production operability from measurements: a baseline, the right profiling tool for the problem, the dominant cost, a targeted change and a re-measurement under the same workload, plus resilience controls and recovery evidence. Use when something is slow, memory grows, the event loop stalls, a bundle or build is too large or slow, or timeouts, overload and recovery behaviour need design or review.",
+      "activation": "Use when something is slow, memory grows, the event loop stalls, a bundle or build is too large or slow, or timeouts, overload and recovery behaviour need design or review.",
       "source": ".apm/skills/performance-reliability-and-operability/SKILL.md"
     },
     "playwright-validation": {
@@ -98,8 +98,8 @@
       "source": ".apm/skills/typescript-distinguished-engineer-orchestration/SKILL.md"
     },
     "typescript-strict-engineering": {
-      "description": "Design, implement, or review maintainable strict TypeScript with explicit contracts, safe narrowing, runtime validation, and reliable asynchronous behavior.",
-      "activation": "Design, implement, or review maintainable strict TypeScript with explicit contracts, safe narrowing, runtime validation, and reliable asynchronous behavior.",
+      "description": "Design, implement, or review maintainable strict TypeScript: type modelling, generics, narrowing, inference, runtime validation at trust boundaries, and compatibility of exported types. Use when TypeScript types, a compiler error, a public type or declaration, a tsconfig strictness option, or validation of external data is in scope.",
+      "activation": "Use when TypeScript types, a compiler error, a public type or declaration, a tsconfig strictness option, or validation of external data is in scope.",
       "source": ".apm/skills/typescript-strict-engineering/SKILL.md"
     }
   }

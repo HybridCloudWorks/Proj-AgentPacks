@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 NAMES = {
@@ -25,6 +26,9 @@ def main() -> int:
     parser.add_argument("repo", nargs="?", default=".")
     args = parser.parse_args()
     repo = Path(args.repo).resolve()
+    if not repo.is_dir():
+        print(f"repository_inventory: not an existing directory: {repo}", file=sys.stderr)
+        return 2
     files: list[str] = []
     for path in repo.rglob("*"):
         if not path.is_file() or any(part in {".git", "node_modules", "dist", "build", "coverage"} for part in path.parts):

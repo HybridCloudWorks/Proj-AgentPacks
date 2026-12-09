@@ -10,6 +10,6 @@ agents:
   typescript-distinguished-engineer:
     intent: [edit, mcp, read, shell, web]
   typescript-security-reviewer:
-    intent: [read, shell, web]
+    intent: [read]
   typescript-test-engineer:
     intent: [edit, read, shell, web]
