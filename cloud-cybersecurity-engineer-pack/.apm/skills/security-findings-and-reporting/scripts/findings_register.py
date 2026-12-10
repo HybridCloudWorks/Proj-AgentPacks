@@ -339,6 +339,63 @@ def check_cvss(label: str, cvss: Any, problems: list[str]) -> None:
             problems.append(f"{label}: 'cvss.score' must be a number from 0 to 10")
 
 
+def _has_id(raw_id: Any) -> bool:
+    return isinstance(raw_id, str) and bool(raw_id.strip())
+
+
+def _check_presence(label: str, finding: dict[str, Any], problems: list[str]) -> None:
+    for field in REQUIRED_FIELDS:
+        if field not in finding:
+            problems.append(f"{label}: missing required field '{field}'")
+    for field in TEXT_FIELDS + ("id",):
+        if field in finding and is_blank(finding[field]):
+            problems.append(f"{label}: field '{field}' must be a non-empty string")
+
+
+def _check_allowed_values(label: str, finding: dict[str, Any], problems: list[str]) -> None:
+    for field, allowed in (
+        ("severity", SEVERITIES),
+        ("category", CATEGORIES),
+        ("evidence_level", EVIDENCE_LEVELS),
+        ("status", STATUSES),
+    ):
+        if field in finding and finding[field] not in allowed:
+            problems.append(
+                f"{label}: {field} '{show(finding[field])}' is not one of " + ", ".join(allowed)
+            )
+
+
+def _check_shapes(label: str, finding: dict[str, Any], problems: list[str]) -> None:
+    if "control_references" in finding:
+        refs = finding["control_references"]
+        if not isinstance(refs, list) or any(is_blank(item) for item in refs):
+            problems.append(f"{label}: 'control_references' must be a list of non-empty strings")
+    if "blocking" in finding and not isinstance(finding["blocking"], bool):
+        problems.append(f"{label}: 'blocking' must be true or false")
+    for field in ("identified", "due", "closed_on", "acceptance_expires"):
+        if field in finding and parse_date(finding[field]) is None:
+            problems.append(f"{label}: '{field}' must be a date in YYYY-MM-DD form")
+
+
+def _check_finding(index: int, finding: dict[str, Any], seen: dict[str, int], problems: list[str]) -> None:
+    """Record every problem of one finding, in the order the checks are documented."""
+    raw_id = finding.get("id")
+    label = f"finding #{index} ({show(raw_id)})" if _has_id(raw_id) else f"finding #{index}"
+    _check_presence(label, finding, problems)
+    if _has_id(raw_id):
+        if raw_id in seen:
+            problems.append(f"{label}: duplicate id, first used by finding #{seen[raw_id]}")
+        else:
+            seen[raw_id] = index
+    _check_allowed_values(label, finding, problems)
+    _check_shapes(label, finding, problems)
+    if "cvss" in finding:
+        check_cvss(label, finding["cvss"], problems)
+    if finding.get("status") == "risk-accepted" and "acceptance_expires" not in finding:
+        problems.append(f"{label}: a risk-accepted finding needs 'acceptance_expires'")
+    scan_for_secrets(label, finding, problems)
+
+
 def validate_findings(findings: list[Any], meta: dict[str, Any], allow_empty: bool = False) -> list[str]:
     problems: list[str] = []
     seen: dict[str, int] = {}
@@ -356,46 +413,7 @@ def validate_findings(findings: list[Any], meta: dict[str, Any], allow_empty: bo
         if not isinstance(finding, dict):
             problems.append(f"finding #{index}: must be a JSON object")
             continue
-        raw_id = finding.get("id")
-        label = f"finding #{index} ({show(raw_id)})" if isinstance(raw_id, str) and raw_id.strip() else f"finding #{index}"
-        for field in REQUIRED_FIELDS:
-            if field not in finding:
-                problems.append(f"{label}: missing required field '{field}'")
-        for field in TEXT_FIELDS + ("id",):
-            if field in finding and is_blank(finding[field]):
-                problems.append(f"{label}: field '{field}' must be a non-empty string")
-        if isinstance(raw_id, str) and raw_id.strip():
-            if raw_id in seen:
-                problems.append(f"{label}: duplicate id, first used by finding #{seen[raw_id]}")
-            else:
-                seen[raw_id] = index
-        for field, allowed in (
-            ("severity", SEVERITIES),
-            ("category", CATEGORIES),
-            ("evidence_level", EVIDENCE_LEVELS),
-        ):
-            if field in finding and finding[field] not in allowed:
-                problems.append(
-                    f"{label}: {field} '{show(finding[field])}' is not one of " + ", ".join(allowed)
-                )
-        if "status" in finding and finding["status"] not in STATUSES:
-            problems.append(
-                f"{label}: status '{show(finding['status'])}' is not one of " + ", ".join(STATUSES)
-            )
-        if "control_references" in finding:
-            refs = finding["control_references"]
-            if not isinstance(refs, list) or any(is_blank(item) for item in refs):
-                problems.append(f"{label}: 'control_references' must be a list of non-empty strings")
-        if "blocking" in finding and not isinstance(finding["blocking"], bool):
-            problems.append(f"{label}: 'blocking' must be true or false")
-        for field in ("identified", "due", "closed_on", "acceptance_expires"):
-            if field in finding and parse_date(finding[field]) is None:
-                problems.append(f"{label}: '{field}' must be a date in YYYY-MM-DD form")
-        if "cvss" in finding:
-            check_cvss(label, finding["cvss"], problems)
-        if finding.get("status") == "risk-accepted" and "acceptance_expires" not in finding:
-            problems.append(f"{label}: a risk-accepted finding needs 'acceptance_expires'")
-        scan_for_secrets(label, finding, problems)
+        _check_finding(index, finding, seen, problems)
     return problems
 
 
@@ -406,6 +424,58 @@ def resolve_sla(meta: dict[str, Any], sla_argument: dict[str, int] | None) -> tu
     if table:
         return table, "register 'sla_days'"
     return dict(EXAMPLE_DEFAULT_SLA_DAYS), "EXAMPLE DEFAULT (not a policy, replace it)"
+
+
+def _tally(counts: dict[str, int], key: str | None) -> None:
+    if key in counts:
+        counts[key] += 1
+
+
+def _acceptance_state(finding: dict[str, Any], status: str, as_of: _dt.date) -> tuple[_dt.date | None, bool, bool]:
+    """Return (acceptance expiry, expired, settled) for one finding."""
+    expires = parse_date(finding.get("acceptance_expires"))
+    expired = status == "risk-accepted" and expires is not None and expires < as_of
+    # An expired risk acceptance settles nothing: the finding is open again until a human renews it.
+    # Neither does one with no valid expiry date: an acceptance without an end is not an acceptance.
+    undated = status == "risk-accepted" and expires is None
+    settled = status in SETTLED_STATUSES and not expired and not undated
+    return expires, expired, settled
+
+
+def _due_date(finding: dict[str, Any], severity: str | None, sla: dict[str, int]) -> tuple[_dt.date | None, str]:
+    """Return (due date, where it came from): the register's own date, or the identified date plus the SLA."""
+    due = parse_date(finding.get("due"))
+    due_source = "register 'due'" if due else ""
+    identified = parse_date(finding.get("identified"))
+    if due is None and identified is not None and severity in sla:
+        try:
+            due = identified + _dt.timedelta(days=sla[severity])
+            due_source = f"identified + {sla[severity]} days"
+        except OverflowError:  # past the last date the calendar holds: no due date
+            due = None
+    return due, due_source
+
+
+def _summary_row(identifier: Any, severity: str | None, status: str, finding: dict[str, Any],
+                 due: _dt.date | None, due_source: str) -> dict[str, Any]:
+    return {
+        "id": identifier,
+        "severity": redact(severity),
+        "status": redact(status),
+        "owner": redact(finding.get("owner")),
+        "due": due.isoformat() if due else None,
+        "due_source": due_source or None,
+    }
+
+
+def _record_deadline(row: dict[str, Any], due: _dt.date | None, settled: bool, as_of: _dt.date,
+                     no_due: list[str], overdue: list[dict[str, Any]]) -> None:
+    if settled:
+        return
+    if due is None:
+        no_due.append(row["id"])
+    elif due < as_of:
+        overdue.append({**row, "days_overdue": (as_of - due).days})
 
 
 def build_summary(
@@ -435,42 +505,16 @@ def build_summary(
         severity = severity if isinstance(severity, str) else None
         category = category if isinstance(category, str) else None
         status = status if isinstance(status, str) else "open"
-        if severity in by_severity:
-            by_severity[severity] += 1
-        if category in by_category:
-            by_category[category] += 1
-        if status in by_status:
-            by_status[status] += 1
-        expires = parse_date(finding.get("acceptance_expires"))
-        expired = status == "risk-accepted" and expires is not None and expires < as_of
-        # An expired risk acceptance settles nothing: the finding is open again until a human renews it.
-        # Neither does one with no valid expiry date: an acceptance without an end is not an acceptance.
-        undated = status == "risk-accepted" and expires is None
-        settled = status in SETTLED_STATUSES and not expired and not undated
+        _tally(by_severity, severity)
+        _tally(by_category, category)
+        _tally(by_status, status)
+        expires, expired, settled = _acceptance_state(finding, status, as_of)
         if finding.get("blocking") is True and not settled:
             blocking_open += 1
-        due = parse_date(finding.get("due"))
-        due_source = "register 'due'" if due else ""
-        identified = parse_date(finding.get("identified"))
-        if due is None and identified is not None and severity in sla:
-            try:
-                due = identified + _dt.timedelta(days=sla[severity])
-                due_source = f"identified + {sla[severity]} days"
-            except OverflowError:  # past the last date the calendar holds: no due date
-                due = None
-        row = {
-            "id": identifier,
-            "severity": redact(severity),
-            "status": redact(status),
-            "owner": redact(finding.get("owner")),
-            "due": due.isoformat() if due else None,
-            "due_source": due_source or None,
-        }
+        due, due_source = _due_date(finding, severity, sla)
+        row = _summary_row(identifier, severity, status, finding, due, due_source)
         rows.append(row)
-        if due is None and not settled:
-            no_due.append(identifier)
-        if due is not None and not settled and due < as_of:
-            overdue.append({**row, "days_overdue": (as_of - due).days})
+        _record_deadline(row, due, settled, as_of, no_due, overdue)
         if expired:
             expired_acceptances.append(
                 {"id": identifier, "severity": redact(severity), "expired": expires.isoformat()}

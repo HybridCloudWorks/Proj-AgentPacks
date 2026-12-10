@@ -1,5 +1,5 @@
 name: cloud-cybersecurity-engineer
-version: 1.0.0
+version: 1.0.1
 description: Cloud security assessment, authorized testing, detection and response, and audit-ready compliance evidence for AWS, Azure and Google Cloud, with written authorization before any active test and evidence-labelled reporting.
 author: saulpatinojr
 license: MIT

@@ -1,6 +1,6 @@
 # Design decisions
 
-Pack version 1.0.0, authored on 2026-12-09 to agent-pack-prompt version 2.3 with the delivery refinements supplied for this build (the engine builds archives, the catalog and the validation report). No question could be asked during authoring, so every assumption below was made deliberately and is open to revision.
+Pack version 1.0.0, authored on 2026-12-09 to agent-pack-prompt version 2.3 with the delivery refinements supplied for this build (the engine builds archives, the catalog and the validation report). No question could be asked during authoring, so every assumption below was made deliberately and is open to revision. Version 1.0.1 changes no decision here: it splits long functions in the checker scripts into named helpers and leaves every decision, message, exit code and option as it was.
 
 ## How the pack was authored
 

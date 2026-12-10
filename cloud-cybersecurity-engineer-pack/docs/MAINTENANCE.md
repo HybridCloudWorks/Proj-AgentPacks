@@ -1,6 +1,6 @@
 # Governance, maintenance and versioning
 
-Pack version 1.0.0 follows agent-pack-prompt version 2.3. Edit only the files under `.apm/`; the client-specific files are produced from them when APM or the Code Workflow installer runs, so a hand edit to a generated file is lost at the next install.
+Pack version 1.0.1 follows agent-pack-prompt version 2.3. Edit only the files under `.apm/`; the client-specific files are produced from them when APM or the Code Workflow installer runs, so a hand edit to a generated file is lost at the next install.
 
 ## When to review the skills
 

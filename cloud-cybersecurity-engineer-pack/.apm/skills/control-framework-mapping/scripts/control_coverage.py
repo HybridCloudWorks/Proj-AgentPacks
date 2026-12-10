@@ -130,62 +130,119 @@ def _framework_key(name: str) -> str:
     return " ".join(name.split()).casefold()
 
 
-def check_control(control: dict, label: str) -> list[dict]:
-    """Return the issues for one control. Each issue is {"control", "check", "message"}."""
-    issues: list[dict] = []
-
-    def add(check: str, message: str) -> None:
-        issues.append({"control": label, "check": check, "message": message})
-
-    for field in REQUIRED_TEXT_FIELDS:
-        if not _text(control.get(field)):
-            add("required-field", f"missing or empty required field: {field}")
+def _required_issues(control: dict) -> list[tuple[str, str]]:
+    found = [("required-field", f"missing or empty required field: {field}")
+             for field in REQUIRED_TEXT_FIELDS if not _text(control.get(field))]
     pairs, malformed = _framework_refs(control)
     if not pairs:
-        add("required-field", "framework_refs must name at least one framework and reference")
+        found.append(("required-field", "framework_refs must name at least one framework and reference"))
     if malformed:
-        add("framework-ref", 'every framework_refs entry needs a non-empty "framework" and "ref"')
+        found.append(("framework-ref", 'every framework_refs entry needs a non-empty "framework" and "ref"'))
     if not _filled(control.get("owner")):
-        add("owner", "no owner: a control without an accountable owner cannot be relied on")
+        found.append(("owner", "no owner: a control without an accountable owner cannot be relied on"))
+    return found
 
-    conclusion = _text(control.get("conclusion"))
-    if conclusion and conclusion not in CONCLUSIONS:
-        add("conclusion", f"conclusion {conclusion!r} is not one of: {', '.join(CONCLUSIONS)}")
-    level = _text(control.get("evidence_level"))
-    if level and level not in EVIDENCE_LEVELS:
-        add("evidence-level", f"evidence_level {level!r} is not one of: {', '.join(EVIDENCE_LEVELS)}")
+
+def _vocabulary_issues(control: dict, conclusion: str, level: str) -> list[tuple[str, str]]:
     responsibility = _text(control.get("responsibility"))
-    if responsibility and responsibility not in RESPONSIBILITIES:
-        add("responsibility", f"responsibility {responsibility!r} is not one of: {', '.join(RESPONSIBILITIES)}")
+    found = [(check, f"{field} {value!r} is not one of: {', '.join(allowed)}")
+             for check, field, value, allowed in (("conclusion", "conclusion", conclusion, CONCLUSIONS),
+                                                  ("evidence-level", "evidence_level", level, EVIDENCE_LEVELS),
+                                                  ("responsibility", "responsibility", responsibility, RESPONSIBILITIES))
+             if value and value not in allowed]
     if responsibility == "inherited" and not _filled(control.get("inherited_from")):
-        add("inheritance", "inherited control does not name the provider attestation in inherited_from")
+        found.append(("inheritance", "inherited control does not name the provider attestation in inherited_from"))
+    return found
 
-    methods = control.get("test_method")
-    no_method = methods is None or methods == [] or (isinstance(methods, str) and not methods.strip())
-    if not no_method and not (isinstance(methods, (str, list)) and all(
-            isinstance(item, str) and item.strip() in TEST_METHODS
-            for item in ([methods] if isinstance(methods, str) else methods))):
-        add("test-method", "test_method must be examine, interview or test, or an array of them")
 
+def _no_test_method(methods: object) -> bool:
+    return methods is None or methods == [] or (isinstance(methods, str) and not methods.strip())
+
+
+def _valid_test_method(methods: object) -> bool:
+    if not isinstance(methods, (str, list)):
+        return False
+    return all(isinstance(item, str) and item.strip() in TEST_METHODS
+               for item in ([methods] if isinstance(methods, str) else methods))
+
+
+def _satisfied_issues(control: dict, level: str, no_method: bool) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    refs = _string_list(control.get("evidence_refs"))
+    real = [ref for ref in refs if ref.lower() not in PLACEHOLDERS]
+    if not real:
+        found.append(("satisfied-evidence", "Satisfied without an evidence reference"))
+    elif len(real) < len(refs):
+        found.append(("satisfied-evidence", "evidence_refs holds a placeholder such as TBD in place of a reference"))
+    if not level:
+        found.append(("satisfied-evidence", "Satisfied without an evidence level"))
+    elif level == "stated":
+        found.append(("satisfied-evidence", 'Satisfied on evidence level "stated": a statement alone does not support it'))
+    if no_method:
+        found.append(("test-method", "Satisfied without a test method (examine, interview or test)"))
+    return found
+
+
+# A conclusion other than Satisfied needs one supporting field: conclusion -> (field, check, message).
+CONCLUSION_NEEDS = {
+    "Other Than Satisfied": ("gap", "gap", "Other Than Satisfied without a gap description"),
+    "Not Applicable": ("reason", "not-applicable-reason", "Not Applicable without a reason"),
+}
+
+
+def _conclusion_issues(control: dict, conclusion: str, level: str, no_method: bool) -> list[tuple[str, str]]:
     if conclusion == "Satisfied":
-        refs = _string_list(control.get("evidence_refs"))
-        real = [ref for ref in refs if ref.lower() not in PLACEHOLDERS]
-        if not real:
-            add("satisfied-evidence", "Satisfied without an evidence reference")
-        elif len(real) < len(refs):
-            add("satisfied-evidence", "evidence_refs holds a placeholder such as TBD in place of a reference")
-        if not level:
-            add("satisfied-evidence", "Satisfied without an evidence level")
-        elif level == "stated":
-            add("satisfied-evidence", 'Satisfied on evidence level "stated": a statement alone does not support it')
-        if no_method:
-            add("test-method", "Satisfied without a test method (examine, interview or test)")
-    elif conclusion == "Other Than Satisfied":
-        if not _filled(control.get("gap")):
-            add("gap", "Other Than Satisfied without a gap description")
-    elif conclusion == "Not Applicable":
-        if not _filled(control.get("reason")):
-            add("not-applicable-reason", "Not Applicable without a reason")
+        return _satisfied_issues(control, level, no_method)
+    if conclusion in CONCLUSION_NEEDS:
+        field, check, message = CONCLUSION_NEEDS[conclusion]
+        if not _filled(control.get(field)):
+            return [(check, message)]
+    return []
+
+
+def check_control(control: dict, label: str) -> list[dict]:
+    """Return the issues for one control. Each issue is {"control", "check", "message"}."""
+    conclusion = _text(control.get("conclusion"))
+    level = _text(control.get("evidence_level"))
+    methods = control.get("test_method")
+    no_method = _no_test_method(methods)
+    found = _required_issues(control) + _vocabulary_issues(control, conclusion, level)
+    if not no_method and not _valid_test_method(methods):
+        found.append(("test-method", "test_method must be examine, interview or test, or an array of them"))
+    found += _conclusion_issues(control, conclusion, level, no_method)
+    return [{"control": label, "check": check, "message": message} for check, message in found]
+
+
+def _used_twice(seen: dict[str, int], control_id: str) -> bool:
+    """Count the id and report True on its second use only, so a duplicate is reported once."""
+    seen[control_id] = seen.get(control_id, 0) + 1
+    return seen[control_id] == 2
+
+
+def _count_frameworks(control: dict, bucket: str, by_framework: dict[str, dict[str, int]],
+                      spelling: dict[str, str], buckets: dict[str, int]) -> None:
+    pairs, _ = _framework_refs(control)
+    for framework, _ref in pairs:
+        spelling.setdefault(_framework_key(framework), " ".join(framework.split()))
+    for key in sorted({_framework_key(framework) for framework, _ref in pairs}):
+        counts = by_framework.setdefault(spelling[key], {name: 0 for name in buckets})
+        counts[bucket] += 1
+
+
+def _map_issues(controls: list[object], require_frameworks: tuple[str, ...], spelling: dict[str, str],
+                not_assessed: list[str], allow_not_assessed: bool) -> list[dict]:
+    """Issues that belong to the map as a whole, in the order they are reported."""
+    issues: list[dict] = []
+    if not controls:
+        issues.append({"control": "(map)", "check": "structure", "message": "the control map has no controls"})
+    for framework in require_frameworks:
+        if _framework_key(framework) not in spelling:
+            issues.append({"control": "(map)", "check": "framework-coverage",
+                           "message": f"no control is mapped to required framework {framework!r}"})
+    if not_assessed and not allow_not_assessed:
+        for label in not_assessed:
+            issues.append({"control": label, "check": "not-assessed",
+                           "message": "control is still Not Assessed (use --allow-not-assessed for work in progress)"})
     return issues
 
 
@@ -207,10 +264,8 @@ def check_control_map(controls: list[object], allow_not_assessed: bool = False,
             continue
         control_id = _text(control.get("control_id"))
         label = control_id or f"#{index}"
-        if control_id:
-            seen[control_id] = seen.get(control_id, 0) + 1
-            if seen[control_id] == 2:
-                issues.append({"control": label, "check": "duplicate", "message": "control_id is used more than once"})
+        if control_id and _used_twice(seen, control_id):
+            issues.append({"control": label, "check": "duplicate", "message": "control_id is used more than once"})
         issues.extend(check_control(control, label))
 
         conclusion = _text(control.get("conclusion"))
@@ -218,24 +273,9 @@ def check_control_map(controls: list[object], allow_not_assessed: bool = False,
         by_conclusion[bucket] += 1
         if conclusion == "Not Assessed":
             not_assessed.append(label)
-        pairs, _ = _framework_refs(control)
-        for framework, _ref in pairs:
-            spelling.setdefault(_framework_key(framework), " ".join(framework.split()))
-        for key in sorted({_framework_key(framework) for framework, _ref in pairs}):
-            counts = by_framework.setdefault(spelling[key], {name: 0 for name in by_conclusion})
-            counts[bucket] += 1
+        _count_frameworks(control, bucket, by_framework, spelling, by_conclusion)
 
-    if not controls:
-        issues.append({"control": "(map)", "check": "structure", "message": "the control map has no controls"})
-    for framework in require_frameworks:
-        if _framework_key(framework) not in spelling:
-            issues.append({"control": "(map)", "check": "framework-coverage",
-                           "message": f"no control is mapped to required framework {framework!r}"})
-    if not_assessed and not allow_not_assessed:
-        for label in not_assessed:
-            issues.append({"control": label, "check": "not-assessed",
-                           "message": "control is still Not Assessed (use --allow-not-assessed for work in progress)"})
-
+    issues.extend(_map_issues(controls, require_frameworks, spelling, not_assessed, allow_not_assessed))
     issues.sort(key=lambda item: (item["control"], item["check"], item["message"]))
     return {
         "controls": len(controls),

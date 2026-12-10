@@ -1,6 +1,6 @@
 # VALIDATION_REPORT
 
-Pack: cloud-cybersecurity-engineer 1.0.0
+Pack: cloud-cybersecurity-engineer 1.0.1
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-09
 Status: PASS

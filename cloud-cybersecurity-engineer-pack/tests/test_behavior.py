@@ -494,7 +494,7 @@ class Skills(unittest.TestCase):
         for name in skill_names():
             text = (APM / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
             parts = re.split(r"^## (.+?)\s*$", text, flags=re.MULTILINE)
-            bodies = dict(zip(parts[1::2], parts[2::2]))
+            bodies = dict(zip(parts[1::2], parts[2::2], strict=True))
             for heading in SECTION_HEADINGS:
                 with self.subTest(skill=name, heading=heading):
                     self.assertTrue(bodies.get(heading, "").strip())

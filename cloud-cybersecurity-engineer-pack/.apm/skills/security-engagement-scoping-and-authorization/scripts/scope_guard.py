@@ -278,22 +278,13 @@ def _techniques(doc: dict, key: str, errors: list[str]) -> set[str]:
     return result
 
 
-def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
-    """Validate a rules-of-engagement document. Returns (parsed rules, errors, warnings)."""
-    errors: list[str] = []
-    warnings: list[str] = []
-    if not isinstance(doc, dict):
-        return {}, ["the file must hold one JSON object"], warnings
-    rules: dict = {}
-    for key in sorted(set(doc) - set(TOP_LEVEL_KEYS)):
-        warnings.append(f"{_printable(key, MAX_ECHO)}: unknown key; scope_guard.py does not read it")
-
+def _authorization_status(doc: dict, errors: list[str]) -> str:
+    """Check the engagement id, status and authorizer. Returns the status text as written, in lower case."""
     if not _filled(doc.get("engagement_id")):
         errors.append("engagement_id: required")
     status = _text(doc.get("status")).lower()
     if status not in STATUSES:
         errors.append('status: required, "draft" until the authorizer signs and "signed" afterwards')
-    rules["status"] = status if status in STATUSES else ""
     authorizer = doc.get("authorizer") if isinstance(doc.get("authorizer"), dict) else {}
     for field in ("name", "role"):
         if not _filled(authorizer.get(field)):
@@ -305,6 +296,10 @@ def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
     elif not _filled(authorizer.get("statement_of_authority")):
         errors.append("authorizer.statement_of_authority: required (the reference to the signed authorization "
                       "and its date); only a file with status \"draft\" may leave it empty")
+    return status
+
+
+def _optional_fields(doc: dict, status: str, errors: list[str]) -> None:
     for field in ("authorization_reference", "version"):
         value = doc.get(field)
         if field == "version" and isinstance(value, int) and not isinstance(value, bool) and value >= 0:
@@ -312,20 +307,17 @@ def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
         if field in doc and not (_filled(value) or (status == "draft" and value == "")):
             errors.append(f"{field}: optional, but when present it must not be empty or a placeholder")
 
-    rules["targets"] = _target_set(doc.get("targets"), "targets", errors)
-    if "exclusions" not in doc:
-        errors.append("exclusions: required, even when every list in it is empty")
-        rules["exclusions"] = {key: [] for key in TARGET_KEYS}
-    else:
-        rules["exclusions"] = _target_set(doc.get("exclusions"), "exclusions", errors)
-    if not any(rules["targets"].values()):
-        errors.append("targets: at least one target is required")
-    for network in rules["targets"]["cidrs"]:
+
+def _breadth(networks: list, errors: list[str], warnings: list[str]) -> None:
+    for network in networks:
         if network.prefixlen < BROADEST_PREFIX[network.version]:
             errors.append(f"targets.cidrs: {network} is broader than /{BROADEST_PREFIX[network.version]}; "
                           "list the networks the authorizer controls")
         elif network.prefixlen < (16 if network.version == 4 else 48):
             warnings.append(f"targets.cidrs: {network} is very broad; confirm the authorizer controls all of it")
+
+
+def _wholly_excluded(rules: dict, warnings: list[str]) -> None:
     for kind, key in (("cidr", "cidrs"), ("hostname", "hostnames"), ("url", "urls"), ("account", "cloud_accounts")):
         for value in rules["targets"][key]:
             covered = _covers(kind, value[1] if kind == "account" else value, rules["exclusions"],
@@ -334,6 +326,21 @@ def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
                 warnings.append(f"targets.{key}: {_show(kind, value)} is wholly covered by an exclusion ({covered}), "
                                 "so it can never be in scope")
 
+
+def _targets_and_exclusions(doc: dict, rules: dict, errors: list[str], warnings: list[str]) -> None:
+    rules["targets"] = _target_set(doc.get("targets"), "targets", errors)
+    if "exclusions" not in doc:
+        errors.append("exclusions: required, even when every list in it is empty")
+        rules["exclusions"] = {key: [] for key in TARGET_KEYS}
+    else:
+        rules["exclusions"] = _target_set(doc.get("exclusions"), "exclusions", errors)
+    if not any(rules["targets"].values()):
+        errors.append("targets: at least one target is required")
+    _breadth(rules["targets"]["cidrs"], errors, warnings)
+    _wholly_excluded(rules, warnings)
+
+
+def _window(doc: dict, rules: dict, errors: list[str], warnings: list[str]) -> None:
     window = doc.get("window") if isinstance(doc.get("window"), dict) else {}
     zone_name = _text(window.get("timezone"))
     zone = _zone(zone_name) if zone_name else None
@@ -350,6 +357,8 @@ def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
         errors.append("window: end must be later than start")
     rules["zone"], rules["start"], rules["end"] = zone, start, end
 
+
+def _technique_rules(doc: dict, rules: dict, errors: list[str], warnings: list[str]) -> None:
     permitted = _techniques(doc, "permitted_techniques", errors)
     prohibited = _techniques(doc, "prohibited_techniques", errors)
     red_team = _text(doc.get("engagement_type")).lower() == "red-team"
@@ -362,6 +371,8 @@ def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
         warnings.append(f"'{name}' is both permitted and prohibited; it is treated as prohibited")
     rules["permitted"], rules["prohibited"] = permitted, prohibited | NEVER_PERMITTED
 
+
+def _handling_and_contacts(doc: dict, errors: list[str]) -> None:
     handling = doc.get("data_handling") if isinstance(doc.get("data_handling"), dict) else {}
     for field in ("classification", "storage", "retention", "sensitive_data_rule"):
         if not _filled(handling.get(field)):
@@ -377,36 +388,66 @@ def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
     if not isinstance(stops, list) or not stops or not all(_filled(item) for item in stops):
         errors.append("stop_conditions: at least one stop condition is required")
 
+
+def _confirmed_provider(entry: object, spot: str, errors: list[str]) -> str | None:
+    """Record what is wrong with one confirmation entry. Returns the provider only when the entry says its
+    policy permits the activity; a "not-applicable" entry confirms no provider."""
+    if not isinstance(entry, dict) or not _filled(entry.get("provider")):
+        errors.append(f"{spot}: needs a provider")
+        return None
+    provider = _text(entry["provider"]).lower()
+    if provider == "not-applicable":
+        if not _filled(entry.get("reason")):
+            errors.append(f"{spot}: 'not-applicable' needs a reason")
+        return None
+    if not _text(entry.get("policy_url")).lower().startswith("https://"):
+        errors.append(f"{spot}: policy_url must be the provider's own https page")
+    try:
+        date.fromisoformat(_text(entry.get("checked_on")))
+    except ValueError:
+        errors.append(f"{spot}: checked_on must be the date the policy was read (YYYY-MM-DD)")
+    if not _filled(entry.get("confirmed_by")):
+        errors.append(f"{spot}: confirmed_by is required")
+    if entry.get("permits_activity") is not True:
+        errors.append(f"{spot}: permits_activity must be true; the policy does not allow the planned activity")
+        return None
+    return provider
+
+
+def _provider_confirmations(doc: dict, rules: dict, errors: list[str]) -> None:
     confirmations = doc.get("provider_policy_confirmation")
     confirmed: set[str] = set()
     if not isinstance(confirmations, list) or not confirmations:
         errors.append("provider_policy_confirmation: at least one entry is required")
         confirmations = []
     for index, entry in enumerate(confirmations):
-        spot = f"provider_policy_confirmation[{index}]"
-        if not isinstance(entry, dict) or not _filled(entry.get("provider")):
-            errors.append(f"{spot}: needs a provider")
-            continue
-        provider = _text(entry["provider"]).lower()
-        if provider == "not-applicable":
-            if not _filled(entry.get("reason")):
-                errors.append(f"{spot}: 'not-applicable' needs a reason")
-            continue
-        if not _text(entry.get("policy_url")).lower().startswith("https://"):
-            errors.append(f"{spot}: policy_url must be the provider's own https page")
-        try:
-            date.fromisoformat(_text(entry.get("checked_on")))
-        except ValueError:
-            errors.append(f"{spot}: checked_on must be the date the policy was read (YYYY-MM-DD)")
-        if not _filled(entry.get("confirmed_by")):
-            errors.append(f"{spot}: confirmed_by is required")
-        if entry.get("permits_activity") is not True:
-            errors.append(f"{spot}: permits_activity must be true; the policy does not allow the planned activity")
-        else:
+        provider = _confirmed_provider(entry, f"provider_policy_confirmation[{index}]", errors)
+        if provider is not None:
             confirmed.add(provider)
     for provider, ident in rules["targets"]["cloud_accounts"]:
         if provider not in confirmed:
             errors.append(f"provider_policy_confirmation: no confirmed entry for provider '{provider}' ({ident})")
+
+
+def load_rules(doc: object) -> tuple[dict, list[str], list[str]]:
+    """Validate a rules-of-engagement document. Returns (parsed rules, errors, warnings)."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not isinstance(doc, dict):
+        return {}, ["the file must hold one JSON object"], warnings
+    rules: dict = {}
+    for key in sorted(set(doc) - set(TOP_LEVEL_KEYS)):
+        warnings.append(f"{_printable(key, MAX_ECHO)}: unknown key; scope_guard.py does not read it")
+
+    # The sections run in a fixed order, so errors and warnings are reported in the order of the document.
+    status = _authorization_status(doc, errors)
+    rules["status"] = status if status in STATUSES else ""
+    _optional_fields(doc, status, errors)
+    _targets_and_exclusions(doc, rules, errors, warnings)
+    _window(doc, rules, errors, warnings)
+    _technique_rules(doc, rules, errors, warnings)
+    _handling_and_contacts(doc, errors)
+    _provider_confirmations(doc, rules, errors)
     return rules, errors, warnings
 
 
@@ -508,34 +549,30 @@ def _partly_excluded(kind: str, value: object, exclusions: dict[str, list]) -> b
     return False
 
 
-def decide(rules: dict, target: str, at: str | None, technique: str | None) -> tuple[bool, list[str]]:
-    """Return (in scope, reasons). Every failed test is reported, not only the first."""
-    reasons: list[str] = []
-    in_scope = True
-    found = classify(target)
-    if found is None:
-        return False, ["target cannot be parsed as an IP address, network, hostname, URL or cloud account id"]
-    kind, value = found
-    if rules.get("status") != "signed":
-        in_scope = False
-        reasons.append("the rules of engagement are not signed (status is not \"signed\"); a draft authorizes nothing")
+def _coverage_verdict(rules: dict, kind: str, value: object, reasons: list[str]) -> bool:
+    """Record why the target is or is not covered. True only for a listed target that no exclusion touches."""
+    covered = False
     excluded = _covers(kind, value, rules["exclusions"], exclusion=True)
     included = _covers(kind, value, rules["targets"], exclusion=False)
     if excluded:
-        in_scope = False
         reasons.append(f"excluded by {excluded} (exclusions win over inclusions)")
     elif included:
+        covered = True
         reasons.append(f"listed target: {included}")
         below = _excluded_below(value, rules["exclusions"]) if kind == "url" else []
         if below:
             reasons.append(f"note: excluded paths below this URL stay out of scope: {', '.join(below)}")
     else:
-        in_scope = False
         reasons.append(f"{kind} is not covered by any listed target")
     if not excluded and _partly_excluded(kind, value, rules["exclusions"]):
-        in_scope = False
+        covered = False
         reasons.append(f"part of this {'hostname' if kind == 'hostname' else 'address or network'} is excluded by a "
                        "URL exclusion, so the whole of it cannot be in scope; check a full URL instead")
+    return covered
+
+
+def _resolution_notes(rules: dict, kind: str, value: object, reasons: list[str]) -> None:
+    """Note the exclusions that are not applied because nothing here resolves names to addresses."""
     if kind in {"cidr", "account"} and (rules["exclusions"]["hostnames"] or rules["exclusions"]["urls"]):
         reasons.append("note: hostname and URL exclusions are not resolved to addresses; check them by hand")
     named = kind == "hostname" or (kind == "url" and _network(value[1]) is None)
@@ -543,30 +580,53 @@ def decide(rules: dict, target: str, at: str | None, technique: str | None) -> t
         reasons.append("note: names are not resolved to addresses, so excluded networks are not applied to this "
                        "name; resolve it and check its addresses too")
 
+
+def _time_verdict(rules: dict, at: str | None, reasons: list[str]) -> bool:
+    """Record the time test. True only for a time that parses and lies inside the window."""
     moment = datetime.now(timezone.utc) if at is None else _moment(at, rules["zone"])
     if moment is None:
-        in_scope = False
         reasons.append("time cannot be parsed or placed in the window's time zone; give an explicit UTC offset")
-    elif not rules["start"] <= moment <= rules["end"]:
-        in_scope = False
+        return False
+    if not rules["start"] <= moment <= rules["end"]:
         reasons.append(f"time {moment.isoformat()} is outside the window "
                        f"{rules['start'].isoformat()} to {rules['end'].isoformat()}")
-    else:
-        reasons.append(f"time {moment.isoformat()} is inside the window")
+        return False
+    reasons.append(f"time {moment.isoformat()} is inside the window")
+    return True
 
+
+def _technique_verdict(rules: dict, technique: str | None, reasons: list[str]) -> bool:
+    """Record the technique test. False for a prohibited or unlisted technique; no technique is not checked."""
     if technique is None:
         reasons.append("note: no --technique was given, so the technique was not checked")
-    else:
-        name = _printable(technique.strip().lower(), MAX_ECHO)
-        if name in rules["prohibited"]:
-            in_scope = False
-            reasons.append(f"technique '{name}' is prohibited")
-        elif name not in rules["permitted"]:
-            in_scope = False
-            reasons.append(f"technique '{name}' is not listed as permitted")
-        else:
-            reasons.append(f"technique '{name}' is permitted")
-    return in_scope, reasons
+        return True
+    name = _printable(technique.strip().lower(), MAX_ECHO)
+    if name in rules["prohibited"]:
+        reasons.append(f"technique '{name}' is prohibited")
+        return False
+    if name not in rules["permitted"]:
+        reasons.append(f"technique '{name}' is not listed as permitted")
+        return False
+    reasons.append(f"technique '{name}' is permitted")
+    return True
+
+
+def decide(rules: dict, target: str, at: str | None, technique: str | None) -> tuple[bool, list[str]]:
+    """Return (in scope, reasons). Every failed test is reported, not only the first."""
+    reasons: list[str] = []
+    found = classify(target)
+    if found is None:
+        return False, ["target cannot be parsed as an IP address, network, hostname, URL or cloud account id"]
+    kind, value = found
+    signed = rules.get("status") == "signed"
+    if not signed:
+        reasons.append("the rules of engagement are not signed (status is not \"signed\"); a draft authorizes nothing")
+    # Each test runs and records its reason before the verdicts are combined: no test is skipped by an earlier failure.
+    covered = _coverage_verdict(rules, kind, value, reasons)
+    _resolution_notes(rules, kind, value, reasons)
+    timely = _time_verdict(rules, at, reasons)
+    allowed = _technique_verdict(rules, technique, reasons)
+    return signed and covered and timely and allowed, reasons
 
 
 def _unique_keys(pairs: list[tuple[str, object]]) -> dict:
