@@ -6,7 +6,7 @@ import copy
 import importlib.util
 import io
 import json
-import subprocess
+import subprocess  # nosec B404 - runs the pack's own scripts with this interpreter and argument lists
 import sys
 from pathlib import Path
 
@@ -78,5 +78,6 @@ def call_legacy_console(module, argv: list[str], encoding: str = "cp1252") -> tu
 
 def run(name: str, *args: str, stdin: str | None = None, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     """Run a script as a separate, isolated interpreter, the way a user or a hook would."""
-    return subprocess.run([sys.executable, "-I", "-B", str(SCRIPTS[name]), *args], input=stdin, capture_output=True,
-                          text=True, encoding="utf-8", timeout=60, env=env)
+    # The program is this interpreter by absolute path and the script is one of the pack's own; no shell is used.
+    return subprocess.run([sys.executable, "-I", "-B", str(SCRIPTS[name]), *args],  # noqa: S603  # nosec B603
+                          input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=60, env=env)

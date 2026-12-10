@@ -1,6 +1,6 @@
 # Cloud Cybersecurity Engineer agent pack
 
-Version 1.0.0. Built to agent-pack-prompt version 2.3. One user-facing primary agent, three optional specialists, thirty-one skills, three instruction files and twenty prompts for cloud security assessment, authorized testing, detection and response, and audit-ready compliance evidence on AWS, Azure and Google Cloud.
+Version 1.0.1. Built to agent-pack-prompt version 2.3. One user-facing primary agent, three optional specialists, thirty-one skills, three instruction files and twenty prompts for cloud security assessment, authorized testing, detection and response, and audit-ready compliance evidence on AWS, Azure and Google Cloud.
 
 The pack prepares security work and a qualified human signs it. It never states that an organization is compliant or certified, and it runs no active test without written rules of engagement.
 

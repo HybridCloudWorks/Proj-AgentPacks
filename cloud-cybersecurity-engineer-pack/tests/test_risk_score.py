@@ -37,7 +37,7 @@ def problems(*entries: dict, as_of: str = AS_OF) -> list[str]:
 class MatrixTests(unittest.TestCase):
     def test_every_cell_of_the_matrix(self):
         for likelihood, row in EXPECTED_MATRIX.items():
-            for impact, expected in zip(SCALE, row):
+            for impact, expected in zip(SCALE, row, strict=True):
                 with self.subTest(likelihood=likelihood, impact=impact):
                     rows, _ = risk.score_register({"risks": [entry(likelihood=likelihood, impact=impact)]},
                                                   date.fromisoformat(AS_OF))

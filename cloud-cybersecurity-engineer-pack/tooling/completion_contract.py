@@ -207,28 +207,35 @@ def finding_problems(finding: dict[str, Any], contract: dict[str, Any]) -> list[
     return problems
 
 
+def _count_problems(counts: object, contract: dict[str, Any]) -> list[str]:
+    if not isinstance(counts, dict):
+        return ["findings_summary needs counts by severity (counts_by_severity)"]
+    problems: list[str] = []
+    for name, count in counts.items():
+        if name not in contract["severity"]:
+            problems.append("findings_summary counts use a severity that is not in the contract")
+        elif type(count) is not int or count < 0:
+            problems.append("findings_summary counts must be whole numbers, zero or more")
+    return problems
+
+
+def _summary_problems(summary: object, contract: dict[str, Any]) -> tuple[list[str], object]:
+    """Check findings_summary. Returns (problems, the findings nested in it or None)."""
+    if not isinstance(summary, dict):
+        return ["findings_summary is not an object with counts by severity and the register location"], None
+    problems = _count_problems(summary.get("counts_by_severity", summary.get("counts")), contract)
+    location = summary.get("register_location", summary.get("register"))
+    if not isinstance(location, str) or not location.strip():
+        problems.append("findings_summary needs the register location (register_location)")
+    return problems, summary.get("findings")
+
+
 def _findings_problems(report: dict[str, Any], contract: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]]]:
     """Check findings_summary and any findings the report carries. Returns (problems, findings)."""
     problems: list[str] = []
-    summary = report.get("findings_summary")
     nested: object = None
     if "findings_summary" in report:
-        if not isinstance(summary, dict):
-            problems.append("findings_summary is not an object with counts by severity and the register location")
-        else:
-            counts = summary.get("counts_by_severity", summary.get("counts"))
-            if not isinstance(counts, dict):
-                problems.append("findings_summary needs counts by severity (counts_by_severity)")
-            else:
-                for name, count in counts.items():
-                    if name not in contract["severity"]:
-                        problems.append("findings_summary counts use a severity that is not in the contract")
-                    elif type(count) is not int or count < 0:
-                        problems.append("findings_summary counts must be whole numbers, zero or more")
-            location = summary.get("register_location", summary.get("register"))
-            if not isinstance(location, str) or not location.strip():
-                problems.append("findings_summary needs the register location (register_location)")
-            nested = summary.get("findings")
+        problems, nested = _summary_problems(report.get("findings_summary"), contract)
     findings: list[dict[str, Any]] = []
     for label, value in (("findings", report.get("findings")), ("findings_summary.findings", nested)):
         if value is None:
@@ -272,43 +279,52 @@ def _risk_problems(decision: dict[str, Any], contract: dict[str, Any]) -> list[s
     return problems
 
 
-def _status_problems(status: object, report: dict[str, Any], criteria: list[dict[str, Any]],
-                     checks: list[dict[str, Any]], actions: list[dict[str, Any]], contract: dict[str, Any]) -> list[str]:
+def _all_passed(entries: list[dict[str, Any]]) -> bool:
+    return bool(entries) and all(entry.get("status") == "passed" for entry in entries)
+
+
+def _any_failed(entries: list[dict[str, Any]]) -> bool:
+    return any(entry.get("status") == "failed" for entry in entries)
+
+
+def _complete_verified_problems(report: dict[str, Any], criteria: list[dict[str, Any]],
+                                checks: list[dict[str, Any]]) -> list[str]:
     problems: list[str] = []
-
-    def all_passed(entries: list[dict[str, Any]]) -> bool:
-        return bool(entries) and all(entry.get("status") == "passed" for entry in entries)
-
-    def any_failed(entries: list[dict[str, Any]]) -> bool:
-        return any(entry.get("status") == "failed" for entry in entries)
-
-    if status == "COMPLETE_VERIFIED":
-        if not all_passed(criteria):
-            problems.append("COMPLETE_VERIFIED needs at least one criterion and every criterion passed")
-        if not all_passed(checks):
-            problems.append("COMPLETE_VERIFIED needs at least one check and every check passed")
-        if report.get("unverified"):
-            problems.append("COMPLETE_VERIFIED cannot have unverified items")
-    elif status == "ASSESSMENT_READY_FOR_REVIEW":
-        if not criteria:
-            problems.append("ASSESSMENT_READY_FOR_REVIEW needs acceptance criteria")
-        if any_failed(checks):
-            problems.append("ASSESSMENT_READY_FOR_REVIEW cannot have a failed check")
-    elif status == "PREPARED_NOT_VERIFIED":
-        if contract["fallback"] not in str(report.get("outcome", "")):
-            problems.append("PREPARED_NOT_VERIFIED outcome must contain the fallback sentence")
-    elif status == "ANALYSIS_ONLY" and actions:
-        problems.append("ANALYSIS_ONLY cannot list actions on systems")
+    if not _all_passed(criteria):
+        problems.append("COMPLETE_VERIFIED needs at least one criterion and every criterion passed")
+    if not _all_passed(checks):
+        problems.append("COMPLETE_VERIFIED needs at least one check and every check passed")
+    if report.get("unverified"):
+        problems.append("COMPLETE_VERIFIED cannot have unverified items")
     return problems
 
 
-def validate_completion(report: Any, contract: dict[str, Any] | None = None) -> list[str]:
-    """Return the list of contract problems; an empty list means the report conforms."""
-    contract = contract if contract is not None else BUILTIN_CONTRACT
-    if not isinstance(report, dict):
-        return ["the report is not a JSON object"]
+def _ready_for_review_problems(criteria: list[dict[str, Any]], checks: list[dict[str, Any]]) -> list[str]:
+    problems: list[str] = []
+    if not criteria:
+        problems.append("ASSESSMENT_READY_FOR_REVIEW needs acceptance criteria")
+    if _any_failed(checks):
+        problems.append("ASSESSMENT_READY_FOR_REVIEW cannot have a failed check")
+    return problems
+
+
+def _status_problems(status: object, report: dict[str, Any], criteria: list[dict[str, Any]],
+                     checks: list[dict[str, Any]], actions: list[dict[str, Any]], contract: dict[str, Any]) -> list[str]:
+    if status == "COMPLETE_VERIFIED":
+        return _complete_verified_problems(report, criteria, checks)
+    if status == "ASSESSMENT_READY_FOR_REVIEW":
+        return _ready_for_review_problems(criteria, checks)
+    if status == "PREPARED_NOT_VERIFIED":
+        if contract["fallback"] not in str(report.get("outcome", "")):
+            return ["PREPARED_NOT_VERIFIED outcome must contain the fallback sentence"]
+    elif status == "ANALYSIS_ONLY" and actions:
+        return ["ANALYSIS_ONLY cannot list actions on systems"]
+    return []
+
+
+def _field_problems(report: dict[str, Any], status: object, contract: dict[str, Any]) -> list[str]:
+    """Missing fields, an unknown status, and fields of the wrong shape."""
     problems = [f"field missing: {key}" for key in contract["required_fields"] if key not in report]
-    status = report.get("status")
     if status not in contract["statuses"]:
         problems.append("status is not one of the contract statuses")
     for key in TEXT_FIELDS:
@@ -317,24 +333,40 @@ def validate_completion(report: Any, contract: dict[str, Any] | None = None) -> 
     for key in LIST_FIELDS:
         if key in report and not isinstance(report[key], list):
             problems.append(f"{key} is not a list")
+    return problems
+
+
+def _action_problems(action: dict[str, Any], contract: dict[str, Any]) -> list[str]:
+    if not all(_filled(action.get(field)) for field in contract["actions_on_systems_fields"]):
+        return ["action on a system needs target, action, approval, time and cleanup"]
+    return []
+
+
+def _checked_entries(report: dict[str, Any], key: str, check: Any, contract: dict[str, Any],
+                     problems: list[str]) -> list[dict[str, Any]]:
+    """Read the list at `key` and add what `check` finds in each entry. Returns the entries."""
+    entries = _entries(report, key, problems)
+    for entry in entries:
+        problems.extend(check(entry, contract))
+    return entries
+
+
+def validate_completion(report: Any, contract: dict[str, Any] | None = None) -> list[str]:
+    """Return the list of contract problems; an empty list means the report conforms."""
+    contract = contract if contract is not None else BUILTIN_CONTRACT
+    if not isinstance(report, dict):
+        return ["the report is not a JSON object"]
+    status = report.get("status")
+    problems = _field_problems(report, status, contract)
 
     problems.extend(_scope_problems(report, contract))
-    criteria = _entries(report, "acceptance_criteria", problems)
-    for criterion in criteria:
-        problems.extend(_criterion_problems(criterion, contract))
-    checks = _entries(report, "checks", problems)
-    for check in checks:
-        problems.extend(_check_problems(check, contract))
+    criteria = _checked_entries(report, "acceptance_criteria", _criterion_problems, contract, problems)
+    checks = _checked_entries(report, "checks", _check_problems, contract, problems)
     found, _ = _findings_problems(report, contract)
     problems.extend(found)
-    for control in _entries(report, "control_conclusions", problems):
-        problems.extend(_control_problems(control, contract))
-    for decision in _entries(report, "risk_decisions", problems):
-        problems.extend(_risk_problems(decision, contract))
-    actions = _entries(report, "actions_on_systems", problems)
-    for action in actions:
-        if not all(_filled(action.get(field)) for field in contract["actions_on_systems_fields"]):
-            problems.append("action on a system needs target, action, approval, time and cleanup")
+    _checked_entries(report, "control_conclusions", _control_problems, contract, problems)
+    _checked_entries(report, "risk_decisions", _risk_problems, contract, problems)
+    actions = _checked_entries(report, "actions_on_systems", _action_problems, contract, problems)
 
     problems.extend(_status_problems(status, report, criteria, checks, actions, contract))
     problems.extend(compliance_claims(report))

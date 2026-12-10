@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404 - runs cmd by absolute path to make a junction in a temporary folder
 import sys
 import tempfile
 import types
@@ -27,8 +27,11 @@ def make_link(link: Path, target: Path) -> str | None:
         return "symlink"
     except (OSError, NotImplementedError):
         pass
-    if sys.platform == "win32" and target.is_dir():  # a junction needs no privilege
-        made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True, timeout=30)
+    cmd = shutil.which("cmd") if sys.platform == "win32" else None
+    if cmd and target.is_dir():  # a junction needs no privilege
+        # cmd runs by the absolute path found on PATH; the arguments are a list of temporary test paths, never a shell string.
+        made = subprocess.run([cmd, "/c", "mklink", "/J", str(link), str(target)],  # noqa: S603  # nosec B603
+                              capture_output=True, timeout=30)
         if made.returncode == 0:
             return "junction"
     return None

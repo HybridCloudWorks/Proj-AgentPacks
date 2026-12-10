@@ -18,8 +18,10 @@ request; --check-released fails when a pack's files differ from the tag of the v
 """
 from __future__ import annotations
 
+import functools
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404 - runs git, found once at start, with argument lists and no shell
 import sys
 from pathlib import Path
 
@@ -64,8 +66,19 @@ def missing_tags(manifest: str, existing: set[str]) -> list[str]:
     return [tag for tag in pinned_tags(manifest) if tag not in existing]
 
 
+@functools.cache
+def find_git() -> str:
+    """The absolute path of git, so every call runs the same program whatever happens to PATH later."""
+    found = shutil.which("git")
+    if not found:
+        raise SystemExit("git was not found on PATH")
+    return found
+
+
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    # Arguments are a list, never a shell string; they come from this script's options and the packs' versions.
+    return subprocess.run([find_git(), *args], cwd=ROOT, check=True,  # noqa: S603  # nosec B603
+                          capture_output=True, text=True).stdout
 
 
 def check_tags(ref: str | None) -> int:

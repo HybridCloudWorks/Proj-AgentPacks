@@ -77,19 +77,17 @@ def risk_level(likelihood: int, impact: int) -> str:
     return MATRIX[likelihood][impact]
 
 
-def assess(entry: object, index: int, as_of: date, seen: set[str]) -> dict:
-    """Return one summary row: id, level, treatment, owner and the list of problems found."""
-    problems: list[str] = []
-    notes: list[str] = []
-    if not isinstance(entry, dict):
-        return {"id": f"(entry {index})", "level": None, "residual_level": None, "treatment": "", "decision": None,
-                "owner": "", "asset": "", "problems": ["entry is not a JSON object"], "notes": notes}
+def _identity(entry: dict, seen: set[str], problems: list[str]) -> str:
     ident = entry["id"].strip() if _filled(entry.get("id")) else ""
     if not ident:
         problems.append("id: required")
     elif ident in seen:
         problems.append("id: duplicate")
     seen.add(ident)
+    return ident
+
+
+def _required_content(entry: dict, problems: list[str]) -> None:
     for field in TEXT_FIELDS:
         if not _filled(entry.get(field)):
             problems.append(f"{field}: required")
@@ -99,56 +97,93 @@ def assess(entry: object, index: int, as_of: date, seen: set[str]) -> dict:
     if not isinstance(controls, list) or not all(_filled(item) for item in controls):
         problems.append("existing_controls: required list of control descriptions (use [] when there are none)")
 
+
+def _inherent_level(entry: dict, problems: list[str]) -> str | None:
     likelihood, impact = rating(entry.get("likelihood")), rating(entry.get("impact"))
     if likelihood is None:
         problems.append("likelihood: must be Very Low, Low, Moderate, High or Very High (or 1 to 5)")
     if impact is None:
         problems.append("impact: must be Very Low, Low, Moderate, High or Very High (or 1 to 5)")
-    level = risk_level(likelihood, impact) if likelihood is not None and impact is not None else None
+    return risk_level(likelihood, impact) if likelihood is not None and impact is not None else None
 
-    residual = None
-    if "residual_likelihood" in entry or "residual_impact" in entry:
-        res_l, res_i = rating(entry.get("residual_likelihood")), rating(entry.get("residual_impact"))
-        if res_l is None or res_i is None:
-            problems.append("residual_likelihood and residual_impact: give both, on the same scale")
-        else:
-            residual = risk_level(res_l, res_i)
-            if level is not None and LEVELS.index(residual) > LEVELS.index(level):
-                problems.append("residual level is higher than the level before treatment")
 
+def _residual_level(entry: dict, level: str | None, problems: list[str]) -> str | None:
+    if not ("residual_likelihood" in entry or "residual_impact" in entry):
+        return None
+    res_l, res_i = rating(entry.get("residual_likelihood")), rating(entry.get("residual_impact"))
+    if res_l is None or res_i is None:
+        problems.append("residual_likelihood and residual_impact: give both, on the same scale")
+        return None
+    residual = risk_level(res_l, res_i)
+    if level is not None and LEVELS.index(residual) > LEVELS.index(level):
+        problems.append("residual level is higher than the level before treatment")
+    return residual
+
+
+def _treatment(entry: dict, problems: list[str]) -> str:
     treatment = entry.get("treatment").strip().lower() if isinstance(entry.get("treatment"), str) else ""
     if treatment not in TREATMENTS:
         problems.append(f"treatment: must be one of {', '.join(TREATMENTS)}")
-    decision = None
-    if "decision" in entry:
-        decision = entry["decision"].strip() if isinstance(entry["decision"], str) else None
-        if decision not in DECISIONS:
-            problems.append(f"decision: must be one of {', '.join(DECISIONS)}")
-            decision = None
-        elif decision != "Proposed" and treatment in TREATMENTS and decision != DECISION_FOR[treatment]:
-            problems.append(f"decision '{decision}' contradicts treatment '{treatment}' "
-                            f"(expected Proposed or {DECISION_FOR[treatment]})")
+    return treatment
+
+
+def _decision(entry: dict, treatment: str, problems: list[str]) -> str | None:
+    if "decision" not in entry:
+        return None
+    decision = entry["decision"].strip() if isinstance(entry["decision"], str) else None
+    if decision not in DECISIONS:
+        problems.append(f"decision: must be one of {', '.join(DECISIONS)}")
+        return None
+    if decision != "Proposed" and treatment in TREATMENTS and decision != DECISION_FOR[treatment]:
+        problems.append(f"decision '{decision}' contradicts treatment '{treatment}' "
+                        f"(expected Proposed or {DECISION_FOR[treatment]})")
+    return decision
+
+
+def _acceptance_expiry(entry: dict, as_of: date, problems: list[str]) -> None:
+    expiry = entry.get("expiry")
+    try:
+        expires = date.fromisoformat(expiry.strip()) if isinstance(expiry, str) else None
+    except ValueError:
+        expires = None
+    if expires is None:
+        problems.append("accepted risk has no valid expiry date (YYYY-MM-DD)")
+    elif expires < as_of:
+        problems.append(f"accepted risk expired on {expires.isoformat()}")
+
+
+def _acceptance(entry: dict, as_of: date, effective: str | None, problems: list[str], notes: list[str]) -> None:
+    """Check what an accepted risk needs: an approver, a valid expiry date that has not passed."""
+    if not _filled(entry.get("approver")):
+        problems.append("accepted risk has no approver")
+    elif _filled(entry.get("owner")) and entry["approver"].strip().lower() == entry["owner"].strip().lower():
+        notes.append("approver is the same person as the owner")
+    _acceptance_expiry(entry, as_of, problems)
+    if effective in (HI, VH):
+        notes.append(f"{effective} risk is accepted; confirm the approver holds authority at that level")
+
+
+def _stripped(entry: dict, field: str) -> str:
+    return entry.get(field).strip() if _filled(entry.get(field)) else ""
+
+
+def assess(entry: object, index: int, as_of: date, seen: set[str]) -> dict:
+    """Return one summary row: id, level, treatment, owner and the list of problems found."""
+    problems: list[str] = []
+    notes: list[str] = []
+    if not isinstance(entry, dict):
+        return {"id": f"(entry {index})", "level": None, "residual_level": None, "treatment": "", "decision": None,
+                "owner": "", "asset": "", "problems": ["entry is not a JSON object"], "notes": notes}
+    ident = _identity(entry, seen, problems)
+    _required_content(entry, problems)
+    level = _inherent_level(entry, problems)
+    residual = _residual_level(entry, level, problems)
+    treatment = _treatment(entry, problems)
+    decision = _decision(entry, treatment, problems)
     if treatment == "accept" or decision == "Accepted":
-        if not _filled(entry.get("approver")):
-            problems.append("accepted risk has no approver")
-        elif _filled(entry.get("owner")) and entry["approver"].strip().lower() == entry["owner"].strip().lower():
-            notes.append("approver is the same person as the owner")
-        expiry = entry.get("expiry")
-        try:
-            expires = date.fromisoformat(expiry.strip()) if isinstance(expiry, str) else None
-        except ValueError:
-            expires = None
-        if expires is None:
-            problems.append("accepted risk has no valid expiry date (YYYY-MM-DD)")
-        elif expires < as_of:
-            problems.append(f"accepted risk expired on {expires.isoformat()}")
-        effective = residual or level
-        if effective in (HI, VH):
-            notes.append(f"{effective} risk is accepted; confirm the approver holds authority at that level")
+        _acceptance(entry, as_of, residual or level, problems, notes)
     return {"id": ident or f"(entry {index})", "level": level, "residual_level": residual, "treatment": treatment,
-            "decision": decision,
-            "owner": entry.get("owner").strip() if _filled(entry.get("owner")) else "",
-            "asset": entry.get("asset").strip() if _filled(entry.get("asset")) else "",
+            "decision": decision, "owner": _stripped(entry, "owner"), "asset": _stripped(entry, "asset"),
             "problems": problems, "notes": notes}
 
 

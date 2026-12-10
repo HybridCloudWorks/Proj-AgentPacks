@@ -1686,6 +1686,27 @@ class RootManifestTagTests(unittest.TestCase):
         with mock.patch.object(root_manifest, "git", side_effect=lambda *args: outputs[args[0]]):
             self.assertEqual(root_manifest.changed_since("p-v1.0.0", "p-pack"), ["p-pack/a.md", "p-pack/new.md"])
 
+    def test_git_runs_by_the_absolute_path_found_on_path(self) -> None:
+        root_manifest.find_git.cache_clear()
+        self.addCleanup(root_manifest.find_git.cache_clear)
+        done = subprocess.CompletedProcess([], 0, stdout="v1\n")
+        with mock.patch.object(root_manifest.shutil, "which", return_value="/opt/tools/git") as which, \
+                mock.patch.object(root_manifest.subprocess, "run", return_value=done) as run:
+            self.assertEqual(root_manifest.git("tag", "--list"), "v1\n")
+            self.assertEqual(root_manifest.git("tag", "--list"), "v1\n")
+        which.assert_called_once_with("git")
+        self.assertEqual(run.call_args.args[0], ["/opt/tools/git", "tag", "--list"])
+
+    def test_a_missing_git_is_a_clear_error_and_nothing_runs(self) -> None:
+        root_manifest.find_git.cache_clear()
+        self.addCleanup(root_manifest.find_git.cache_clear)
+        with mock.patch.object(root_manifest.shutil, "which", return_value=None), \
+                mock.patch.object(root_manifest.subprocess, "run") as run:
+            with self.assertRaises(SystemExit) as raised:
+                root_manifest.check_released()
+        self.assertEqual(str(raised.exception), "git was not found on PATH")
+        run.assert_not_called()
+
     def test_validate_compares_released_packs_with_their_tags(self) -> None:
         workflow = (REPO / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
         self.assertIn("python tooling/root_manifest.py --check-released", workflow,

@@ -94,6 +94,55 @@ def _utc(timestamp: float) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _walk_failed(error: OSError) -> None:
+    raise InputError(f"cannot read folder entry: {error}")
+
+
+def _skipped_as_link(root_real: str, full: str) -> bool:
+    return _is_link(full) or not _inside(root_real, full)
+
+
+def _prune_linked_folders(folder: str, root_real: str, current: str, dirnames: list[str], skipped: list[str]) -> None:
+    """Drop linked folders from the walk in place, recording each as skipped."""
+    for name in list(dirnames):
+        full = os.path.join(current, name)
+        if _skipped_as_link(root_real, full):
+            dirnames.remove(name)
+            skipped.append(_relative(folder, full))
+
+
+def _file_entry(folder: str, full: str) -> dict:
+    try:
+        info = os.lstat(full)
+        digest = _sha256(full)
+    except OSError as error:
+        raise InputError(f"cannot read file: {_relative(folder, full)}: {error.strerror}") from error
+    try:
+        modified = _utc(info.st_mtime)
+    except (OverflowError, ValueError, OSError) as error:
+        raise InputError(f"modification time is out of range: {_relative(folder, full)}") from error
+    return {
+        "path": _relative(folder, full),
+        "size_bytes": info.st_size,
+        "sha256": digest,
+        "modified_utc": modified,
+    }
+
+
+def _scan_file(folder: str, root_real: str, exclude_real: str | None, full: str,
+               entries: list[dict], skipped: list[str]) -> None:
+    # The link test comes first: a link that points at the manifest is still a link, and it is listed.
+    if _skipped_as_link(root_real, full):
+        skipped.append(_relative(folder, full))
+        return
+    if exclude_real and os.path.realpath(full) == exclude_real:
+        return
+    if not os.path.isfile(full):
+        skipped.append(_relative(folder, full))
+        return
+    entries.append(_file_entry(folder, full))
+
+
 def scan(folder: str, exclude: str | None = None) -> tuple[list[dict], list[str]]:
     """Return (file entries, skipped link paths), both sorted by path."""
     if not os.path.isdir(folder):
@@ -102,45 +151,11 @@ def scan(folder: str, exclude: str | None = None) -> tuple[list[dict], list[str]
     exclude_real = os.path.realpath(exclude) if exclude else None
     entries: list[dict] = []
     skipped: list[str] = []
-
-    def fail(error: OSError) -> None:
-        raise InputError(f"cannot read folder entry: {error}")
-
-    for current, dirnames, filenames in os.walk(folder, followlinks=False, onerror=fail):
+    for current, dirnames, filenames in os.walk(folder, followlinks=False, onerror=_walk_failed):
         dirnames.sort()
-        for name in list(dirnames):
-            full = os.path.join(current, name)
-            if _is_link(full) or not _inside(root_real, full):
-                dirnames.remove(name)
-                skipped.append(_relative(folder, full))
+        _prune_linked_folders(folder, root_real, current, dirnames, skipped)
         for name in sorted(filenames):
-            full = os.path.join(current, name)
-            # The link test comes first: a link that points at the manifest is still a link, and it is listed.
-            if _is_link(full) or not _inside(root_real, full):
-                skipped.append(_relative(folder, full))
-                continue
-            if exclude_real and os.path.realpath(full) == exclude_real:
-                continue
-            if not os.path.isfile(full):
-                skipped.append(_relative(folder, full))
-                continue
-            try:
-                info = os.lstat(full)
-                digest = _sha256(full)
-            except OSError as error:
-                raise InputError(f"cannot read file: {_relative(folder, full)}: {error.strerror}")
-            try:
-                modified = _utc(info.st_mtime)
-            except (OverflowError, ValueError, OSError):
-                raise InputError(f"modification time is out of range: {_relative(folder, full)}")
-            entries.append(
-                {
-                    "path": _relative(folder, full),
-                    "size_bytes": info.st_size,
-                    "sha256": digest,
-                    "modified_utc": modified,
-                }
-            )
+            _scan_file(folder, root_real, exclude_real, os.path.join(current, name), entries, skipped)
     entries.sort(key=lambda item: item["path"])
     skipped.sort()
     return entries, skipped
@@ -189,45 +204,59 @@ def build(args: argparse.Namespace) -> int:
         with open(args.output, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
     except OSError as error:
-        raise InputError(f"cannot write manifest: {error.strerror}")
+        raise InputError(f"cannot write manifest: {error.strerror}") from error
     print(f"wrote {_printable(args.output)}: {len(entries)} files, {len(skipped)} links skipped")
     return 0
 
 
-def load_manifest(path: str) -> dict:
+def _read_manifest(path: str) -> object:
     try:
         with open(path, "rb") as handle:
             data = handle.read(MAX_MANIFEST_BYTES + 1)
     except OSError as error:
-        raise InputError(f"cannot read manifest: {error.strerror}")
+        raise InputError(f"cannot read manifest: {error.strerror}") from error
     if len(data) > MAX_MANIFEST_BYTES:
         raise InputError(f"manifest is larger than {MAX_MANIFEST_BYTES} bytes")
     try:
-        manifest = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique_keys)
-    except RecursionError:
-        raise InputError("manifest is not valid JSON: it is nested too deeply")
+        return json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique_keys)
+    except RecursionError as error:
+        raise InputError("manifest is not valid JSON: it is nested too deeply") from error
     except ValueError as error:
-        raise InputError(f"manifest is not valid JSON: {error}")
-    if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), list):
-        raise InputError("manifest has no 'files' list")
+        raise InputError(f"manifest is not valid JSON: {error}") from error
+
+
+def _entry_path(entry: object) -> str:
+    """Return the entry's path when it is a clean relative path, or raise InputError."""
+    if not isinstance(entry, dict):
+        raise InputError("manifest file entry is not an object")
+    path_value = entry.get("path")
+    if not isinstance(path_value, str) or not path_value:
+        raise InputError("manifest file entry has no 'path'")
+    parts = path_value.split("/")
+    if path_value.startswith("/") or "\\" in path_value or ":" in parts[0] or ".." in parts:
+        raise InputError(f"manifest path is not a clean relative path: {path_value}")
+    return path_value
+
+
+def _check_entry_digest_and_size(entry: dict, path_value: str) -> None:
+    size = entry.get("size_bytes")
+    if not isinstance(entry.get("sha256"), str) or not isinstance(size, int):
+        raise InputError(f"manifest entry lacks sha256 or size_bytes: {path_value}")
+    if isinstance(size, bool) or size < 0:
+        raise InputError(f"manifest entry size_bytes must be a whole number of bytes: {path_value}")
+
+
+def _check_entries(files: list) -> None:
     seen: set[str] = set()
-    for entry in manifest["files"]:
-        if not isinstance(entry, dict):
-            raise InputError("manifest file entry is not an object")
-        path_value = entry.get("path")
-        if not isinstance(path_value, str) or not path_value:
-            raise InputError("manifest file entry has no 'path'")
-        parts = path_value.split("/")
-        if path_value.startswith("/") or "\\" in path_value or ":" in parts[0] or ".." in parts:
-            raise InputError(f"manifest path is not a clean relative path: {path_value}")
+    for entry in files:
+        path_value = _entry_path(entry)
         if path_value in seen:
             raise InputError(f"manifest lists a path twice: {path_value}")
         seen.add(path_value)
-        size = entry.get("size_bytes")
-        if not isinstance(entry.get("sha256"), str) or not isinstance(size, int):
-            raise InputError(f"manifest entry lacks sha256 or size_bytes: {path_value}")
-        if isinstance(size, bool) or size < 0:
-            raise InputError(f"manifest entry size_bytes must be a whole number of bytes: {path_value}")
+        _check_entry_digest_and_size(entry, path_value)
+
+
+def _check_header(manifest: dict) -> None:
     if manifest.get("schema") != SCHEMA:
         raise InputError(f"manifest schema must be {SCHEMA!r}")
     for field, actual in (("file_count", len(manifest["files"])),
@@ -238,7 +267,60 @@ def load_manifest(path: str) -> dict:
     recorded = manifest.get("skipped_links", [])
     if not isinstance(recorded, list) or not all(isinstance(item, str) for item in recorded):
         raise InputError("manifest 'skipped_links' must be a list of paths")
+
+
+def load_manifest(path: str) -> dict:
+    manifest = _read_manifest(path)
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), list):
+        raise InputError("manifest has no 'files' list")
+    _check_entries(manifest["files"])
+    _check_header(manifest)
     return manifest
+
+
+def _content_differences(want: dict, have: dict) -> list[str]:
+    reasons = []
+    if want["sha256"].lower() != have["sha256"]:
+        reasons.append("sha256")
+    if want["size_bytes"] != have["size_bytes"]:
+        reasons.append("size_bytes")
+    return reasons
+
+
+def _compare_common(expected: dict[str, dict], actual: dict[str, dict]) -> tuple[list[dict], list[str]]:
+    """Return (changed entries, paths whose modification time alone differs) for paths on both sides."""
+    changed = []
+    time_only = []
+    for path in sorted(set(expected) & set(actual)):
+        want, have = expected[path], actual[path]
+        reasons = _content_differences(want, have)
+        if reasons:
+            changed.append({"path": path, "differs": reasons})
+        elif want.get("modified_utc") not in (None, have["modified_utc"]):
+            time_only.append(path)
+    return changed, time_only
+
+
+def _print_paths(heading: str, items: list[str]) -> None:
+    print(heading)
+    for item in items:
+        print(f"  {_printable(item)}")
+
+
+def _print_comparison(result: dict) -> None:
+    print(f"result: {result['result']}")
+    print(f"files in manifest: {result['files_in_manifest']}; files in folder: {result['files_in_folder']}")
+    for label in ("missing", "extra"):
+        _print_paths(f"{label}: {len(result[label])}", result[label])
+    print(f"changed: {len(result['changed'])}")
+    for item in result["changed"]:
+        print(f"  {_printable(item['path'])} ({', '.join(item['differs'])})")
+    time_only = result["modified_time_only"]
+    _print_paths(f"modified time only (content identical, not a difference): {len(time_only)}", time_only)
+    _print_paths(f"links skipped, never followed: {len(result['skipped_links'])}", result["skipped_links"])
+    for label, key in (("skipped now but not in the manifest", "skipped_not_in_manifest"),
+                       ("skipped in the manifest but not found now", "skipped_only_in_manifest")):
+        _print_paths(f"{label}: {len(result[key])}", result[key])
 
 
 def verify(args: argparse.Namespace) -> int:
@@ -248,19 +330,7 @@ def verify(args: argparse.Namespace) -> int:
     actual = {entry["path"]: entry for entry in entries}
     missing = sorted(set(expected) - set(actual))
     extra = sorted(set(actual) - set(expected))
-    changed = []
-    time_only = []
-    for path in sorted(set(expected) & set(actual)):
-        want, have = expected[path], actual[path]
-        reasons = []
-        if want["sha256"].lower() != have["sha256"]:
-            reasons.append("sha256")
-        if want["size_bytes"] != have["size_bytes"]:
-            reasons.append("size_bytes")
-        if reasons:
-            changed.append({"path": path, "differs": reasons})
-        elif want.get("modified_utc") not in (None, have["modified_utc"]):
-            time_only.append(path)
+    changed, time_only = _compare_common(expected, actual)
     recorded = set(manifest.get("skipped_links", []))
     skipped_new = sorted(set(skipped) - recorded)
     skipped_gone = sorted(recorded - set(skipped))
@@ -280,26 +350,7 @@ def verify(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result, indent=2, sort_keys=True))
     else:
-        print(f"result: {result['result']}")
-        print(f"files in manifest: {len(expected)}; files in folder: {len(actual)}")
-        for label, items in (("missing", missing), ("extra", extra)):
-            print(f"{label}: {len(items)}")
-            for item in items:
-                print(f"  {_printable(item)}")
-        print(f"changed: {len(changed)}")
-        for item in changed:
-            print(f"  {_printable(item['path'])} ({', '.join(item['differs'])})")
-        print(f"modified time only (content identical, not a difference): {len(time_only)}")
-        for item in time_only:
-            print(f"  {_printable(item)}")
-        print(f"links skipped, never followed: {len(skipped)}")
-        for item in skipped:
-            print(f"  {_printable(item)}")
-        for label, items in (("skipped now but not in the manifest", skipped_new),
-                             ("skipped in the manifest but not found now", skipped_gone)):
-            print(f"{label}: {len(items)}")
-            for item in items:
-                print(f"  {_printable(item)}")
+        _print_comparison(result)
     return 0 if match else 1
 
 

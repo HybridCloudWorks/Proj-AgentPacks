@@ -340,8 +340,8 @@ def _powershell(name: str, args: list[str]) -> tuple[str, str] | None:
     return CHANGE, "PowerShell: cmdlet that changes a resource or a security setting"
 
 
-def _segment(tokens: list[str]) -> tuple[str, str, bool]:
-    """Classify one simple command. Returns (class, reason, uses a detection-evasion option)."""
+def _strip_prefixes(tokens: list[str]) -> tuple[list[str], bool]:
+    """Drop leading variable assignments, wrappers and privilege commands. Returns (the rest, runs elevated)."""
     tokens = list(tokens)
     elevated = False
     while tokens:
@@ -357,65 +357,131 @@ def _segment(tokens: list[str]) -> tuple[str, str, bool]:
                 tokens.pop(0)
         else:
             break
+    return tokens, elevated
+
+
+# Each rule below takes (program name, arguments, arguments in lower case) and returns
+# (class, reason, uses a detection-evasion option), or None when the rule does not apply to the program.
+def _nmap_dos_script(lowered: list[str]) -> bool:
+    return any("dos" in arg for i, arg in enumerate(lowered)
+               if arg.startswith("--script") or (i and lowered[i - 1] == "--script"))
+
+
+def _prohibited_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if name in DOS_TOOLS or "--flood" in lowered:
+        return PROHIBITED, f"{name}: denial-of-service tool or option", False
+    if name in LOAD_TOOLS:
+        return PROHIBITED, f"{name}: load or stress generation", False
+    if name in PAYLOAD_TOOLS:
+        return PROHIBITED, f"{name}: payload or implant generation", False
+    if name == "nmap" and _nmap_dos_script(lowered):
+        return PROHIBITED, "nmap: denial-of-service script category", False
+    return None
+
+
+def _runs_another_command(name: str, args: list[str], lowered: list[str]) -> bool:
+    return name in INDIRECT or (name in INTERPRETERS and any(arg in INLINE_FLAGS for arg in lowered)) \
+        or (name in SHELLS and not args) or (name in {"docker", "podman"} and lowered[:1] in (["run"], ["exec"]))
+
+
+def _unanalysable_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if _runs_another_command(name, args, lowered):
+        return CHANGE, f"{name}: runs another command, an inline script or a remote session that cannot be analysed", False
+    if name in {"find", "fd"} and any(arg in {"-exec", "-execdir", "-delete", "-x", "--exec"} for arg in lowered):
+        return CHANGE, f"{name}: runs another command that cannot be analysed", False
+    return None
+
+
+def _dns_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if name in {"dig", "host", "nslookup"} and any(
+            arg in {"axfr", "ixfr", "-l"} or arg.startswith("-type=axfr") for arg in lowered):
+        return ACTIVE, f"{name}: zone transfer request", False
+    return None
+
+
+def _openssl_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if name != "openssl":
+        return None
+    if lowered[:1] in (["s_client"], ["s_time"]):
+        return ACTIVE, "openssl: opens a connection to a host", False
+    return NOT_SECURITY, "", False
+
+
+def _trufflehog_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if name == "trufflehog" and "--no-verification" in lowered:
+        return READ_ONLY, "trufflehog: local scan without live verification", False
+    return None
+
+
+def _active_tool_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if not (name in ACTIVE_TOOLS or name.startswith("impacket-")):
+        return None
+    if args and all(arg in {"-h", "--help", "-v", "--version", "-version", "-help"} for arg in lowered):
+        return READ_ONLY, f"{name}: help or version", False
+    evasion = any(arg.split("=", 1)[0] in EVASION_FLAGS.get(name, set()) for arg in args)
+    return ACTIVE, f"{name}: sends traffic to a system or tests credentials", evasion
+
+
+def _cloud_and_scanner_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if name in CLOUD:
+        kind, reason = CLOUD[name](args)
+        return kind, reason, False
+    if name == "snyk":
+        return CHANGE, "snyk: sends project data to an external service", False
+    if name in STATIC_TOOLS:
+        return READ_ONLY, f"{name}: static scanner or read-only lookup", False
+    return None
+
+
+def _installer_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if not (name in INSTALLERS and any(arg in INSTALL_VERBS for arg in args)):
+        return None
+    if name in {"npm", "pnpm", "yarn"} and not any(arg in {"-g", "--global", "global"} for arg in args):
+        return NOT_SECURITY, "", False
+    return CHANGE, f"{name}: installs software", False
+
+
+LOCAL_CHANGE_WORDS = {"add", "delete", "set", "stop", "start", "disable", "enable", "restart", "mask",
+                      "/add", "/delete", "-a", "-d", "-i", "-f", "-x", "config", "clear", "cl"}
+
+
+def _local_control_rule(name: str, args: list[str], lowered: list[str]) -> tuple[str, str, bool] | None:
+    if name not in LOCAL_CONTROL:
+        return None
+    reads = bool(args) and any(arg in LOCAL_READ_WORDS for arg in args)
+    if reads and not any(arg.lower() in LOCAL_CHANGE_WORDS for arg in args):
+        return READ_ONLY, f"{name}: reads a local security setting", False
+    return CHANGE, f"{name}: changes a local security control, account or service", False
+
+
+# Tried in this order; the first rule that applies decides. The order is part of the behaviour: a prohibited
+# tool is prohibited before any other rule can call it something milder.
+PROGRAM_RULES = (_prohibited_rule, _unanalysable_rule, _dns_rule, _openssl_rule, _trufflehog_rule,
+                 _active_tool_rule, _cloud_and_scanner_rule, _installer_rule, _local_control_rule)
+
+
+def _classify_program(program: str, args: list[str]) -> tuple[str, str, bool]:
+    name = _program(program)
+    lowered = [arg.lower() for arg in args]
+    for rule in PROGRAM_RULES:
+        found = rule(name, args, lowered)
+        if found is not None:
+            return found
+    kind, reason = _powershell(program, args) or (NOT_SECURITY, "")
+    return kind, reason, False
+
+
+def _segment(tokens: list[str]) -> tuple[str, str, bool]:
+    """Classify one simple command. Returns (class, reason, uses a detection-evasion option)."""
+    tokens, elevated = _strip_prefixes(tokens)
     if not tokens:
         return (CHANGE, "runs with elevated privilege", False) if elevated else (NOT_SECURITY, "", False)
-    name, args = _program(tokens[0]), tokens[1:]
     if tokens[0].startswith(("$", "%")) or "$" in tokens[0]:
         return CHANGE, "the program name is a variable, so the command cannot be analysed", False
-    lowered = [arg.lower() for arg in args]
-    result: tuple[str, str]
-    evasion = False
-    if name in DOS_TOOLS or "--flood" in lowered:
-        result = PROHIBITED, f"{name}: denial-of-service tool or option"
-    elif name in LOAD_TOOLS:
-        result = PROHIBITED, f"{name}: load or stress generation"
-    elif name in PAYLOAD_TOOLS:
-        result = PROHIBITED, f"{name}: payload or implant generation"
-    elif name == "nmap" and any("dos" in arg for i, arg in enumerate(lowered)
-                                if arg.startswith("--script") or (i and lowered[i - 1] == "--script")):
-        result = PROHIBITED, "nmap: denial-of-service script category"
-    elif name in INDIRECT or (name in INTERPRETERS and any(arg in INLINE_FLAGS for arg in lowered)) \
-            or (name in SHELLS and not args) or (name in {"docker", "podman"} and lowered[:1] in (["run"], ["exec"])):
-        result = CHANGE, f"{name}: runs another command, an inline script or a remote session that cannot be analysed"
-    elif name in {"find", "fd"} and any(arg in {"-exec", "-execdir", "-delete", "-x", "--exec"} for arg in lowered):
-        result = CHANGE, f"{name}: runs another command that cannot be analysed"
-    elif name in {"dig", "host", "nslookup"} and any(
-            arg in {"axfr", "ixfr", "-l"} or arg.startswith("-type=axfr") for arg in lowered):
-        result = ACTIVE, f"{name}: zone transfer request"
-    elif name == "openssl":
-        result = (ACTIVE, "openssl: opens a connection to a host") if lowered[:1] in (["s_client"], ["s_time"]) \
-            else (NOT_SECURITY, "")
-    elif name == "trufflehog" and "--no-verification" in lowered:
-        result = READ_ONLY, "trufflehog: local scan without live verification"
-    elif name in ACTIVE_TOOLS or name.startswith("impacket-"):
-        if args and all(arg in {"-h", "--help", "-v", "--version", "-version", "-help"} for arg in lowered):
-            result = READ_ONLY, f"{name}: help or version"
-        else:
-            result = ACTIVE, f"{name}: sends traffic to a system or tests credentials"
-            evasion = any(arg.split("=", 1)[0] in EVASION_FLAGS.get(name, set()) for arg in args)
-    elif name in CLOUD:
-        result = CLOUD[name](args)
-    elif name == "snyk":
-        result = CHANGE, "snyk: sends project data to an external service"
-    elif name in STATIC_TOOLS:
-        result = READ_ONLY, f"{name}: static scanner or read-only lookup"
-    elif name in INSTALLERS and any(arg in INSTALL_VERBS for arg in args):
-        if name in {"npm", "pnpm", "yarn"} and not any(arg in {"-g", "--global", "global"} for arg in args):
-            result = NOT_SECURITY, ""
-        else:
-            result = CHANGE, f"{name}: installs software"
-    elif name in LOCAL_CONTROL:
-        result = (READ_ONLY, f"{name}: reads a local security setting") \
-            if args and any(arg in LOCAL_READ_WORDS for arg in args) and not any(
-                arg.lower() in {"add", "delete", "set", "stop", "start", "disable", "enable", "restart", "mask",
-                                "/add", "/delete", "-a", "-d", "-i", "-f", "-x", "config", "clear", "cl"}
-                for arg in args) \
-            else (CHANGE, f"{name}: changes a local security control, account or service")
-    else:
-        result = _powershell(tokens[0], args) or (NOT_SECURITY, "")
-    if elevated and ORDER.index(result[0]) < ORDER.index(CHANGE) and result[0] != ACTIVE:
-        result = CHANGE, "runs with elevated privilege"
-    return result[0], result[1], evasion
+    kind, reason, evasion = _classify_program(tokens[0], tokens[1:])
+    if elevated and ORDER.index(kind) < ORDER.index(CHANGE) and kind != ACTIVE:
+        kind, reason = CHANGE, "runs with elevated privilege"
+    return kind, reason, evasion
 
 
 def _split(command: str) -> list[list[str]]:
@@ -439,36 +505,49 @@ def _split(command: str) -> list[list[str]]:
     return [segment for segment in segments if segment]
 
 
-def classify(command: str | list[str]) -> dict:
-    """Classify a command line (or an argument list). Returns the class, reasons and the targets written in it."""
+def _command_text(command: str | list[str]) -> str:
     text = shlex.join(command) if isinstance(command, list) else command
     if not isinstance(text, str) or not text.strip():
         raise InputError("no command was given")
     if len(text.encode("utf-8", "replace")) > MAX_BYTES:
         raise InputError("the command is larger than 256 KiB")
+    return text
+
+
+def _more_serious(level: str, kind: str) -> str:
+    return kind if ORDER.index(kind) > ORDER.index(level) else level
+
+
+def _add_reason(reasons: list[str], reason: str) -> None:
+    if reason and reason not in reasons:
+        reasons.append(reason)
+
+
+def _unanalysable_reasons(text: str) -> list[str]:
+    return [f"{label}: the command cannot be analysed, so it is treated as a change"
+            for mark, label in UNANALYSABLE if mark in text]
+
+
+def classify(command: str | list[str]) -> dict:
+    """Classify a command line (or an argument list). Returns the class, reasons and the targets written in it."""
+    text = _command_text(command)
     reasons: list[str] = []
     level = NOT_SECURITY
     evasion = False
-
-    def raise_to(kind: str, reason: str) -> None:
-        nonlocal level
-        if ORDER.index(kind) > ORDER.index(level):
-            level = kind
-        if reason and reason not in reasons:
-            reasons.append(reason)
-
-    for mark, label in UNANALYSABLE:
-        if mark in text:
-            raise_to(CHANGE, f"{label}: the command cannot be analysed, so it is treated as a change")
+    for reason in _unanalysable_reasons(text):
+        level = _more_serious(level, CHANGE)
+        _add_reason(reasons, reason)
     try:
         segments = _split(text)
     except ValueError:
         segments = []
-        raise_to(CHANGE, "unbalanced quoting: the command cannot be analysed, so it is treated as a change")
+        level = _more_serious(level, CHANGE)
+        _add_reason(reasons, "unbalanced quoting: the command cannot be analysed, so it is treated as a change")
     targets: list[str] = []
     for tokens in segments:
         kind, reason, uses_evasion = _segment(tokens)
-        raise_to(kind, reason)
+        level = _more_serious(level, kind)
+        _add_reason(reasons, reason)
         evasion = evasion or uses_evasion
         if kind == ACTIVE:
             targets += [token for token in tokens[1:] if _looks_like_target(token)]
@@ -503,33 +582,52 @@ def _load_guard(path: Path):
     return module
 
 
-def rules_of_engagement(result: dict, environ: dict[str, str], at: str | None) -> tuple[bool, list[str]]:
-    """Decide whether the named rules of engagement unlock a blocked command. Returns (unlocked, notes)."""
+class _Refusal(Exception):
+    """The rules of engagement unlock nothing; the message is the note to report."""
+
+
+def _approved_rules(environ: dict[str, str]):
+    """Return (scope_guard module, parsed rules) for signed, valid rules of engagement, or raise _Refusal."""
     roe = environ.get(ROE_ENV, "").strip()
     if not roe:
-        return False, [f"{ROE_ENV} is not set: no approved rules of engagement were named"]
+        raise _Refusal(f"{ROE_ENV} is not set: no approved rules of engagement were named")
     guard_path = Path(environ.get(GUARD_ENV, "").strip() or DEFAULT_GUARD)
     if not guard_path.is_file():
-        return False, [f"scope_guard.py was not found, so the rules of engagement cannot be validated; set {GUARD_ENV}"]
+        raise _Refusal(f"scope_guard.py was not found, so the rules of engagement cannot be validated; set {GUARD_ENV}")
     try:
         guard = _load_guard(guard_path)
         document = guard.read_document(roe)
-    except (OSError, ValueError, ImportError, SyntaxError, AttributeError):
-        return False, ["the rules-of-engagement file or scope_guard.py cannot be read"]
+    except (OSError, ValueError, ImportError, SyntaxError, AttributeError) as error:
+        raise _Refusal("the rules-of-engagement file or scope_guard.py cannot be read") from error
     rules, errors, _warnings = guard.load_rules(document)
     if errors:
-        return False, [f"the rules of engagement do not validate ({len(errors)} errors); run scope_guard.py validate"]
+        raise _Refusal(f"the rules of engagement do not validate ({len(errors)} errors); run scope_guard.py validate")
     if rules.get("status") != "signed":
-        return False, ["the rules of engagement are a draft (status is not \"signed\"); a draft unlocks nothing"]
+        raise _Refusal("the rules of engagement are a draft (status is not \"signed\"); a draft unlocks nothing")
+    return guard, rules
+
+
+def _moment_in_window(at: str | None, rules: dict) -> datetime:
+    """Return the time to test when it can be read and lies inside the window, or raise _Refusal."""
     try:
         moment = datetime.now(timezone.utc) if at is None else datetime.fromisoformat(
             at[:-1] + "+00:00" if at.endswith(("Z", "z")) else at)
     except ValueError:
         moment = None
     if moment is None or moment.tzinfo is None:
-        return False, ["the time to test cannot be read; give an ISO 8601 time with a UTC offset"]
+        raise _Refusal("the time to test cannot be read; give an ISO 8601 time with a UTC offset")
     if not rules["start"] <= moment <= rules["end"]:
-        return False, ["the time is outside the window in the rules of engagement"]
+        raise _Refusal("the time is outside the window in the rules of engagement")
+    return moment
+
+
+def rules_of_engagement(result: dict, environ: dict[str, str], at: str | None) -> tuple[bool, list[str]]:
+    """Decide whether the named rules of engagement unlock a blocked command. Returns (unlocked, notes)."""
+    try:
+        guard, rules = _approved_rules(environ)
+        moment = _moment_in_window(at, rules)
+    except _Refusal as refusal:
+        return False, [str(refusal)]
     if result["needs_detection_evasion"] and "detection-evasion" not in rules["permitted"]:
         return False, ["the command uses a detection-evasion option that the rules of engagement do not permit"]
     probes = result["targets"]

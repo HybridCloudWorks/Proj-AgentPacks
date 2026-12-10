@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404 - runs the pack's own hook scripts with fixed arguments
 import sys
 import tempfile
 import unittest
@@ -385,7 +385,8 @@ REPORT_BAD = str(support.FIXTURES / "invalid-completion-compliance-claim.json")
 
 
 def shell_run(argv: list[str], stdin: str | None = None, **env: str) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=120,
+    # argv starts with the absolute path of bash, pwsh or this interpreter and names one of the pack's own scripts.
+    return subprocess.run(argv, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=120,  # noqa: S603  # nosec B603
                           env=clean_env(PYTHON=sys.executable, PYTHONDONTWRITEBYTECODE="1", **env))
 
 

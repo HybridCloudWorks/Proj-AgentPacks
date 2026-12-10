@@ -23,7 +23,7 @@ dependencies:
     - hybridcloudworks/Proj-AgentPacks/aws-expert-designer-pack#aws-expert-designer-v1.8.2
     - hybridcloudworks/Proj-AgentPacks/azure-cloud-architect-pack#azure-cloud-architect-v1.8.2
     - hybridcloudworks/Proj-AgentPacks/azure-expert-designer-pack#azure-expert-designer-v1.8.2
-    - hybridcloudworks/Proj-AgentPacks/cloud-cybersecurity-engineer-pack#cloud-cybersecurity-engineer-v1.0.0
+    - hybridcloudworks/Proj-AgentPacks/cloud-cybersecurity-engineer-pack#cloud-cybersecurity-engineer-v1.0.1
     - hybridcloudworks/Proj-AgentPacks/cloud-documentation-archivist-pack#cloud-documentation-archivist-v1.2.1
     - hybridcloudworks/Proj-AgentPacks/cloud-prepress-reviewer-pack#cloud-prepress-reviewer-v2.0.1
     - hybridcloudworks/Proj-AgentPacks/cloudflare-subject-matter-expert-pack#cloudflare-subject-matter-expert-v1.1.0
