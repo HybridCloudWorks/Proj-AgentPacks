@@ -2,14 +2,23 @@
 
 Portable Agent/Skill package for producing correct AWS architecture diagrams in Draw.io. The canonical source combines reusable Draw.io mechanics with AWS-specific architecture semantics, AWS4 icon rules, boundaries, patterns, layout, and evidence.
 
-## Primary downloads
+## Build outputs
 
-- `dist/aws-expert-designer-pack.zip` — complete source, examples, templates, tests, and archives.
-- `dist/aws-expert-designer-canonical.zip` — APM-friendly canonical Agent and Skills.
-- `dist/aws-expert-designer-prompt.zip` — reusable pack-authoring prompt.
-- `dist/aws-expert-designer-validation.zip` — uppercase `VALIDATION_REPORT.md`.
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-The generated distribution also includes vendor packages generated at build time and one validated `skill.zip` archive for every Skill, collected in `aws-expert-designer-skills.zip`.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `aws-expert-designer-full-pack.zip` — every source file in the pack.
+- `aws-expert-designer-canonical.zip` — `apm.yml` and `.apm/`.
+- `aws-expert-designer-prompt.zip` — the pack-authoring prompt.
+- `aws-expert-designer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `aws-expert-designer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-aws-expert-designer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Workflows
 

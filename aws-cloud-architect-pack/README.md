@@ -2,14 +2,23 @@
 
 Portable Agent/Skill package for the full AWS cloud-architecture lifecycle. This pack is broader than the AWS Expert Designer: it designs and reviews AWS foundations and workloads, supports controlled deployment and operations, and routes Draw.io visualization to the separate diagram capability when needed.
 
-## Primary downloads
+## Build outputs
 
-- `dist/aws-cloud-architect-pack.zip` — complete source, targets, tests, hooks, and archives.
-- `dist/aws-cloud-architect-canonical.zip` — APM-friendly canonical Agent and Skills.
-- `dist/aws-cloud-architect-prompt.zip` — reusable pack-authoring prompt.
-- `dist/aws-cloud-architect-validation.zip` — uppercase `VALIDATION_REPORT.md`.
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-The generated distribution also includes vendor packages generated at build time and one validated `skill.zip` archive for every Skill, collected in `aws-cloud-architect-skills.zip`.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `aws-cloud-architect-full-pack.zip` — every source file in the pack.
+- `aws-cloud-architect-canonical.zip` — `apm.yml` and `.apm/`.
+- `aws-cloud-architect-prompt.zip` — the pack-authoring prompt.
+- `aws-cloud-architect-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `aws-cloud-architect-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-aws-cloud-architect.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Workflow prompts
 

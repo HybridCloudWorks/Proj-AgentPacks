@@ -8,14 +8,23 @@ Five Skills are this pack's own and carry the Azure rules: `azure-architecture-d
 
 Five are provider-neutral Draw.io skills that this pack owns in its own copy (five other packs ship skills under the same names; see `docs/DESIGN_DECISIONS.md`): `drawio-core-generation` (operations and the change manifest), `drawio-xml-authoring` (file structure, stable IDs and the targeted editor `scripts/edit_drawio.py`, which changes the named cells of an existing diagram and leaves every other byte alone), `drawio-visual-quality-and-preservation` (the COMPACT, STANDARD and DETAILED layout modes, the static visual check `scripts/check_visual.py`, in-place visual corrections and the communication matrix), `diagram-validation-and-evidence` (the checker, the icon catalog and the semantic diff) and `drawio-render-export-and-review`.
 
-## Primary downloads
+## Build outputs
 
-- `dist/azure-expert-designer-pack.zip` — complete source, tests, and archives.
-- `dist/azure-expert-designer-canonical.zip` — APM-friendly canonical Agent and Skills.
-- `dist/azure-expert-designer-prompt.zip` — reusable pack-authoring prompt.
-- `dist/azure-expert-designer-validation.zip` — uppercase `VALIDATION_REPORT.md`.
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-The generated distribution also includes vendor packages generated at build time and one validated `skill.zip` archive for every Skill, collected in `azure-expert-designer-skills.zip`.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `azure-expert-designer-full-pack.zip` — every source file in the pack.
+- `azure-expert-designer-canonical.zip` — `apm.yml` and `.apm/`.
+- `azure-expert-designer-prompt.zip` — the pack-authoring prompt.
+- `azure-expert-designer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `azure-expert-designer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-azure-expert-designer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Prompts, examples and templates
 

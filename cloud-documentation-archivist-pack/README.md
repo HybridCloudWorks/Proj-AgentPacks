@@ -45,15 +45,23 @@ See `docs/PROMPT_INVENTORY.md` for each prompt's Skills and expected output.
 
 All examples are synthetic.
 
-## Primary downloads
+## Build outputs
 
-- `dist/cloud-documentation-archivist-pack.zip` - complete pack
-- `dist/cloud-documentation-archivist-canonical.zip` - canonical Agent and Skills
-- `dist/cloud-documentation-archivist-prompt.zip` - reusable authoring prompt
-- `dist/cloud-documentation-archivist-skills.zip` - individual Skill bundle
-- `dist/cloud-documentation-archivist-validation.zip` - uppercase validation report
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-Vendor packages are under `dist/github-copilot/`, `dist/claude-code/`, `dist/openai-codex/`, and `dist/gemini-cli/`.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `cloud-documentation-archivist-full-pack.zip` — every source file in the pack.
+- `cloud-documentation-archivist-canonical.zip` — `apm.yml` and `.apm/`.
+- `cloud-documentation-archivist-prompt.zip` — the pack-authoring prompt.
+- `cloud-documentation-archivist-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `cloud-documentation-archivist-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-cloud-documentation-archivist.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Build and validate
 

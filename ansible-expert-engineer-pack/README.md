@@ -5,12 +5,25 @@ Portable Agent/Skill package for expert Ansible engineering. The canonical sourc
 ## Deliverables
 
 - `PORTABLE_AGENT_SKILL_PACK_AUTHORING_PROMPT.md` — reusable authoring standard.
-- `ansible-expert-engineer-pack.zip` — complete source, generated vendor files, tests, tooling, and individual Skill archives.
-- `ansible-expert-engineer-canonical.zip` — APM-friendly canonical source only.
-- `ansible-expert-engineer-prompt.zip` — reusable pack-authoring prompt.
-- `ansible-expert-engineer-validation.zip` — generated validation report.
 - `validation-report.md` — validation evidence and known environment limits.
-- `dist/` — vendor packages generated at build time and one validated `skill.zip` per Skill.
+
+## Build outputs
+
+The archives are not committed. Build them from this pack's folder with the shared tooling:
+
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `ansible-expert-engineer-full-pack.zip` — every source file in the pack.
+- `ansible-expert-engineer-canonical.zip` — `apm.yml` and `.apm/`.
+- `ansible-expert-engineer-prompt.zip` — the pack-authoring prompt.
+- `ansible-expert-engineer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `ansible-expert-engineer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-ansible-expert-engineer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Canonical design
 

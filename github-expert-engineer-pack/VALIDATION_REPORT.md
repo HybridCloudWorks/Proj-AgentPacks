@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: github-expert-engineer 1.2.0
+Pack: github-expert-engineer 1.2.1
 Standard: agent-pack-prompt v2.3
-Validated: 2026-10-18
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 146  Passed: 145  Failed: 0  Skipped: 1
+Checks: 153  Passed: 152  Failed: 0  Skipped: 1
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 146  Passed: 145  Failed: 0  Skipped: 1
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot CLI 1.0.121 ignored disallowedTools with a warning (one run, 2026-12-08); Copilot in VS Code and on GitHub was not tried.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -63,6 +65,11 @@ Checks: 146  Passed: 145  Failed: 0  Skipped: 1
 | structural | agent github-expert-engineer: name and description present | pass |  |
 | structural | agent github-expert-engineer: file name equals name | pass |  |
 | structural | agent github-expert-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent github-expert-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent github-expert-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent github-expert-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent github-expert-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent github-expert-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent github-expert-engineer: description within 1024 characters | pass |  |
 | structural | agent github-expert-engineer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -158,7 +165,9 @@ Checks: 146  Passed: 145  Failed: 0  Skipped: 1
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |

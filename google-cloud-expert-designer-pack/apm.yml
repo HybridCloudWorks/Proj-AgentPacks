@@ -1,5 +1,5 @@
 name: google-cloud-expert-designer
-version: 1.0.0
+version: 1.0.1
 description: Google Cloud architecture designer specializing in correct, reviewable Draw.io diagrams derived from requirements, Terraform, deployment configuration, and repository evidence.
 author: saulpatinojr
 license: MIT

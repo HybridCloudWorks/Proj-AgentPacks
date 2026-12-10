@@ -7,12 +7,24 @@ The source material is specifically centered on GitHub Agentic Workflows (`gh aw
 ## Deliverables
 
 - `DESCRIPTION.md` - architecture and capability summary.
-- `hypervelocity-engineer-pack.zip` - complete source and generated vendor files.
-- `hypervelocity-engineer-canonical.zip` - APM-friendly canonical source.
-- `hypervelocity-engineer-prompt.zip` - reusable authoring prompt.
-- `hypervelocity-engineer-skills.zip` - bundle containing one `skill.zip` per Skill.
-- `hypervelocity-engineer-validation.zip` - generated `VALIDATION_REPORT.md`.
-- `dist/` - four target packages and individual Skill archives.
+
+## Build outputs
+
+The archives are not committed. Build them from this pack's folder with the shared tooling:
+
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `hypervelocity-engineer-full-pack.zip` — every source file in the pack.
+- `hypervelocity-engineer-canonical.zip` — `apm.yml` and `.apm/`.
+- `hypervelocity-engineer-prompt.zip` — the pack-authoring prompt.
+- `hypervelocity-engineer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `hypervelocity-engineer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-hypervelocity-engineer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Skill set
 

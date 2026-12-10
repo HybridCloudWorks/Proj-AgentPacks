@@ -27,14 +27,23 @@ Portable Agent/Skill package for the full Azure cloud-architecture lifecycle. Th
 
 Prompts appear as Copilot prompt files and Claude Code commands. The `agent` field is honoured by Copilot and dropped by Claude. Where a host has no prompts, invoke `azure-cloud-architect` directly. Details are in `docs/PROMPT_INVENTORY.md`.
 
-## Primary downloads
+## Build outputs
 
-- `dist/azure-cloud-architect-pack.zip` — complete source, tests, hooks, and archives.
-- `dist/azure-cloud-architect-canonical.zip` — APM-friendly canonical Agent and Skills.
-- `dist/azure-cloud-architect-prompt.zip` — reusable pack-authoring prompt.
-- `dist/azure-cloud-architect-validation.zip` — uppercase `VALIDATION_REPORT.md`.
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-The generated distribution also includes vendor packages generated at build time and one validated `skill.zip` archive for every Skill, collected in `azure-cloud-architect-skills.zip`.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `azure-cloud-architect-full-pack.zip` — every source file in the pack.
+- `azure-cloud-architect-canonical.zip` — `apm.yml` and `.apm/`.
+- `azure-cloud-architect-prompt.zip` — the pack-authoring prompt.
+- `azure-cloud-architect-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `azure-cloud-architect-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-azure-cloud-architect.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Build and validate
 

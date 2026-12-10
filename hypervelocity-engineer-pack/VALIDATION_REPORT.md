@@ -1,6 +1,6 @@
 # VALIDATION_REPORT
 
-Pack: hypervelocity-engineer 1.2.1
+Pack: hypervelocity-engineer 1.2.2
 Standard: agent-pack-prompt v2.3
 Validated: 2026-12-09
 Status: PASS

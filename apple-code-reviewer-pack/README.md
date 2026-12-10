@@ -73,7 +73,7 @@ Current APM documentation supports the canonical Skills across the declared targ
 
 ```bash
 python3 tooling/generate_targets.py
-python3 tooling/validate_pack.py
+python3 ../tooling/validate_pack.py .
 ```
 
 Generated layouts:
@@ -85,32 +85,23 @@ Generated layouts:
 
 Copy the contents of the applicable target directory into a repository root.
 
-## Build all distributions
+## Build outputs
 
-```bash
-python3 tooling/build_pack.py
+The archives are not committed. Build them from this pack's folder with the shared tooling:
+
+```text
+python ../tooling/build_pack.py .
 ```
 
-The portable fallback validates and zips each Skill internally. To require the external Skill Creator validator and packager, supply its script path without embedding a machine-specific location in this repository:
+It writes these files under `dist/`:
 
-```bash
-SKILL_CREATOR_PACKAGE_SCRIPT=/path/to/skill-creator/scripts/package_skill.py \
-  python3 tooling/build_pack.py
-```
-
-The build cleans stale distributions, regenerates all targets, validates canonical source, validates and packages every Skill, verifies every archive, writes `dist/VALIDATION_REPORT.md`, and then verifies the final full archive. Distribution-only verification is also available:
-
-```bash
-python3 tooling/verify_distributions.py --packager-mode portable-fallback
-```
-
-Outputs:
-
-- One exact `skill.zip` per Skill under `dist/skills/<skill-name>/`.
-- One native target ZIP per vendor under `dist/`.
-- `dist/apple-code-reviewer-skills.zip` containing all six independent Skill archives.
-- `dist/apple-code-reviewer-pack.zip` containing canonical source, generated vendor files, tests, tooling, documentation, and validation report.
-- `dist/VALIDATION_REPORT.md` recording checks, package sizes, host capabilities, and deployment-time validation still required.
+- `apple-code-reviewer-full-pack.zip` — every source file in the pack.
+- `apple-code-reviewer-canonical.zip` — `apm.yml` and `.apm/`.
+- `apple-code-reviewer-prompt.zip` — the pack-authoring prompt.
+- `apple-code-reviewer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `apple-code-reviewer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-apple-code-reviewer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Permission posture
 
