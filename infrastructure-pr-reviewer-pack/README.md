@@ -40,13 +40,23 @@ Seven workflow prompts in `.apm/prompts/`, all bound to `infrastructure-pr-revie
 
 `templates/` holds the documents the Skills produce: the completion report, the changed-line coverage ledger, the evidence record, the technology adapter return, the review handoff, and the re-review reconciliation. They are human-facing and are not installed; the installed report structure lives in the `review-infrastructure-pr` Skill's `assets/review-report-template.md` and the contract instruction.
 
-## Build
+## Build outputs
 
-```bash
-python3 tooling/build_pack.py
+The archives are not committed. Build them from this pack's folder with the shared tooling:
+
+```text
+python ../tooling/build_pack.py .
 ```
 
-The build validates the source, generates all targets, packages every Skill, tests bundled scripts, verifies ZIP structure, and writes `dist/VALIDATION_REPORT.md`.
+It writes these files under `dist/`:
+
+- `infrastructure-pr-reviewer-full-pack.zip` — every source file in the pack.
+- `infrastructure-pr-reviewer-canonical.zip` — `apm.yml` and `.apm/`.
+- `infrastructure-pr-reviewer-prompt.zip` — the pack-authoring prompt.
+- `infrastructure-pr-reviewer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `infrastructure-pr-reviewer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-infrastructure-pr-reviewer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## APM
 
@@ -57,11 +67,3 @@ The build validates the source, generates all targets, packages every Skill, tes
 The reviewer is read-only by default. It may inspect repository and pull-request evidence and run explicitly safe, non-deploying checks. It must not edit files, apply infrastructure, invoke target-side configuration, acquire production credentials, or claim approval authority.
 
 In Claude Code an APM-installed reviewer has no file-editing, delegation or MCP tools while the work runs as that agent (a subagent, or `claude --agent`). It keeps a shell, so `gh` and `git` reads still work. A skill or prompt used from another session keeps that session's tools, and other clients get no tool limit from the pack.
-
-## Distribution
-
-- Complete package: `dist/infrastructure-pr-reviewer-pack.zip`
-- Combined Skill archives: `dist/infrastructure-pr-reviewer-skills.zip`
-- Native targets: `dist/`
-- Individual Skills: `dist/skills/<skill-name>/skill.zip`
-- Validation record: `dist/VALIDATION_REPORT.md`

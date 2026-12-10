@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: azure-expert-designer 1.8.1
+Pack: azure-expert-designer 1.8.2
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 137  Passed: 137  Failed: 0  Skipped: 0
+Checks: 139  Passed: 139  Failed: 0  Skipped: 0
 
 ## Scope
 
@@ -151,7 +151,9 @@ Checks: 137  Passed: 137  Failed: 0  Skipped: 0
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | pass |  |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |

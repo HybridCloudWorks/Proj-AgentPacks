@@ -24,7 +24,7 @@ Architecture comes first: requirements, trade-offs and recorded decisions. The p
 Install one, then ask its agent for a design or a review:
 
 ```bash
-apm install hybridcloudworks/Proj-AgentPacks/azure-cloud-architect-pack#azure-cloud-architect-v1.8.1
+apm install hybridcloudworks/Proj-AgentPacks/azure-cloud-architect-pack#azure-cloud-architect-v1.8.2
 ```
 
 ## Framework coverage
@@ -69,28 +69,28 @@ Status is the shared validator's result with an APM install check for every targ
 
 | Pack | Version | Agents | Skills | Status | Notes |
 |---|---|---|---|---|---|
-| ansible-expert-engineer-pack | 1.2.0 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. |
-| apple-code-reviewer-pack | 2.0.0 | 1 | 6 | PASS | Examples, templates and prompts gap-filled. |
-| aws-cloud-architect-pack | 1.8.1 | 1 | 19 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
-| aws-expert-designer-pack | 1.8.1 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
-| azure-cloud-architect-pack | 1.8.1 | 1 | 20 | PASS | Leaked copy of the AWS agent removed. Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
-| azure-expert-designer-pack | 1.8.1 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
-| cloud-cybersecurity-engineer-pack | 1.0.0 | 4 | 31 | PASS | Written with the Cloud Cybersecurity skill collection (Apache-2.0) as reference knowledge. Release tag not yet pushed. |
-| cloud-documentation-archivist-pack | 1.2.0 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
-| cloud-prepress-reviewer-pack | 2.0.0 | 1 | 15 | PASS | Leaked copy of the AWS agent removed. Examples, templates and prompts gap-filled. |
+| ansible-expert-engineer-pack | 1.2.1 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. |
+| apple-code-reviewer-pack | 2.0.1 | 1 | 6 | PASS | Examples, templates and prompts gap-filled. |
+| aws-cloud-architect-pack | 1.8.2 | 1 | 19 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| aws-expert-designer-pack | 1.8.2 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| azure-cloud-architect-pack | 1.8.2 | 1 | 20 | PASS | Leaked copy of the AWS agent removed. Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| azure-expert-designer-pack | 1.8.2 | 1 | 10 | PASS | Examples, templates and prompts gap-filled. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| cloud-cybersecurity-engineer-pack | 1.0.0 | 4 | 31 | PASS | Written with the Cloud Cybersecurity skill collection (Apache-2.0) as reference knowledge. |
+| cloud-documentation-archivist-pack | 1.2.1 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
+| cloud-prepress-reviewer-pack | 2.0.1 | 1 | 15 | PASS | Leaked copy of the AWS agent removed. Examples, templates and prompts gap-filled. |
 | cloudflare-subject-matter-expert-pack | 1.1.0 | 3 | 11 | PASS | Generated from the CloudFlare skill collection. |
 | docker-senior-engineer-pack | 1.2.0 | 3 | 6 | PASS | Generated from the Docker skill collection. |
 | finops-professional-practitioner-pack | 1.2.0 | 3 | 8 | PASS | Generated from the FinOps skill collection. |
-| github-expert-engineer-pack | 1.2.0 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
+| github-expert-engineer-pack | 1.2.1 | 1 | 18 | PASS | Examples, templates and prompts gap-filled. |
 | google-cloud-architect-pack | 1.8.0 | 3 | 22 | PASS | Generated from the Google Cloud skill collection. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
-| google-cloud-expert-designer-pack | 1.0.0 | 1 | 10 | PASS | Google Cloud counterpart of the AWS and Azure designer packs; separate from google-cloud-architect-pack. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
-| hypervelocity-engineer-pack | 1.2.1 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
-| infrastructure-pr-reviewer-pack | 2.0.0 | 1 | 8 | PASS | Examples, templates and prompts gap-filled. |
-| microsoft-certified-trainer-pack | 1.1.0 | 5 | 18 | PASS | |
+| google-cloud-expert-designer-pack | 1.0.1 | 1 | 10 | PASS | Google Cloud counterpart of the AWS and Azure designer packs; separate from google-cloud-architect-pack. Ships its own copy of the five Draw.io skills (AWS, Azure and Google Cloud diagrams). |
+| hypervelocity-engineer-pack | 1.2.2 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
+| infrastructure-pr-reviewer-pack | 2.0.1 | 1 | 8 | PASS | Examples, templates and prompts gap-filled. |
+| microsoft-certified-trainer-pack | 1.1.1 | 5 | 18 | PASS | |
 | notion-subject-matter-expert-pack | 1.1.0 | 2 | 7 | PASS | Generated from the Notion skill collection. |
 | python-distinguished-engineer-pack | 2.6.0 | 5 | 19 | PASS | Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the TypeScript pack. |
-| terraform-expert-engineer-pack | 1.2.0 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
-| typescript-distinguished-engineer-pack | 1.6.0 | 4 | 20 | PASS | Primary set explicitly; review verdicts defined. Examples, templates and prompts gap-filled. Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the Python pack. |
+| terraform-expert-engineer-pack | 1.2.1 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
+| typescript-distinguished-engineer-pack | 1.6.1 | 4 | 20 | PASS | Primary set explicitly; review verdicts defined. Examples, templates and prompts gap-filled. Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the Python pack. |
 
 `hypervelocity-engineer-pack` covers GitHub Agentic Workflows, agent composition, token cost, guardrails and review feedback. It is one aspect of AI-assisted delivery, not an implementation of HVE Core.
 

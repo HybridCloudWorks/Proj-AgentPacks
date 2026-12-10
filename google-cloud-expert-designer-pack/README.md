@@ -4,14 +4,23 @@ Portable Agent/Skill package for producing correct Google Cloud architecture dia
 
 The designer draws and checks diagrams. It does not choose the architecture: service selection, sizing, security design and cost belong to the architect or to the user's approved design. It is a separate product from the Google Cloud Architect pack (`google-cloud-architect-pack`) and does not need it at runtime; the two can be installed together.
 
-## Primary downloads
+## Build outputs
 
-- `dist/google-cloud-expert-designer-full-pack.zip` — complete source, examples, templates and tests.
-- `dist/google-cloud-expert-designer-canonical.zip` — APM-friendly canonical Agent and Skills.
-- `dist/google-cloud-expert-designer-prompt.zip` — reusable pack-authoring prompt.
-- `dist/google-cloud-expert-designer-validation.zip` — `VALIDATION_REPORT.md`, compatibility metadata, tests and templates.
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-The generated distribution also includes vendor packages generated at build time and one `skill.zip` archive for every Skill, collected in `google-cloud-expert-designer-skills.zip`. `dist/` is produced by the build and is not committed.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `google-cloud-expert-designer-full-pack.zip` — every source file in the pack.
+- `google-cloud-expert-designer-canonical.zip` — `apm.yml` and `.apm/`.
+- `google-cloud-expert-designer-prompt.zip` — the pack-authoring prompt.
+- `google-cloud-expert-designer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `google-cloud-expert-designer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-google-cloud-expert-designer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Workflows
 

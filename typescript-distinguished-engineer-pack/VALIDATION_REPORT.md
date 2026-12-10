@@ -1,8 +1,8 @@
 # VALIDATION_REPORT
 
-Pack: typescript-distinguished-engineer 1.6.0
+Pack: typescript-distinguished-engineer 1.6.1
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
 Checks: 230  Passed: 230  Failed: 0  Skipped: 0

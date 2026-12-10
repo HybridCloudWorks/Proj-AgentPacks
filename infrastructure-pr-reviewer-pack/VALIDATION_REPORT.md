@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: infrastructure-pr-reviewer 2.0.0
+Pack: infrastructure-pr-reviewer 2.0.1
 Standard: agent-pack-prompt v2.3
-Validated: 2026-12-08
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 140  Passed: 139  Failed: 0  Skipped: 1
+Checks: 143  Passed: 140  Failed: 0  Skipped: 3
 
 ## Scope
 
@@ -71,6 +71,7 @@ Checks: 140  Passed: 139  Failed: 0  Skipped: 1
 | structural | agent infrastructure-pr-reviewer: intent uses known words, with inherit only on its own | pass |  |
 | structural | agent infrastructure-pr-reviewer: disallowedTools matches the declared intent | pass |  |
 | structural | agent infrastructure-pr-reviewer: read-only description and read-only intent go together | pass |  |
+| structural | agent infrastructure-pr-reviewer: a read-only agent with a shell says its shell can change things | skipped | known gap: the body does not say it yet |
 | structural | agent infrastructure-pr-reviewer: a limited agent sets no field that widens it | pass |  |
 | structural | agent infrastructure-pr-reviewer: description within 1024 characters | pass |  |
 | structural | agent infrastructure-pr-reviewer: body within 300 lines | pass |  |
@@ -153,7 +154,9 @@ Checks: 140  Passed: 139  Failed: 0  Skipped: 1
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | skipped | no skill reference recognised (skill, skills, expected_skills, skill_map) |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | pass |  |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |

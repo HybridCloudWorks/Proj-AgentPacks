@@ -2,14 +2,23 @@
 
 Portable Agent/Skill package for the review boundary between implementation/build completion and pull-request or deployment approval. It consolidates the supplied code reviewer, architecture reviewer, security engineer, allocation/policy, onboarding, validation, role-verification, plan-review, error, and repository-contract references into a thin reviewer Agent with focused Skills.
 
-## Primary downloads
+## Build outputs
 
-- `dist/cloud-prepress-reviewer-pack.zip` — complete source, vendor targets, hooks, tools, tests, and archives.
-- `dist/cloud-prepress-reviewer-canonical.zip` — APM-friendly canonical Agent and Skills.
-- `dist/cloud-prepress-reviewer-prompt.zip` — reusable pack-authoring prompt.
-- `dist/cloud-prepress-reviewer-validation.zip` — uppercase `VALIDATION_REPORT.md`.
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-The distribution also includes vendor packages generated at build time and one validated `skill.zip` archive for every Skill, collected in `cloud-prepress-reviewer-skills.zip`.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `cloud-prepress-reviewer-full-pack.zip` — every source file in the pack.
+- `cloud-prepress-reviewer-canonical.zip` — `apm.yml` and `.apm/`.
+- `cloud-prepress-reviewer-prompt.zip` — the pack-authoring prompt.
+- `cloud-prepress-reviewer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `cloud-prepress-reviewer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-cloud-prepress-reviewer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Workflow prompts
 
