@@ -4,10 +4,17 @@
     python tooling/root_manifest.py --check  # exit 1 when apm.yml is out of date (CI)
     python tooling/root_manifest.py --check-tags [REF]
         # exit 1 when apm.yml at REF (default: the working tree) names a release tag this clone lacks
+    python tooling/root_manifest.py --check-released
+        # exit 1 when a pack's files differ from its release tag (CI)
 
 The root manifest pins each pack to `v<version>` as soon as the version is bumped, before its release
 tag is pushed. Installing the catalog fails while any named tag is missing, so the publish workflow
 runs --check-tags against main and holds main back from the install location until every tag exists.
+
+A released pack is frozen. The catalog install places every pack folder of main next to the copy it
+fetches at the release tag, and APM refuses the install when the two differ (a content hash mismatch).
+So a change to a pack that is already tagged at its version needs a version bump in the same pull
+request; --check-released fails when a pack's files differ from the tag of the version it declares.
 """
 from __future__ import annotations
 
@@ -85,7 +92,55 @@ def check_tags(ref: str | None) -> int:
     return 0
 
 
+def release_tag(pack: Path) -> str:
+    return f"{pack.name[:-5]}-v{pack_version(pack)}"
+
+
+def drifted_packs(packs: list[Path], existing: set[str], changed) -> list[tuple[str, str, list[str]]]:
+    """Packs whose files differ from the release tag of the version they declare, as (pack, tag, files).
+
+    `changed(tag, pack_name)` returns the paths that differ. A pack whose tag does not exist yet is not
+    released at that version and is free to change.
+    """
+    drift = []
+    for pack in packs:
+        tag = release_tag(pack)
+        if tag in existing:
+            files = changed(tag, pack.name)
+            if files:
+                drift.append((pack.name, tag, files))
+    return drift
+
+
+def changed_since(tag: str, pack_name: str) -> list[str]:
+    """Paths under the pack that differ between the tag and the working tree, untracked files included."""
+    tracked = git("diff", "--name-only", f"refs/tags/{tag}", "--", pack_name).split("\n")
+    untracked = git("ls-files", "--others", "--exclude-standard", "--", pack_name).split("\n")
+    return sorted({line for line in tracked + untracked if line})
+
+
+def check_released() -> int:
+    packs = sorted(p for p in ROOT.iterdir() if p.is_dir() and p.name.endswith("-pack") and (p / "apm.yml").is_file())
+    existing = set(git("tag", "--list").split())
+    if not existing:
+        print("this clone has no tags, so released packs cannot be compared: fetch tags first", file=sys.stderr)
+        return 1
+    drift = drifted_packs(packs, existing, changed_since)
+    if drift:
+        print(f"{len(drift)} released pack(s) changed without a version bump:", file=sys.stderr)
+        for name, tag, files in drift:
+            print(f"  {name} differs from {tag}: {', '.join(files[:5])}{' ...' if len(files) > 5 else ''}", file=sys.stderr)
+        print("Raise the version in the pack's apm.yml and run python tooling/root_manifest.py. A catalog install "
+              "fails with a content hash mismatch while a pack on main differs from its release tag.", file=sys.stderr)
+        return 1
+    released = sum(1 for pack in packs if release_tag(pack) in existing)
+    print(f"all {released} released packs match their release tags")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--check-released" in argv:
+        return check_released()
     if "--check-tags" in argv:
         rest = argv[argv.index("--check-tags") + 1:]
         return check_tags(rest[0] if rest else None)
