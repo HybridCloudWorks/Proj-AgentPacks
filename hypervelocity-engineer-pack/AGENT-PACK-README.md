@@ -1,4 +1,4 @@
-# hypervelocity-engineer 1.2.1: artifact catalog
+# hypervelocity-engineer 1.2.2: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 

@@ -1,11 +1,11 @@
 # VALIDATION_REPORT
 
-Pack: microsoft-certified-trainer 1.1.0
-Standard: agent-pack-prompt v2.2
-Validated: 2026-10-18
+Pack: microsoft-certified-trainer 1.1.1
+Standard: agent-pack-prompt v2.3
+Validated: 2026-12-09
 Status: PASS
 
-Checks: 192  Passed: 191  Failed: 0  Skipped: 1
+Checks: 220  Passed: 217  Failed: 0  Skipped: 3
 
 ## Scope
 
@@ -22,6 +22,8 @@ Checks: 192  Passed: 191  Failed: 0  Skipped: 1
 - Kiro and Antigravity IDE behaviour, and Gemini CLI behaviour, on a live install.
 - Model behaviour of the agents when actually invoked; tests cover helper code and contracts only.
 - Hook behaviour: hooks ship as helper scripts and samples; no native hook was installed or exercised.
+- Tool limits outside Claude Code (2.1.178 or later): Codex and Kiro agent files carry none, and Copilot CLI 1.0.121 ignored disallowedTools with a warning (one run, 2026-12-08); Copilot in VS Code and on GitHub was not tried.
+- Search on macOS, Linux and WSL: a limited agent without a shell gets no Glob or Grep there (documented, not run).
 
 ## Check inventory
 
@@ -32,16 +34,16 @@ Checks: 192  Passed: 191  Failed: 0  Skipped: 1
 | structural | required artifact README.md | pass |  |
 | structural | required artifact LICENSE | pass |  |
 | structural | required artifact PORTABLE_AGENT_SKILL_PACK_AUTHORING_PROMPT.md | pass |  |
-| structural | required artifact docs | pass |  |
-| structural | required artifact compatibility | pass |  |
-| structural | required artifact examples | pass |  |
-| structural | required artifact templates | pass |  |
+| structural | required artifact docs (contains at least one file) | pass |  |
+| structural | required artifact compatibility (contains at least one file) | pass |  |
+| structural | required artifact examples (contains at least one file) | pass |  |
+| structural | required artifact templates (contains at least one file) | pass |  |
 | structural | required artifact hooks/README.md | pass |  |
-| structural | required artifact tests | pass |  |
-| structural | required artifact .apm/agents | pass |  |
-| structural | required artifact .apm/skills | pass |  |
-| structural | required artifact .apm/instructions | pass |  |
-| structural | required artifact .apm/prompts | pass |  |
+| structural | required artifact tests (contains at least one file) | pass |  |
+| structural | required artifact .apm/agents (contains at least one file) | pass |  |
+| structural | required artifact .apm/skills (contains at least one file) | pass |  |
+| structural | required artifact .apm/instructions (contains at least one file) | pass |  |
+| structural | required artifact .apm/prompts (contains at least one file) | pass |  |
 | structural | no stale folder targets/ | pass |  |
 | structural | no stale folder claude-code/ | pass |  |
 | structural | no stale folder gemini-cli/ | pass |  |
@@ -63,26 +65,51 @@ Checks: 192  Passed: 191  Failed: 0  Skipped: 1
 | structural | agent microsoft-certified-trainer: name and description present | pass |  |
 | structural | agent microsoft-certified-trainer: file name equals name | pass |  |
 | structural | agent microsoft-certified-trainer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent microsoft-certified-trainer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent microsoft-certified-trainer: frontmatter is a YAML mapping | pass |  |
+| structural | agent microsoft-certified-trainer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent microsoft-certified-trainer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent microsoft-certified-trainer: disallowedTools matches the declared intent | pass |  |
 | structural | agent microsoft-certified-trainer: description within 1024 characters | pass |  |
 | structural | agent microsoft-certified-trainer: body within 300 lines | pass |  |
 | structural | agent microsoft-copilot-learning-reviewer: name and description present | pass |  |
 | structural | agent microsoft-copilot-learning-reviewer: file name equals name | pass |  |
 | structural | agent microsoft-copilot-learning-reviewer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent microsoft-copilot-learning-reviewer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent microsoft-copilot-learning-reviewer: frontmatter is a YAML mapping | pass |  |
+| structural | agent microsoft-copilot-learning-reviewer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent microsoft-copilot-learning-reviewer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent microsoft-copilot-learning-reviewer: disallowedTools matches the declared intent | pass |  |
 | structural | agent microsoft-copilot-learning-reviewer: description within 1024 characters | pass |  |
 | structural | agent microsoft-copilot-learning-reviewer: body within 300 lines | pass |  |
 | structural | agent microsoft-course-architect: name and description present | pass |  |
 | structural | agent microsoft-course-architect: file name equals name | pass |  |
 | structural | agent microsoft-course-architect: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent microsoft-course-architect: every frontmatter line is a key: value pair | pass |  |
+| structural | agent microsoft-course-architect: frontmatter is a YAML mapping | pass |  |
+| structural | agent microsoft-course-architect: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent microsoft-course-architect: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent microsoft-course-architect: disallowedTools matches the declared intent | pass |  |
 | structural | agent microsoft-course-architect: description within 1024 characters | pass |  |
 | structural | agent microsoft-course-architect: body within 300 lines | pass |  |
 | structural | agent microsoft-courseware-engineer: name and description present | pass |  |
 | structural | agent microsoft-courseware-engineer: file name equals name | pass |  |
 | structural | agent microsoft-courseware-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent microsoft-courseware-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent microsoft-courseware-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent microsoft-courseware-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent microsoft-courseware-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent microsoft-courseware-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent microsoft-courseware-engineer: description within 1024 characters | pass |  |
 | structural | agent microsoft-courseware-engineer: body within 300 lines | pass |  |
 | structural | agent microsoft-lab-demo-engineer: name and description present | pass |  |
 | structural | agent microsoft-lab-demo-engineer: file name equals name | pass |  |
 | structural | agent microsoft-lab-demo-engineer: no tools field (declared in compatibility/tool-permissions.yml) | pass |  |
+| structural | agent microsoft-lab-demo-engineer: every frontmatter line is a key: value pair | pass |  |
+| structural | agent microsoft-lab-demo-engineer: frontmatter is a YAML mapping | pass |  |
+| structural | agent microsoft-lab-demo-engineer: intent declared in compatibility/tool-permissions.yml | pass |  |
+| structural | agent microsoft-lab-demo-engineer: intent uses known words, with inherit only on its own | pass |  |
+| structural | agent microsoft-lab-demo-engineer: disallowedTools matches the declared intent | pass |  |
 | structural | agent microsoft-lab-demo-engineer: description within 1024 characters | pass |  |
 | structural | agent microsoft-lab-demo-engineer: body within 300 lines | pass |  |
 | structural | exactly one user-invocable primary agent | pass | user-invocable agents: 1 |
@@ -205,10 +232,13 @@ Checks: 192  Passed: 191  Failed: 0  Skipped: 1
 | structural | pack doc compatibility/vendor-sources.yml: describes the current layout | pass |  |
 | structural | tests/skill-coverage.yml lists exactly the shipped skills | pass | missing: [] extra: [] |
 | structural | tests/skill-coverage.yml has an activation statement for every skill | pass |  |
+| structural | tests/capability-coverage.yml refers only to skills the pack ships | skipped | no skill reference recognised (skill, skills, expected_skills, skill_map) |
 | structural | tests/capability-coverage.yml prompt files exist | pass |  |
+| structural | tests/trigger-cases.yml refers only to skills the pack ships | skipped | no skill reference recognised (skill, skills, expected_skills, skill_map) |
 | structural | tests/trigger-cases.yml prompt files exist | pass |  |
 | structural | an always-on contract instruction exists (.apm/instructions/*contract*.instructions.md) | pass |  |
 | structural | contract instruction states every short value listed in report-contract.yml | pass |  |
+| structural | status names used in installed content are defined in report-contract.yml | pass |  |
 | executable | pack unit tests | skipped | no test_*.py in tests/ |
 | executable | apm compile --validate | pass | [*] All primitives validated successfully! |
 | executable | apm install --target copilot,claude,codex,kiro,gemini,agent-skills succeeds | pass |  |

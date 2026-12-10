@@ -2,15 +2,23 @@
 
 This pack turns the supplied GitHub Expert Agent, GitHub Actions Engineer, Copilot/review guidance, query scripts, and workflow operations material into a portable GitHub platform engineering pack.
 
-## Primary downloads
+## Build outputs
 
-- `dist/github-expert-engineer-pack.zip` - complete pack
-- `dist/github-expert-engineer-canonical.zip` - canonical `.apm` Agent and Skills
-- `dist/github-expert-engineer-prompt.zip` - reusable authoring prompt
-- `dist/github-expert-engineer-skills.zip` - all individual Skills
-- `dist/github-expert-engineer-validation.zip` - uppercase validation report
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-Vendor packages are under `dist/github-copilot/`, `dist/claude-code/`, `dist/openai-codex/`, and `dist/gemini-cli/`.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `github-expert-engineer-full-pack.zip` — every source file in the pack.
+- `github-expert-engineer-canonical.zip` — `apm.yml` and `.apm/`.
+- `github-expert-engineer-prompt.zip` — the pack-authoring prompt.
+- `github-expert-engineer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `github-expert-engineer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-github-expert-engineer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Workflows
 

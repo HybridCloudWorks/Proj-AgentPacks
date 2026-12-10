@@ -4,17 +4,23 @@ This pack creates a Distinguished Engineer for enterprise TypeScript and JavaScr
 
 Shared with the Python Distinguished Engineer pack: the skills agentic-workflow-design, playwright-validation, secure-agent-engineering and agent-evaluation, the agent-evaluation-engineer specialist, the agentic-security instruction and the evaluate-agent and validate-web-flow prompts. Both packs ship identical copies, so installing both leaves one consistent version, and either pack can handle code in either language. Each shared skill picks the language from the code and keeps a separate TypeScript and Python reference.
 
-## Downloads
+## Build outputs
 
-After `python tooling/build_pack.py`, use:
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-- `dist/typescript-distinguished-engineer-canonical.zip` - canonical `.apm` Agent and Skills.
-- `dist/typescript-distinguished-engineer-prompt.zip` - reusable authoring prompt.
-- `dist/typescript-distinguished-engineer-skills.zip` - Skills bundle.
-- `dist/typescript-distinguished-engineer-validation.zip` - uppercase validation report.
-- `dist/{github-copilot,claude-code,openai-codex,gemini-cli}/*.zip` - vendor targets.
-- `dist/skills/<skill>/skill.zip` - one deterministic archive per Skill.
-- `dist/typescript-distinguished-engineer-pack.zip` - complete pack.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `typescript-distinguished-engineer-full-pack.zip` — every source file in the pack.
+- `typescript-distinguished-engineer-canonical.zip` — `apm.yml` and `.apm/`.
+- `typescript-distinguished-engineer-prompt.zip` — the pack-authoring prompt.
+- `typescript-distinguished-engineer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `typescript-distinguished-engineer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-typescript-distinguished-engineer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Canonical source
 

@@ -1,4 +1,4 @@
-# typescript-distinguished-engineer 1.6.0: artifact catalog
+# typescript-distinguished-engineer 1.6.1: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 

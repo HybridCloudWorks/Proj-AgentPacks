@@ -7,7 +7,7 @@ This pack turns official Microsoft sources and trainer-owned customizations into
 - `DESCRIPTION.md` — concise pack identity and scope.
 - `.apm/` — canonical agents and 18 focused Skills.
 - `PORTABLE_AGENT_SKILL_PACK_AUTHORING_PROMPT.md` — reusable authoring standard used for this pack.
-- `dist/` — four AI-specific packages, canonical source, validation bundle, full pack, and one `skill.zip` per Skill.
+- `dist/` — archives built by `python ../tooling/build_pack.py .`, not committed: `microsoft-certified-trainer-full-pack.zip`, `microsoft-certified-trainer-canonical.zip`, `microsoft-certified-trainer-prompt.zip`, `microsoft-certified-trainer-validation.zip`, `microsoft-certified-trainer-skills.zip`, one package per APM target and one `skill.zip` per Skill.
 - `VALIDATION_REPORT.md` — uppercase static validation report.
 
 ## Use model

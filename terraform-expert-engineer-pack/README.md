@@ -57,14 +57,23 @@ Synthetic walkthroughs. Their commands and outputs are illustrative, not recorde
 
 The templates and examples are for people reading the pack. They are not installed. The installed agent follows the contract instruction, which carries the same report sections.
 
-## Primary downloads
+## Build outputs
 
-- terraform-expert-engineer-pack.zip - complete source and generated vendor files.
-- terraform-expert-engineer-canonical.zip - APM-friendly canonical source.
-- terraform-expert-engineer-prompt.zip - reusable authoring prompt.
-- terraform-expert-engineer-validation.zip - uppercase VALIDATION_REPORT.md.
+The archives are not committed. Build them from this pack's folder with the shared tooling:
 
-Also generated: vendor packages generated at build time and one individual skill.zip archive per Skill, collected in terraform-expert-engineer-skills.zip.
+```text
+python ../tooling/build_pack.py .
+```
+
+It writes these files under `dist/`:
+
+- `terraform-expert-engineer-full-pack.zip` — every source file in the pack.
+- `terraform-expert-engineer-canonical.zip` — `apm.yml` and `.apm/`.
+- `terraform-expert-engineer-prompt.zip` — the pack-authoring prompt.
+- `terraform-expert-engineer-validation.zip` — `VALIDATION_REPORT.md`, `compatibility/`, `tests/` and `templates/`.
+- `terraform-expert-engineer-skills.zip` — one `skill.zip` per Skill, also under `dist/skills/<skill>/`.
+- `<target>-terraform-expert-engineer.zip` — one package for each target in `apm.yml`. This step needs the APM CLI; `--no-vendor` skips it.
+- `SHA256SUMS.txt` — a checksum for every archive.
 
 ## Build and validate
 

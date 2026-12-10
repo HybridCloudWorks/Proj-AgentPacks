@@ -1,4 +1,4 @@
-# azure-cloud-architect 1.8.1: artifact catalog
+# azure-cloud-architect 1.8.2: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 
