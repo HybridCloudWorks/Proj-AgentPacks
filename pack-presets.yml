@@ -1,0 +1,48 @@
+# Reviewed pack presets. Code Conductor suggests these packs when a repository matches; it never installs without the person's review.
+version: 1
+presets:
+  - id: terraform
+    packs: [terraform-expert-engineer-pack]
+    reason: Terraform files were found.
+    signals:
+      files: ["**/*.tf", "**/*.tfvars"]
+  - id: ansible
+    packs: [ansible-expert-engineer-pack]
+    reason: Ansible configuration or playbook files were found.
+    signals:
+      files: ["ansible.cfg", "**/playbooks/**/*.yml"]
+  - id: docker
+    packs: [docker-senior-engineer-pack]
+    reason: A Dockerfile or Docker Compose file was found.
+    signals:
+      files: ["**/Dockerfile", "**/compose.yaml", "**/docker-compose.yml"]
+  - id: python
+    packs: [python-distinguished-engineer-pack]
+    reason: Python project metadata or a requirements file was found.
+    signals:
+      files: ["**/pyproject.toml", "**/requirements*.txt"]
+  - id: typescript
+    packs: [typescript-distinguished-engineer-pack]
+    reason: A TypeScript project configuration was found.
+    signals:
+      files: ["**/tsconfig.json"]
+  - id: github-actions
+    packs: [github-expert-engineer-pack]
+    reason: GitHub Actions workflow files were found.
+    signals:
+      files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+  - id: cloudflare
+    packs: [cloudflare-subject-matter-expert-pack]
+    reason: A Cloudflare Wrangler configuration was found.
+    signals:
+      files: ["**/wrangler.toml", "**/wrangler.jsonc"]
+  - id: bicep
+    packs: [azure-cloud-architect-pack]
+    reason: Azure Bicep files were found.
+    signals:
+      files: ["**/*.bicep"]
+  - id: swift-xcode
+    packs: [apple-code-reviewer-pack]
+    reason: A Swift package manifest or Xcode project files were found.
+    signals:
+      files: ["**/*.xcodeproj/**", "**/Package.swift"]

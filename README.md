@@ -136,6 +136,10 @@ python tooling/restructure_pack.py <v1 folder or zip> <new folder> --prompt <mas
 
 `restructure_pack.py` converts a prompt-v1 pack to the current layout deterministically and then prints the content checks a person must resolve by hand. `dist/` is ignored by git.
 
+## Reviewed pack presets
+
+[`pack-presets.yml`](pack-presets.yml) is the versioned mapping from repository file patterns to optional pack suggestions and their reasons. Changes are reviewed by pull request here, and Code Conductor reads the file from the same mirrored catalog commit as `apm.yml`. No match means no suggestion. Suggestions go through Code Conductor's existing plan, review, and apply flow; a preset never installs packs silently or globally.
+
 ## Where to install from
 
 The catalog is installed from **`hybridcloudworks/Proj-AgentPacks`**, a mirror of this repository's `main` and release tags that the `publish` workflow pushes on every merge and tag. This repository is where packs are written and reviewed; that one is the address in every install line:
