@@ -1,5 +1,10 @@
 # Design decisions
 
+## 2026-12-28, version 1.1.0
+
+1. **A publication can have a house picture style.** The publication profile names it, with who or what draws it. The producer follows it when it plans (style and cover subject on the workboard), drafts (sentences that can be drawn) and hands off (a brief in the form the picture tool takes). The style itself stays in the author's workspace, under decision 3 of version 1.0.0.
+2. **The pack still draws nothing.** When the author's picture tool is out of reach, the brief is handed over and no picture is imitated, because a near copy of a house style is worse than a missing picture.
+
 ## 2026-12-19, version 1.0.0
 
 1. **One producer, one reviewer.** The producer owns every format because they share the author's voice, the workboard and the publication rules. The reviewer is separate because independence and a read-only tool set are its whole value: it is the third party that signs off before publishing.

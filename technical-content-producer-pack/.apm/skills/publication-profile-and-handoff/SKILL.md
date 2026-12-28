@@ -32,7 +32,7 @@ Out of scope: publishing, scheduling, uploading or committing to a shared reposi
 ### Build or refresh the profile
 
 1. Read the site's guide, templates and validation code. Record each rule with its source file and line or section.
-2. Capture: drafts folder, file naming, front matter fields and allowed values, structure rules, layouts, module or shortcode grammar and counts, minimum and maximum words and headings, banned phrases, punctuation and casing rules, required closing section, image and cover rules, readiness or quality gates and their thresholds, and the publish path (who does what, where).
+2. Capture: drafts folder, file naming, front matter fields and allowed values, structure rules, layouts, module or shortcode grammar and counts, minimum and maximum words and headings, banned phrases, punctuation and casing rules, required closing section, image and cover rules, the house picture style with who or what draws it, readiness or quality gates and their thresholds, and the publish path (who does what, where).
 3. Note what the site checks automatically and what only a person checks.
 4. Write the profile from the template and date it. Re-read the sources when the site changes.
 
@@ -41,7 +41,7 @@ Out of scope: publishing, scheduling, uploading or committing to a shared reposi
 1. Confirm the review verdict and that every blocking finding is fixed.
 2. Apply front matter exactly as the profile defines it; check allowed values.
 3. Check structure, modules and limits against the profile; run the site's validator if available, otherwise the pack's lint.
-4. Attach the cover brief and alt text.
+4. Attach the picture brief and alt text, in the form the profile's picture tool takes when it names one.
 5. Write the handoff note: the file, where it goes, the steps the author takes in the CMS or repository, the gates the site will apply, and anything the reviewer could not verify.
 6. Stop. Publishing, scheduling, uploading and committing are Level 2: ask once, with the piece, the destination and the review verdict, and act only on the author's explicit yes for that exact piece and destination when a tool for it exists and is authorised.
 7. After the author acts, update the workboard: scheduled with the date, or published with the live URL.

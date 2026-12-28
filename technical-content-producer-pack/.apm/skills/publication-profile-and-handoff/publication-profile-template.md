@@ -31,6 +31,9 @@ Last updated: <YYYY-MM-DD>. Each rule names its source. Rules marked (inferred) 
 
 - Cover image: <size, format, required yes or no>
 - Alt text: <rule>
+- House picture style: <name and one line on the look, or none; when there are several, which one is for what>
+- Who draws: <the tool, skill or person that makes the pictures, and what it needs from the writer>
+- Small pictures inside a piece: <how many, where they go, or none>
 
 ## Gates
 

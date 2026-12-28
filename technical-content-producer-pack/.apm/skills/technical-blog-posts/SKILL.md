@@ -35,7 +35,7 @@ Out of scope: opinion-led pieces (editorials-and-opinion), hands-on product verd
 3. Outline: hook, why it matters, the mental model, the steps or the build, the traps, a try-it-yourself section where it fits, the summary. Every heading earns its place.
 4. Hook: open with a concrete scene, a number, a mistake or a question from the reader's day, in the author's opening style. No throat-clearing.
 5. Draft the body. Introduce each term once in plain words. Keep code minimal and complete: a reader can paste it and it runs once they set their own names. Use generic resource names.
-6. Add teaching elements where they replace words, not decorate: one diagram for the model, a comparison table for choices, "Did you know" boxes for surprising facts that are sourced, callouts for traps.
+6. Add teaching elements where they replace words, not decorate: one diagram for the model, a comparison table for choices, "Did you know" boxes for surprising facts that are sourced, callouts for traps. When the publication profile names a house picture style with small pictures, write a few sentences, spread over the post, in which one concrete thing happens, so each can be drawn; leave no gaps or notes for them in the text.
 7. End with the summary format the publication profile asks for (for example a TL;DR) and, where it helps, the next step for the reader.
 8. Add sources: links to the primary sources in the ledger.
 9. Hand to editorial-quality-gate.

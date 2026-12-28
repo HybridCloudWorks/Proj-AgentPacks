@@ -36,11 +36,12 @@ A local shell to syntax-check code and render or lint diagrams when tools exist.
 5. Fact boxes: one fact, the source in the ledger, written so it surprises or saves time.
 6. Map each element to the publication profile's module format exactly (type names, attributes, nesting) and respect its count limits.
 7. Images: alt text that says what the image shows and why it matters; a cover brief with subject, style, text on the image (if any) and size from the publication profile.
+8. House picture style: when the publication profile names one, follow it in place of a style of your own. Name the style the profile gives for this kind of piece, the one subject that carries the cover, the real result to show on it (a number, code or status that is in the draft and the ledger), and the sentences that could each become a small picture. Give this in the form the profile's picture tool or skill takes. Never describe a new look, and never ask another image tool for one.
 
 ## Output
 
 - The draft with elements in place, in the publication's format.
-- A cover image brief.
+- A picture brief: the cover, and any small pictures with the sentence each belongs to.
 - Ledger entries for facts in boxes and numbers on boards.
 
 ## Validation
@@ -50,12 +51,14 @@ A local shell to syntax-check code and render or lint diagrams when tools exist.
 - Diagram syntax renders or passes a linter where available.
 - Module count and grammar match the publication profile.
 - Every image has alt text.
+- The picture brief uses the profile's house style, and every number, code or status in it is in the draft.
 
 ## Failure handling and escalation
 
 - The publication cannot render an element type: fall back to a table or a numbered list and note it.
 - A diagram becomes too dense: split it or replace it with a step list.
 - A fact for a box has no source: drop the box.
+- The profile's picture tool or skill is not available: hand over the finished brief and say that no picture was made. Do not imitate the style.
 
 ## Permissions and guardrails
 
