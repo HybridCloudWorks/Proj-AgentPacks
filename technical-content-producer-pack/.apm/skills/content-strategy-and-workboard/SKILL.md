@@ -36,7 +36,7 @@ File reading and writing in the content workspace; the template `workboard-templ
 4. Score each candidate from 1 to 5 on: fit with a pillar, reader pain, the author's first-hand experience, source availability (can every claim be verified now), timeliness, and teaching value. Drop anything scoring 1 on source availability or first-hand experience.
 5. Choose the format per topic (blog post, editorial, review, newsletter item, podcast episode) by what the takeaway needs.
 6. Build the calendar at a cadence the author's time supports; leave one open slot per month for news.
-7. Write or update the workboard: slug, title, format, pillar, stage, target date, next step, links to draft, ledger and review.
+7. Write or update the workboard: slug, title, format, pillar, stage, target date, next step, links to draft, ledger and review. When the publication profile names a house picture style, note in the next step which style the piece takes and the one subject for its cover.
 8. Move a piece only on evidence: planned when the angle and takeaway are written; drafting when a ledger exists; in review when a review is requested; ready on SIGN_OFF or SIGN_OFF_WITH_FIXES with fixes applied; scheduled on the author's yes; published on a live URL; dropped with a reason.
 9. Report status as a short list: what is ready for the author, what is in review, what is blocked and on whom.
 

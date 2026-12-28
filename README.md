@@ -92,7 +92,7 @@ Status is the shared validator's result with an APM install check for every targ
 | microsoft-certified-trainer-pack | 1.1.1 | 5 | 18 | PASS | |
 | notion-subject-matter-expert-pack | 1.1.0 | 2 | 7 | PASS | Generated from the Notion skill collection. |
 | python-distinguished-engineer-pack | 2.6.0 | 5 | 19 | PASS | Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the TypeScript pack. |
-| technical-content-producer-pack | 1.0.0 | 2 | 13 | PASS | Validated 2026-12-19 with an APM install check. Ships no author-specific content: each author's voice profile, publication profile and workboard live in their own content workspace. |
+| technical-content-producer-pack | 1.1.0 | 2 | 13 | PASS | Validated 2026-12-28 with an APM install check. Ships no author-specific content: each author's voice profile, publication profile and workboard live in their own content workspace. |
 | terraform-expert-engineer-pack | 1.2.1 | 1 | 9 | PASS | Examples, templates and prompts gap-filled. |
 | typescript-distinguished-engineer-pack | 1.6.1 | 4 | 20 | PASS | Primary set explicitly; review verdicts defined. Examples, templates and prompts gap-filled. Shares its agent-evaluation agent, four skills, agentic-security instruction and two prompts with the Python pack. |
 

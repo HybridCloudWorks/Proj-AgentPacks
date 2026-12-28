@@ -1,4 +1,4 @@
-# technical-content-producer 1.0.0: artifact catalog
+# technical-content-producer 1.1.0: artifact catalog
 
 Every file in this pack, with its purpose and location. Contents are in the files themselves.
 

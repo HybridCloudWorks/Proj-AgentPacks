@@ -1,6 +1,6 @@
 # Technical Content Producer agent pack
 
-Version 1.0.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, one optional independent reviewer, thirteen skills, two instruction files and twelve prompts for writing technical content in an author's own voice: blog posts, editorials, product and service reviews, newsletters and podcast episodes as transcripts.
+Version 1.1.0. Built to agent-pack-prompt v2.3. One user-facing primary agent, one optional independent reviewer, thirteen skills, two instruction files and twelve prompts for writing technical content in an author's own voice: blog posts, editorials, product and service reviews, newsletters and podcast episodes as transcripts.
 
 ## What is in the pack
 
